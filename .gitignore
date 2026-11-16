@@ -1,0 +1,12 @@
+# Locally generated, never a required learner input.
+.scratch/
+# SQLite rollback and WAL companions: generated state, not source fixtures.
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
