@@ -1,6 +1,6 @@
 # One Technology Deep — SQLite
 
-This standalone learning repository contains **45 authored goal specifications** for studying **SQLite itself** rather than a single application. No lessons have been implemented or accepted, and no runtime results have been verified. Begin with the [goal index](goals/README.md) and [execution, safety and evidence conventions](goals/CONVENTIONS.md).
+This standalone learning repository contains **45 authored goal specifications** for studying **SQLite itself** rather than a single application. The [Goal 001 HOST-BINDING FALLBACK](lessons/001/README.md) lesson has independently verified SQLite engine results through Python. CLI-specific criteria remain unverified; all other goals remain specifications. Begin with the [goal index](goals/README.md) and [execution, safety and evidence conventions](goals/CONVENTIONS.md).
 
 ## What SQLite is
 
@@ -29,6 +29,7 @@ Future platform-specific installation steps belong in a separately reviewed oper
 
 ## Repository navigation
 
+- [`lessons/001/README.md`](lessons/001/README.md) — Goal 001 host-binding fallback; engine results verified, CLI criteria pending.
 - [`.context/README.md`](.context/README.md) — short independent learner entrypoint.
 - [`goals/README.md`](goals/README.md) — index and prerequisite map for all 45 specifications.
 - [`goals/CONVENTIONS.md`](goals/CONVENTIONS.md) — runtime, startup isolation, safety and evidence gates.

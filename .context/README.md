@@ -1,6 +1,6 @@
 # SQLite learner starting point
 
-This repository contains **45 numbered SQLite goal specifications**, with no implemented or accepted lessons and no verified runtime evidence. Begin with the [learner introduction](../README.md), then read the [goal index](../goals/README.md), [execution and evidence conventions](../goals/CONVENTIONS.md) and [repository agent guidance](../AGENTS.md). These links stay within this independent repository.
+This repository contains **45 numbered SQLite goal specifications**, with a [Goal 001 HOST-BINDING FALLBACK implementation](../lessons/001/README.md) independently verified for engine values and errors through Python. CLI-specific criteria remain unverified; all other goals remain specifications. Begin with the [learner introduction](../README.md), then read the [goal index](../goals/README.md), [execution and evidence conventions](../goals/CONVENTIONS.md) and [repository agent guidance](../AGENTS.md). These links stay within this independent repository.
 
 ## Mental model
 
