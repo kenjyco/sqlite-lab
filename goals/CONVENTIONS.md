@@ -1,11 +1,9 @@
 # Reading and executing the goal contracts
 
 These are specifications; their original CLI contracts remain unverified.
-The HOST-BINDING FALLBACK lessons for [001](../lessons/001/README.md),
-[002](../lessons/002/README.md), [003](../lessons/003/README.md),
-[004](../lessons/004/README.md) and [005](../lessons/005/README.md) separately
-record independently verified engine results through Python. Execution requires
-a separately authorized scope. Start at the [goal index](README.md); each goal
+Accepted HOST-BINDING FALLBACK lessons are linked from the [goal index](README.md)
+and separately record independently verified engine results through Python.
+Execution requires a separately authorized scope. Start at the [goal index](README.md); each goal
 names conceptual prerequisites, not databases to carry forward.
 
 ## Runtime and startup gate
@@ -22,11 +20,11 @@ Source inspection of the [upstream 3.43.2 distribution](https://www.sqlite.org/2
 
 Vendor-specific startup isolation, including the Apple 3.43.2 shell, remains pending. Resolve it through matching vendor source or a separately authorized startup-only test inside a fully isolated disposable account/container with no personal startup files accessible. Test benign synthetic default initialization with and without `-init /dev/null`, covering every default location found in that shell's source, and require that the override suppresses the synthetic marker. Merely changing HOME is insufficient evidence if fallback home lookup or other configuration paths remain possible. Never read personal initialization files. No runtime test, container setup, HOME modification, or synthetic initialization file is authorized by this specification stage.
 
-On non-POSIX hosts, independently establish the native empty-file equivalent and command quoting before execution; do not assume `/dev/null` exists. If safe startup cannot be proven, park CLI execution. For separately authorized Goals 001–005, an already installed separately verified host binding may use a literal in-memory connection, no extension loading, explicit result formatting and exception capture; approve its exact entrypoint before use and label it host evidence. A documentation prediction is allowed as a parked learning exercise, never a runtime acceptance pass.
+On non-POSIX hosts, independently establish the native empty-file equivalent and command quoting before execution; do not assume `/dev/null` exists. If safe startup cannot be proven, park CLI execution. For separately authorized Goals 001–028, an already installed separately verified host binding may use a literal in-memory connection, no extension loading, explicit result formatting and exception capture; approve its exact entrypoint before use and label it host evidence. A documentation prediction is allowed as a parked learning exercise, never a runtime acceptance pass.
 
 ## Host-binding fallback
 
-For separately authorized implementations of Goals 001–005, the host-binding
+For separately authorized implementations of Goals 001–028, the host-binding
 fallback uses an existing Python standard-library `sqlite3` binding. This route verifies engine semantics; original CLI startup,
 headers/empty-result presentation, diagnostics and process statuses remain
 unverified. Each lesson records its own acceptance evidence separately.
@@ -58,6 +56,12 @@ standard library remain trusted host code. No personal startup files are needed.
 Review exact source before authorized SQL execution. Run selectors separately
 and capture stdout, stderr and immediate status in a shell without `set -e`.
 
+Lessons that set `connection.isolation_level = None` before their first SQL
+statement disable the binding's implicit transaction opening. Their fixed SQL
+then controls SQLite transaction boundaries; the setting itself is host policy.
+Execute statements individually: `executescript()` can introduce host-managed
+transaction boundaries and is not a substitute for the specified sequence.
+
 Each SQL case uses fixed input and a fresh literal `:memory:` connection, closed
 explicitly in `finally`. Python `None` represents a returned SQL NULL; `[]` means
 zero rows. Tuple/list formatting, output labels, stream selection and process
@@ -72,7 +76,7 @@ Working directory for every command is the standalone clone root. SQL fences emb
 
 Default result presentation is no headers, pipe separators and literal `NULL`; multiple rows in expected text are ordered as specified. The pilot deliberately uses headers. Empty results mean zero data rows, not a NULL row; empty-result header presentation is observed rather than assumed. Never assert incidental error wording, numeric process status, execution timing, exact EXPLAIN text, or planner choice. A deliberate `.bail off` permits inspection after an expected error; still record the final nonzero status and distinguish error statements from successful later statements.
 
-For each goal, write predictions before running and preserve them. Record actual evidence separately as **not run**, **verified**, **unexpected**, or **blocked** for baseline, variation, boundary and cleanup. An independent reviewer must compare actual values/error categories and surviving state against the contract, not simply rerun a test that prints its own expected output. Current CLI status for every goal is **not run**; the separately linked Goal 001–005 lessons record host-binding evidence only. Acceptance below means future execution acceptance; authored specifications do not imply it.
+For each goal, write predictions before running and preserve them. Record actual evidence separately as **not run**, **verified**, **unexpected**, or **blocked** for baseline, variation, boundary and cleanup. An independent reviewer must compare actual values/error categories and surviving state against the contract, not simply rerun a test that prints its own expected output. Current CLI status for every goal is **not run**; the linked accepted lessons record host-binding evidence only. Acceptance below means future execution acceptance; authored specifications do not imply it.
 
 ## Resource and trust limits
 

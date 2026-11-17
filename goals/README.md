@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals [001](../lessons/001/README.md), [002](../lessons/002/README.md), [003](../lessons/003/README.md), [004](../lessons/004/README.md), [005](../lessons/005/README.md) have independently verified **HOST-BINDING FALLBACK** lessons through Python, covering results and rows, NULL predicates, arithmetic, conversions and scalar functions. CLI-specific criteria remain unverified; Goals 006–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–006 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 007–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -16,12 +16,12 @@ The ordered index is a topological reading order, not a requirement to finish ev
 
 | Goal | Focus | Prerequisites | Track |
 |---|---|---|---|
-| [001](001.md) | One statement and one result | Startup gate only | Essential |
-| [002](002.md) | Two rows, projection, filtering and order | [001](001.md) | Essential |
-| [003](003.md) | NULL and three-valued predicates | [002](002.md) | Essential |
-| [004](004.md) | Arithmetic and explicit conversion | [003](003.md) | Essential |
-| [005](005.md) | Scalar functions and fixed date inputs | [004](004.md) | Essential |
-| [006](006.md) | Storage classes and column affinity | [004](004.md) | Essential |
+| [001](001.md) | One statement and one result ([lesson](../lessons/001/README.md)) | Startup gate only | Essential |
+| [002](002.md) | Two rows, projection, filtering and order ([lesson](../lessons/002/README.md)) | [001](001.md) | Essential |
+| [003](003.md) | NULL and three-valued predicates ([lesson](../lessons/003/README.md)) | [002](002.md) | Essential |
+| [004](004.md) | Arithmetic and explicit conversion ([lesson](../lessons/004/README.md)) | [003](003.md) | Essential |
+| [005](005.md) | Scalar functions and fixed date inputs ([lesson](../lessons/005/README.md)) | [004](004.md) | Essential |
+| [006](006.md) | Storage classes and column affinity ([lesson](../lessons/006/README.md)) | [004](004.md) | Essential |
 | [007](007.md) | Affinity in comparisons and collations | [006](006.md), [003](003.md) | Essential |
 
 ### Relational query construction (5)
@@ -133,4 +133,4 @@ These are dependency joins: **all** listed inputs are needed; an arrow does not 
 
 For each future execution, record exact input/version, prior predictions, actual stdout/stderr/status or API return codes, state checks and cleanup separately. Independent review compares the full contract, including meaningful negative cases. Unexpected results, unavailable capability, uncertain ownership or safety gates park the affected goal. Successful EXPLAIN, mock output or an in-memory query cannot establish durable behavior.
 
-The opening pilot consists of [001](001.md) and [002](002.md) only. A bounded pilot execution does not include 003. This specification set stops at review; teaching chapters, host operators guidance, general frameworks and additional coverage are separate work. The Goal 001–005 fallbacks linked above have verified host-binding evidence; their original CLI contracts are not fully verified. No package manifest, database or test harness is supplied here.
+The opening pilot consists of [001](001.md) and [002](002.md) only. A bounded pilot execution does not include 003. This specification set stops at review; teaching chapters, host operators guidance, general frameworks and additional coverage are separate work. The accepted fallbacks linked above have verified host-binding evidence; their original CLI contracts are not fully verified. No package manifest, database or test harness is supplied here.
