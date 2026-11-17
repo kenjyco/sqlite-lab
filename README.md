@@ -1,6 +1,6 @@
 # One Technology Deep — SQLite
 
-This standalone learning repository contains **45 authored goal specifications** for studying **SQLite itself**. Goals 001–033 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](goals/README.md). CLI-specific criteria remain unverified; Goals 034–045 remain specifications. Begin with the [goal index](goals/README.md) and [execution and evidence conventions](goals/CONVENTIONS.md).
+This standalone learning repository contains **45 authored goal specifications** for studying **SQLite itself**. Goals 001–034 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](goals/README.md). CLI-specific criteria remain unverified; Goals 035–045 remain specifications. Begin with the [goal index](goals/README.md) and [execution and evidence conventions](goals/CONVENTIONS.md).
 
 ## What SQLite is
 

@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–033 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 034–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–034 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 035–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -69,7 +69,7 @@ The ordered index is a topological reading order, not a requirement to finish ev
 | [031](031.md) | WAL snapshots and checkpoint boundaries ([lesson](../lessons/031/README.md)) | [030](030.md) | Essential, filesystem/build gated |
 | [032](032.md) | Indexes as access paths and constraints ([lesson](../lessons/032/README.md)) | [010](010.md), [014](014.md), [029](029.md) | Essential |
 | [033](033.md) | Index eligibility and statistics ([lesson](../lessons/033/README.md)) | [032](032.md) | Essential reasoning; feature-gated syntax |
-| [034](034.md) | VDBE programs and engine layers | [017](017.md), [029](029.md), [032](032.md) | Essential |
+| [034](034.md) | VDBE programs and engine layers ([lesson](../lessons/034/README.md)) | [017](017.md), [029](029.md), [032](032.md) | Essential |
 
 ### Conditional native modules (3)
 
