@@ -219,7 +219,7 @@ can include later functionality; the examples and documentary rules here remain
 bounded to behavior applicable to the 3.43.2 target.
 
 **Takeaway:** type enforcement, key organization and derivation are separate
-schema choices. The next planned chapter returns to query composition with
-CTEs and window frames; these conditional table options do not gate it.
+schema choices. Next, [CTEs and window frames](10-ctes-and-window-frames.md)
+returns to query composition; these conditional table options do not gate it.
 Return to the [course index](README.md) or follow the
 [original prerequisite map](../goals/README.md#tracks-and-dependency-rules).

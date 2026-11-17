@@ -53,15 +53,31 @@ not universal prerequisites for file, planner or API core. Consult the
 [exact dependency map](../goals/README.md#tracks-and-dependency-rules) when
 choosing a branch.
 
+## Composition and engine behavior
+
+10. [CTEs and window frames](10-ctes-and-window-frames.md) — name statement-local
+    row sources, bound recursive expansion and distinguish positional frames
+    from peer-inclusive frames. Covers Goals 027–028.
+11. [Persistence, locking and WAL](11-persistence-locking-and-wal.md) — separate
+    clean reopen persistence, reader-delayed COMMIT, WAL snapshots, checkpoint
+    progress and extended BUSY categories. Covers Goals 029–031.
+12. [Indexes, query plans and VDBE](12-indexes-query-plans-and-vdbe.md) — distinguish
+    access paths and uniqueness, eligibility and cost-based selection, ordinary
+    results and program listings. Covers Goals 032–034.
+
+Chapter 10 branches from relational reasoning: CTEs join subqueries and compound
+queries; windows join aggregation and row sources. Chapter 09 is optional and
+may be bypassed. Files branch from identity and transactions, not windows.
+Indexes need joins, constraints and page/storage concepts; VDBE orientation also
+needs transactions. WAL execution is not an extra prerequisite for the memory
+planner examples. Logical query meaning comes before physical explanations;
+clean reopen does not prove crash durability, and plans do not promise speed.
+
 ## Where the course will go
 
-Chapters 01–09 are available above. The remaining progression is planned;
-these are not links to unwritten chapters:
+Chapters 01–12 are available above. The remaining progression is planned,
+without links to unwritten chapters:
 
-- **Composition and engine behavior (10–12):** CTEs and window frames; pages,
-  file persistence, locking and WAL snapshots; indexes, plans and VDBE programs.
-  Logical query meaning comes before physical execution explanations, and clean
-  reopen evidence must not be mistaken for crash-durability proof.
 - **Capabilities and boundaries (13–16):** conditional JSON, FTS5 and R*Tree;
   prepared statements, extensions and VFS responsibilities; integrity, backup
   and VACUUM; ATTACH and defensive connection policy. Optional modules and native
@@ -83,9 +99,11 @@ Reading requires no execution. For replay, review the exact lesson source and
 follow its complete procedure plus the shared
 [runtime and isolation instructions](../goals/CONVENTIONS.md#host-binding-fallback).
 Use an existing reviewed Python 3.11+ executable linked to SQLite >=3.43.2; no
-installation is supplied. The available fixed cases use fresh literal `:memory:`
-connections and explicit closure. SQL excerpts in chapters are not standalone
-runners, and one lesson never inherits another lesson's database.
+installation is supplied. The memory cases use fresh literal `:memory:`
+connections and explicit closure; file cases instead use their complete owned-file
+procedures. SQL excerpts in
+chapters are not standalone runners, and one lesson never inherits another
+lesson's database. File-backed experiments were not rerun in the teaching pass.
 
 The repository's wider evidence has different limits: executable host-binding
 lessons cover 001–037, 041–042 and 044; 038–040 and 045 are documentary native
