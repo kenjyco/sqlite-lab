@@ -1,6 +1,6 @@
 # One Technology Deep — SQLite
 
-This standalone learning repository contains **45 authored goal specifications** for studying **SQLite itself** rather than a single application. The [Goal 001 HOST-BINDING FALLBACK](lessons/001/README.md) lesson has independently verified SQLite engine results through Python. The [Goal 002 HOST-BINDING FALLBACK](lessons/002/README.md) lesson has independently verified ordering, filtering, empty-result and constraint-rejection evidence through Python. [Goal 003](lessons/003/README.md) adds verified NULL and three-valued predicate observations. [Goal 004](lessons/004/README.md) adds verified arithmetic and conversion observations. CLI-specific criteria remain unverified; Goals 005–045 remain specifications. Begin with the [goal index](goals/README.md) and [execution, safety and evidence conventions](goals/CONVENTIONS.md).
+This standalone learning repository contains **45 authored goal specifications** for studying **SQLite itself**. Goals [001](lessons/001/README.md), [002](lessons/002/README.md), [003](lessons/003/README.md), [004](lessons/004/README.md), [005](lessons/005/README.md) have independently verified **HOST-BINDING FALLBACK** lessons through Python, covering results and rows, NULL predicates, arithmetic, conversions and scalar functions. CLI-specific criteria remain unverified; Goals 006–045 remain specifications. Begin with the [goal index](goals/README.md) and [execution and evidence conventions](goals/CONVENTIONS.md).
 
 ## What SQLite is
 
@@ -31,6 +31,9 @@ Future platform-specific installation steps belong in a separately reviewed oper
 
 - [`lessons/001/README.md`](lessons/001/README.md) — Goal 001 host-binding fallback; engine results verified, CLI criteria pending.
 - [`lessons/002/README.md`](lessons/002/README.md) — Goal 002 host-binding fallback; engine results verified, CLI criteria pending.
+- [`lessons/003/README.md`](lessons/003/README.md) — Goal 003 host-binding fallback; engine results verified, CLI criteria pending.
+- [`lessons/004/README.md`](lessons/004/README.md) — Goal 004 host-binding fallback; engine results verified, CLI criteria pending.
+- [`lessons/005/README.md`](lessons/005/README.md) — Goal 005 host-binding fallback; engine results verified, CLI criteria pending.
 - [`.context/README.md`](.context/README.md) — short independent learner entrypoint.
 - [`goals/README.md`](goals/README.md) — index and prerequisite map for all 45 specifications.
 - [`goals/CONVENTIONS.md`](goals/CONVENTIONS.md) — runtime, startup isolation, safety and evidence gates.
