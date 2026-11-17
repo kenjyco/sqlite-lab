@@ -24,7 +24,7 @@ On non-POSIX hosts, independently establish the native empty-file equivalent and
 
 ## Host-binding fallback
 
-For separately authorized implementations of Goals 001–028, the host-binding
+For separately authorized implementations of Goals 001–045, the host-binding
 fallback uses an existing Python standard-library `sqlite3` binding. This route verifies engine semantics; original CLI startup,
 headers/empty-result presentation, diagnostics and process statuses remain
 unverified. Each lesson records its own acceptance evidence separately.
@@ -62,13 +62,23 @@ then controls SQLite transaction boundaries; the setting itself is host policy.
 Execute statements individually: `executescript()` can introduce host-managed
 transaction boundaries and is not a substitute for the specified sequence.
 
-Each SQL case uses fixed input and a fresh literal `:memory:` connection, closed
+Memory SQL cases use fixed input and a fresh literal `:memory:` connection, closed
 explicitly in `finally`. Python `None` represents a returned SQL NULL; `[]` means
 zero rows. Tuple/list formatting, output labels, stream selection and process
 statuses are host policy. Actual SQLite error class/code/name and phase must
 agree with the prediction; a nonzero host status alone is not acceptance.
 Unexpected values, diagnostics or artifacts block acceptance. Closure discards
 memory state; no durable-file or CLI claim follows.
+
+File lessons 029–031, 042 and any separately gated file maintenance case must
+instead follow the owned-file protocol below and their exact lesson procedure.
+Only new disposable files in that goal's `.scratch/gNNN` directory qualify.
+The lesson must preserve explicit close/reopen transitions, actual journal-mode
+readback, bounded lock waits and independent surviving-state checks. A read-only
+URI reopen may access only the clean owned file created by that run. File
+creation and cleanup require their own preflight and postflight inventories;
+in-memory acceptance grants no file access. Native API/VFS documentary lessons
+do not imply that Python exposes C pointers, lifetimes or every native API.
 
 ## Memory command and evidence conventions
 

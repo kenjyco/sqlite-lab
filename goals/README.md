@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–028 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 029–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–029 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 030–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -64,7 +64,7 @@ The ordered index is a topological reading order, not a requirement to finish ev
 
 | Goal | Focus | Prerequisites | Track |
 |---|---|---|---|
-| [029](029.md) | Persistence, pages and the pager boundary | [013](013.md), [017](017.md) | Essential |
+| [029](029.md) | Persistence, pages and the pager boundary ([lesson](../lessons/029/README.md)) | [013](013.md), [017](017.md) | Essential |
 | [030](030.md) | Rollback-journal locking and transaction modes | [029](029.md), [017](017.md) | Essential |
 | [031](031.md) | WAL snapshots and checkpoint boundaries | [030](030.md) | Essential, filesystem/build gated |
 | [032](032.md) | Indexes as access paths and constraints | [010](010.md), [014](014.md), [029](029.md) | Essential |
