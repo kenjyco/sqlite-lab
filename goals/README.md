@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–037 and 041 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified. Goals 038–040 have independently reviewed **DOCUMENTARY** native API and architecture contracts; optional executable traces are not run. Goals 042–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–037 and 041–042 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified. Goals 038–040 have independently reviewed **DOCUMENTARY** native API and architecture contracts; optional executable traces are not run. Goals 043–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -11,6 +11,8 @@ Each numbered goal contains an outcome, actual conceptual prerequisites, version
 - [Goal 040 documentary lesson](../lessons/040/README.md) — VFS responsibilities, threading and durability limits; no new runtime or fault tests.
 
 - [Goal 041 host-binding lesson](../lessons/041/README.md) — integrity versus foreign-key checks and silent PRAGMA no-op; engine results verified, CLI criteria pending.
+
+- [Goal 042 host-binding lesson](../lessons/042/README.md) — bounded backup, independent reopen and destination failure; owned-file cleanup verified, CLI criteria pending.
 
 ## Tracks and dependency rules
 
