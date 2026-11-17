@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–037, 041–042 and 044 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified. Goals 038–040 have independently reviewed **DOCUMENTARY** native API and architecture contracts; optional executable traces are not run. Goal 043 has a reviewed documentary maintenance fallback; VACUUM execution is **parked** because actual temporary-file containment is unverified. Goal 045 remains a specification. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–037, 041–042 and 044 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified. Goals 038–040 and 045 have independently reviewed **DOCUMENTARY** native API, architecture and defensive-policy contracts; optional executable traces are not run. Goal 043 has a reviewed documentary maintenance fallback; VACUUM execution is **parked** because actual temporary-file containment is unverified. The bounded implementation sequence ends at Goal 045; these evidence classes do not establish full CLI or runtime verification of all 45 goals. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -17,6 +17,8 @@ Each numbered goal contains an outcome, actual conceptual prerequisites, version
 - [Goal 043 documentary fallback](../lessons/043/README.md) — VACUUM maintenance contract reviewed; execution parked at the temporary-file containment gate.
 
 - [Goal 044 host-binding lesson](../lessons/044/README.md) — memory-only attachment, rollback and detached-name failure; engine results verified, CLI criteria pending.
+
+- [Goal 045 documentary lesson](../lessons/045/README.md) — defensive policy, authorization and bounded-execution contracts; no native callbacks or SQL workload executed.
 
 ## Tracks and dependency rules
 
