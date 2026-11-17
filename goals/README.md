@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–019 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 020–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–020 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 021–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -45,7 +45,7 @@ The ordered index is a topological reading order, not a requirement to finish ev
 | [017](017.md) | Explicit transactions and statement errors ([lesson](../lessons/017/README.md)) | [015](015.md) | Essential |
 | [018](018.md) | Savepoint rollback and release ([lesson](../lessons/018/README.md)) | [017](017.md) | Essential |
 | [019](019.md) | Conflict actions and rollback scope ([lesson](../lessons/019/README.md)) | [017](017.md), [018](018.md) | Essential |
-| [020](020.md) | Foreign-key activation and deferred enforcement | [014](014.md), [017](017.md) | Essential |
+| [020](020.md) | Foreign-key activation and deferred enforcement ([lesson](../lessons/020/README.md)) | [014](014.md), [017](017.md) | Essential |
 | [021](021.md) | UPSERT and returned change values | [019](019.md) | Conditional core syntax; optional to the essential path |
 
 ### Native SQL composition (7)
