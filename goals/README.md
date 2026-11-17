@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–007 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 008–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–008 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 009–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -28,7 +28,7 @@ The ordered index is a topological reading order, not a requirement to finish ev
 
 | Goal | Focus | Prerequisites | Track |
 |---|---|---|---|
-| [008](008.md) | Row sources, distinctness and limiting | [002](002.md), [007](007.md) | Essential |
+| [008](008.md) | Row sources, distinctness and limiting ([lesson](../lessons/008/README.md)) | [002](002.md), [007](007.md) | Essential |
 | [009](009.md) | Compound query multiplicity | [008](008.md) | Essential |
 | [010](010.md) | Join cardinality and outer-row filtering | [008](008.md), [003](003.md) | Essential |
 | [011](011.md) | Scalar and correlated subqueries | [010](010.md) | Essential |
