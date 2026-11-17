@@ -11,6 +11,11 @@ cloud account or shared sample database is required. The examples teach
 SQLite's SQL dialect. CLI dot commands, Python presentation and C API resource
 lifetimes are separate layers.
 
+For connected explanations of why the examples behave as they do, read the
+[16-chapter SQLite course](course/README.md). It links exact lessons and sources,
+keeps optional branches optional, and distinguishes measured behavior from
+unexecuted native contracts and parked maintenance.
+
 ## Start with one result
 
 Read [One SQLite expression and its result](lessons/001/README.md) and its

@@ -321,7 +321,7 @@ Live pages may describe newer behavior; only contracts applicable to the fixed
 speedup, disk-spill or durability promise follows.
 
 **Takeaway:** keep eligibility, chosen implementation, actual results and
-constraint enforcement separate. The next planned chapter explores conditional
-JSON, FTS5 and R*Tree capabilities. Those modules do not gate essential API or
-storage study; meanwhile the [lesson topic guide](../README.md#find-a-topic)
-and [course index](README.md) offer prerequisite-aware routes onward.
+constraint enforcement separate. Next, [JSON, FTS5 and R*Tree](13-json-fts5-and-rtree.md)
+explores conditional capabilities. Those modules do not gate essential
+[API and storage-boundary study](14-prepared-statements-extensions-and-vfs.md);
+the [course index](README.md) offers prerequisite-aware routes onward.

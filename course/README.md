@@ -73,22 +73,38 @@ needs transactions. WAL execution is not an extra prerequisite for the memory
 planner examples. Logical query meaning comes before physical explanations;
 clean reopen does not prove crash durability, and plans do not promise speed.
 
-## Where the course will go
+## Capabilities and host boundaries
 
-Chapters 01–12 are available above. The remaining progression is planned,
-without links to unwritten chapters:
+13. [JSON, FTS5 and R*Tree](13-json-fts5-and-rtree.md) — distinguish JSON text
+    from SQL values, token queries from equality, and spatial bounds from exact
+    arbitrary real storage. Covers Goals 035–037; conditional/elective branches.
+14. [Prepared statements, extensions and VFS](14-prepared-statements-extensions-and-vfs.md)
+    — track binding, execution and pointer lifetimes; callback ownership/trust;
+    pager and host sync/locking responsibilities. Covers documentary Goals 038–040;
+    extension study is elective, native execution unperformed.
+15. [Integrity, backup and VACUUM](15-integrity-backup-and-vacuum.md) — separate
+    structural checks, foreign-key validity, configuration readback, independent
+    backups and physical rewriting. Covers Goals 041–043; VACUUM has partial
+    documentary coverage with execution parked.
+16. [ATTACH and defensive connections](16-attach-and-defensive-connections.md) —
+    follow literal-memory attachment, rollback and namespace lifetime, then reason
+    through authorization, resource limits and layered policy. Covers executable
+    Goal 044 and documentary Goal 045, not a tested security sandbox.
 
-- **Capabilities and boundaries (13–16):** conditional JSON, FTS5 and R*Tree;
-  prepared statements, extensions and VFS responsibilities; integrity, backup
-  and VACUUM; ATTACH and defensive connection policy. Optional modules and native
-  execution are separate branches, not hidden setup requirements.
-
-The existing [lesson topic guide](../README.md#find-a-topic) remains available
-for those subjects while their course chapters are being written.
+JSON branches from subqueries, NULL and storage classes; FTS5/R*Tree branch from
+joins and indexes. None is a prerequisite for API or storage core. Prepared
+statements need results, DML and transactions; VFS additionally joins WAL and
+engine layers. Elective extensions do not gate VFS. Integrity needs foreign keys
+and persistence; backup joins WAL, API lifetimes and integrity. ATTACH needs joins,
+transactions and WAL, then defensive policy joins attachment, API lifetimes and
+configuration/integrity knowledge. VACUUM execution gates neither ATTACH nor
+policy study. These are dependency joins, not a requirement to execute every
+preceding chapter. The [exact prerequisite map](../goals/README.md#dependency-path-through-native-core)
+retains the branches and individual capability gates.
 
 ## Read evidence before replaying
 
-The available chapters use historical observations through Python **3.12.7** with
+The executable examples use historical observations through Python **3.12.7** with
 standard-library `sqlite3` linked to SQLite **3.43.2**. SQL results and errors
 come from SQLite; lists, tuples, `None`, stream labels and process statuses are
 host presentation. In particular, SQL NULL inside a row is displayed as `None`,
@@ -105,11 +121,26 @@ procedures. SQL excerpts in
 chapters are not standalone runners, and one lesson never inherits another
 lesson's database. File-backed experiments were not rerun in the teaching pass.
 
-The repository's wider evidence has different limits: executable host-binding
-lessons cover 001–037, 041–042 and 044; 038–040 and 045 are documentary native
-contracts, not executed C traces. Goal 043 has partial documentary coverage;
-**VACUUM execution remains parked** because actual temporary-file containment
-was not established. File and concurrency lessons need their own complete
+The complete 16-chapter course preserves three evidence classes:
+
+- **Executable host-binding observations:** 40 lessons, 001–037, 041–042 and
+  044. Conditional JSON/FTS5/R*Tree availability was observed only on the tested
+  linked build. File-backed and two-process observations (029–031, 042) establish
+  their bounded local clean-persistence, locking/snapshot and backup results,
+  not crash survival or arbitrary filesystem safety. Plans and VDBE listings
+  are distinct from executed query results and promise no speedup.
+- **Documentary native contracts:** 038–040 and 045. Prepared statements,
+  callbacks, VFS and defensive-policy tables reason from sources; no C/API,
+  custom VFS or security-sandbox trace ran. Header input is not installed-header
+  or loaded-runtime capability evidence.
+- **Partial documentary maintenance coverage:** 043. **VACUUM execution remains
+  parked** because actual vendor-runtime temporary-file selection/global state
+  and VFS containment were not established. No VACUUM fixture or rewrite ran.
+
+All original CLI-specific contracts remain unverified; Python results do not
+establish shell startup isolation, formatting, diagnostics or process statuses.
+These classes cover all 45 goals meaningfully without claiming 45 fully executed
+CLI/native contracts. File and concurrency lessons need their own complete
 ownership, wait and cleanup protocols, not the memory examples' procedure.
 See the [evidence overview](../README.md#what-the-evidence-establishes) and
 [shared conventions](../goals/CONVENTIONS.md) for those distinctions.
