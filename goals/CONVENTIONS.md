@@ -1,6 +1,6 @@
 # Reading and executing the goal contracts
 
-These are specifications; their original CLI contracts remain unverified. The [Goal 001 HOST-BINDING FALLBACK lesson](../lessons/001/README.md) separately records independently verified engine results through Python. Execution requires a separately authorized scope. Start at the [goal index](README.md); each goal names conceptual prerequisites, not databases to carry forward.
+These are specifications; their original CLI contracts remain unverified. The [Goal 001](../lessons/001/README.md) and [Goal 002](../lessons/002/README.md) HOST-BINDING FALLBACK lessons separately record independently verified engine results through Python. Execution requires a separately authorized scope. Start at the [goal index](README.md); each goal names conceptual prerequisites, not databases to carry forward.
 
 ## Runtime and startup gate
 
@@ -24,7 +24,7 @@ Working directory for every command is the standalone clone root. SQL fences emb
 
 Default result presentation is no headers, pipe separators and literal `NULL`; multiple rows in expected text are ordered as specified. The pilot deliberately uses headers. Empty results mean zero data rows, not a NULL row; empty-result header presentation is observed rather than assumed. Never assert incidental error wording, numeric process status, execution timing, exact EXPLAIN text, or planner choice. A deliberate `.bail off` permits inspection after an expected error; still record the final nonzero status and distinguish error statements from successful later statements.
 
-For each goal, write predictions before running and preserve them. Record actual evidence separately as **not run**, **verified**, **unexpected**, or **blocked** for baseline, variation, boundary and cleanup. An independent reviewer must compare actual values/error categories and surviving state against the contract, not simply rerun a test that prints its own expected output. Current CLI status for every goal is **not run**; the separately linked Goal 001 lesson records host-binding evidence only. Acceptance below means future execution acceptance; authored specifications do not imply it.
+For each goal, write predictions before running and preserve them. Record actual evidence separately as **not run**, **verified**, **unexpected**, or **blocked** for baseline, variation, boundary and cleanup. An independent reviewer must compare actual values/error categories and surviving state against the contract, not simply rerun a test that prints its own expected output. Current CLI status for every goal is **not run**; the separately linked Goal 001 and Goal 002 lessons record host-binding evidence only. Acceptance below means future execution acceptance; authored specifications do not imply it.
 
 ## Resource and trust limits
 
