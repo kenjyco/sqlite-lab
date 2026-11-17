@@ -1,10 +1,12 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–037 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified. Goal 038 has an independently reviewed **DOCUMENTARY** native API contract; its optional executable trace is not run. Goals 039–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–037 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified. Goals 038–039 have independently reviewed **DOCUMENTARY** native API contracts; optional executable traces are not run. Goals 040–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
 - [Goal 038 documentary lesson](../lessons/038/README.md) — native prepared-statement lifecycle; source-backed contract accepted, executable trace not run.
+
+- [Goal 039 documentary lesson](../lessons/039/README.md) — native extension dispatch and ownership; no callback or loading execution.
 
 ## Tracks and dependency rules
 
