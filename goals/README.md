@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–006 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 007–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–007 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 008–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -22,7 +22,7 @@ The ordered index is a topological reading order, not a requirement to finish ev
 | [004](004.md) | Arithmetic and explicit conversion ([lesson](../lessons/004/README.md)) | [003](003.md) | Essential |
 | [005](005.md) | Scalar functions and fixed date inputs ([lesson](../lessons/005/README.md)) | [004](004.md) | Essential |
 | [006](006.md) | Storage classes and column affinity ([lesson](../lessons/006/README.md)) | [004](004.md) | Essential |
-| [007](007.md) | Affinity in comparisons and collations | [006](006.md), [003](003.md) | Essential |
+| [007](007.md) | Affinity in comparisons and collations ([lesson](../lessons/007/README.md)) | [006](006.md), [003](003.md) | Essential |
 
 ### Relational query construction (5)
 
