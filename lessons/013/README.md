@@ -1,4 +1,4 @@
-# Goal 013 — Schema catalog and row identity
+# Schema catalog and row identity
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
 [Goal 013](../../goals/013.md), using standard-library `sqlite3`, not the CLI.
@@ -79,15 +79,15 @@ from a successful empty SELECT, which has column metadata and `rows: []`.
 
 Column names come from actual `cursor.description`, not SQL-token labels:
 rowid resolves to id in baseline; the hidden `_rowid_` is anticipated to be
-reported as `rowid` in variation. These full column/row predictions await driver
-verification, not a claimed observation.
+reported as `rowid` in variation. These are the original column/row predictions;
+[actual evidence below](#actual-evidence-and-stop) records their verification.
 
 Runtime, baseline and variation predict empty stderr and host status **0**.
 Only boundary statement **3** predicts failure, at
 `statement 3: execute (includes prepare)`: anticipated `IntegrityError`, extended
 code `1555`, name `'SQLITE_CONSTRAINT_PRIMARYKEY'`, message
-`'UNIQUE constraint failed: cards.id'`, and host status **1**. The driver must
-verify that extended metadata later; exact message wording is runtime-specific.
+`'UNIQUE constraint failed: cards.id'`, and host status **1**. Compare extended
+metadata on replay; exact message wording is runtime-specific.
 Boundary statements 1 and 2 are setup: their failure is unexpected, not the
 required duplicate observation. Connection/configuration or fetch failures also
 block acceptance. Status 1 alone cannot establish the expected boundary.

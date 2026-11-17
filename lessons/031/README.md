@@ -1,4 +1,8 @@
-# Goal 031 — WAL snapshots and checkpoint boundaries
+# WAL snapshots and checkpoint boundaries
+
+A WAL reader keeps its snapshot even after another connection commits. A new
+reader can see that commit before a checkpoint completes. This fixed two-process
+experiment separates snapshot visibility, checkpoint progress and writer contention.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI startup, formatting, diagnostics and
 process statuses remain unverified. Read the [full goal](../../goals/031.md),
@@ -15,25 +19,27 @@ Each child opens one connection with `timeout=0`, `isolation_level=None`, and
 accepts only its own ordered fixed steps or quit. Never invoke A/B manually.
 Every SQL statement below is an individual `execute`, not `executescript`.
 
-| Phase / step | Exact SQL | Prediction / acknowledgment | Actual |
-|---|---|---|---|
-| runtime | None | Python >=3.11, linked SQLite >=3.43.2; metadata only; status 0 | NOT RUN |
-| Parent init | `PRAGMA journal_mode=WAL; CREATE TABLE counter(n INTEGER); INSERT INTO counter VALUES(0);` | Actual mode `wal` required; no explicit transaction; close before children | NOT RUN |
-| A then B ready | Each: `PRAGMA journal_mode; PRAGMA wal_autocheckpoint=0;` | `wal`, then `0`; transaction false; distinct PID and `session-ready` each | NOT RUN |
-| 1 A | `BEGIN; SELECT n FROM counter;` | Row `0`, transaction true; snapshot established by SELECT; `A-snapshot` | NOT RUN |
-| 2 B | `BEGIN IMMEDIATE; UPDATE counter SET n=1; COMMIT; SELECT n FROM counter;` | Success while A reads; states true/true/false/false; row `1`; `B-committed` | NOT RUN |
-| 3 A | `SELECT n FROM counter;` | Old row `0`, transaction true; `A-old` | NOT RUN |
-| 4 B | `PRAGMA wal_checkpoint(FULL);` | One tuple `(1, log, checkpointed)`; actual nonnegative frame counts, checkpointed <= log; transaction false; `B-checkpoint-tried` | NOT RUN |
-| 5 A | `UPDATE counter SET n=2;` | OperationalError **517 SQLITE_BUSY_SNAPSHOT**; no row; transaction **stays true**; `A-promotion-tried` | NOT RUN |
-| 6 A | `ROLLBACK; BEGIN; SELECT n FROM counter; COMMIT;` | States false/true/true/false; new snapshot reads `1`; `A-new` | NOT RUN |
-| 7 B | `PRAGMA wal_checkpoint(FULL);` | `(0, log, checkpointed)` with equal nonnegative counts; transaction false; `B-checkpoint-done` | NOT RUN |
-| 8 A | `BEGIN IMMEDIATE;` | Success, transaction true; `A-writer` | NOT RUN |
-| 9 B | `BEGIN IMMEDIATE;` | OperationalError **5 SQLITE_BUSY**; no row; transaction **false**; `B-writer-tried` | NOT RUN |
-| 10 A | `ROLLBACK;` | Transaction false; `A-released` | NOT RUN |
-| 11 B | `BEGIN IMMEDIATE; ROLLBACK;` | Success after release; states true/false; `B-released` | NOT RUN |
-| Quit | No scheduled SQL | Each closes then `quit-closed`; wait for both actual exit statuses 0 | NOT RUN |
-| Fresh parent reopen | URI `mode=ro`; `SELECT n FROM counter;` | Only after both children exited 0: row `1`, transaction false; close | NOT RUN |
-| Postflight / cleanup | No SQL | Inventory allowed owned main/companions; prove no holders before targeted cleanup | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-stop) appear separately below.
+
+| Phase / step | Exact SQL | Prediction / acknowledgment |
+|---|---|---|
+| runtime | None | Python >=3.11, linked SQLite >=3.43.2; metadata only; status 0 |
+| Parent init | `PRAGMA journal_mode=WAL; CREATE TABLE counter(n INTEGER); INSERT INTO counter VALUES(0);` | Actual mode `wal` required; no explicit transaction; close before children |
+| A then B ready | Each: `PRAGMA journal_mode; PRAGMA wal_autocheckpoint=0;` | `wal`, then `0`; transaction false; distinct PID and `session-ready` each |
+| 1 A | `BEGIN; SELECT n FROM counter;` | Row `0`, transaction true; snapshot established by SELECT; `A-snapshot` |
+| 2 B | `BEGIN IMMEDIATE; UPDATE counter SET n=1; COMMIT; SELECT n FROM counter;` | Success while A reads; states true/true/false/false; row `1`; `B-committed` |
+| 3 A | `SELECT n FROM counter;` | Old row `0`, transaction true; `A-old` |
+| 4 B | `PRAGMA wal_checkpoint(FULL);` | One tuple `(1, log, checkpointed)`; actual nonnegative frame counts, checkpointed <= log; transaction false; `B-checkpoint-tried` |
+| 5 A | `UPDATE counter SET n=2;` | OperationalError **517 SQLITE_BUSY_SNAPSHOT**; no row; transaction **stays true**; `A-promotion-tried` |
+| 6 A | `ROLLBACK; BEGIN; SELECT n FROM counter; COMMIT;` | States false/true/true/false; new snapshot reads `1`; `A-new` |
+| 7 B | `PRAGMA wal_checkpoint(FULL);` | `(0, log, checkpointed)` with equal nonnegative counts; transaction false; `B-checkpoint-done` |
+| 8 A | `BEGIN IMMEDIATE;` | Success, transaction true; `A-writer` |
+| 9 B | `BEGIN IMMEDIATE;` | OperationalError **5 SQLITE_BUSY**; no row; transaction **false**; `B-writer-tried` |
+| 10 A | `ROLLBACK;` | Transaction false; `A-released` |
+| 11 B | `BEGIN IMMEDIATE; ROLLBACK;` | Success after release; states true/false; `B-released` |
+| Quit | No scheduled SQL | Each closes then `quit-closed`; wait for both actual exit statuses 0 |
+| Fresh parent reopen | URI `mode=ro`; `SELECT n FROM counter;` | Only after both children exited 0: row `1`, transaction false; close |
+| Postflight / cleanup | No SQL | Inventory allowed owned main/companions; prove no holders before targeted cleanup |
 
 JSON rows are lists, e.g. `[[0]]`, `[[1]]`, `[["wal"]]` or `[[0, log, checkpointed]]`.
 Columns are `journal_mode`, `wal_autocheckpoint`, `busy/log/checkpointed`, or `n`.
@@ -201,7 +207,8 @@ network-filesystem, fairness or timing guarantee follows.
 ## Actual evidence and stop
 
 Observed independently on 2026-11-17 after full source review and preservation
-of predictions. The NOT RUN cells above retain that prior record. Python was
+of predictions. The predictions above remain separate from these observations.
+Python was
 3.12.7 with SQLite 3.43.2; runtime status 0 with empty stderr. Experiment status
 0 included two distinct child processes, eleven ordered acknowledgments, both
 quit-closed acknowledgments and both waited exit statuses 0. Actual SQLite
@@ -233,3 +240,5 @@ The two checkpoints demonstrate progress separately from visibility: A's new
 read saw committed `1` before the completed checkpoint. Failure shutdown paths
 were source-reviewed, not fault-injected. Original CLI behavior and physical
 crash/power-loss durability remain unverified. Stop at this goal's reviewed cleanup.
+
+Next: [Indexes as access paths and constraints](../032/README.md).

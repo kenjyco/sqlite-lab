@@ -1,4 +1,8 @@
-# Goal 040 — VFS and the limits of durability evidence
+# VFS and the limits of durability evidence
+
+SQLite relies on host storage and locking services. This contract study maps
+rollback-journal and WAL responsibilities across that boundary and explains
+why a successful commit or clean reopen cannot prove power-loss survival.
 
 **DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.** Companion to the
 [full goal](../../goals/040.md) and [evidence conventions](../../goals/CONVENTIONS.md).
@@ -172,4 +176,6 @@ schedule into crash-proof or later-bug-fix evidence.
 **Stop at this contract.** Custom VFS implementation, deeper source tracing,
 crash recovery, fault injection and native thread experiments are optional,
 separately bounded work, not prerequisites for this lesson. No runtime procedure
-or next goal is initiated here.
+is provided here.
+
+Next: [Integrity checks and PRAGMA scope](../041/README.md).

@@ -1,4 +1,8 @@
-# Goal 039 — Native extensibility crosses into host code
+# Native extensibility crosses into host code
+
+SQL can cross into host code through functions, collations and virtual tables.
+This contract study traces dispatch, trust and resource ownership across those
+interfaces, extension loading and changesets.
 
 **DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.**
 Companion to [Goal 039](../../goals/039.md). Prerequisites:
@@ -192,6 +196,7 @@ entries remain NOT RUN. It checked the predicted INTEGER values, chosen error
 policy versus name-resolution failure, all five dispatch boundaries, flag
 limitations, capability uncertainty and asymmetric destructor rules. No
 prediction required repair.
-It must not claim that any module was tested, feature enabled, source fetched
-with a particular process status, or callback sandboxed. No optional executable
-trace is part of this lesson. **Stop at Goal 039; no next goal is initiated.**
+No module was tested or enabled, and no callback was sandboxed. Optional
+executable traces require a separate bounded procedure.
+
+Next: [VFS and the limits of durability evidence](../040/README.md).

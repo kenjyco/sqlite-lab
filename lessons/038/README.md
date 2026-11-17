@@ -1,4 +1,9 @@
-# Goal 038 — Prepared statements and native API lifetime
+# Prepared statements and native API lifetime
+
+A prepared statement can be reused without rebuilding its SQL. The key is to
+separate execution state, bound values, borrowed result pointers and the
+connection's transaction state. This study follows each resource through those
+boundaries.
 
 **DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.**
 Companion to [Goal 038](../../goals/038.md). Prerequisites:
@@ -55,7 +60,7 @@ Source keys used below:
   [transactions](https://www.sqlite.org/lang_transaction.html),
   [conflict handling](https://www.sqlite.org/lang_conflict.html).
 
-## Reviewer-checked call/state table — not execution evidence
+## Call/state table — documentary contract
 
 Assume successful allocation and no unexpected errors in the success paths.
 `db` is an owned connection; `stmt` is an owned prepared statement. A row's
@@ -202,10 +207,11 @@ installed-header capability or CLI version is established here.
 | Baseline, variation, negative cases and cleanup at runtime | **NOT RUN**; all results and releases above are predictions |
 | Optional native executable trace | **NOT RUN**; separately bounded toolchain/runtime procedure required |
 
-Independent documentary review checked binding retention, SQL/data separation,
-return-code boundaries, pointer validity, explicit transaction distinction and
-exactly-once release of every hypothetical owned statement, including error
-branches, followed by checked connection closure. No prediction required repair. No compilation, Python substitute, runtime cleanup
-or additional SQL is required for this contract. The optional trace cannot block
-later essential conceptual goals. **Stop after this contract; no next goal or
-runtime procedure is initiated.**
+The source review covers binding retention, SQL/data separation, error codes,
+pointer validity and exactly-once release, including error branches. All
+runtime calls and cleanup remain unexecuted; there is no runnable C artifact.
+An optional native trace needs its own bounded toolchain/runtime procedure.
+
+Next reading: [Native extension dispatch](../039/README.md) is elective;
+[VFS responsibilities](../040/README.md) continues the architectural study once
+its other prerequisites are satisfied.

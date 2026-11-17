@@ -1,4 +1,4 @@
-# Goal 028 — Window frames and peers
+# Window frames and peers
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI behavior remains NOT RUN. Read the [full specification](../../goals/028.md),
@@ -6,45 +6,7 @@ Original CLI behavior remains NOT RUN. Read the [full specification](../../goals
 and prerequisites [012](../../goals/012.md) and [008](../../goals/008.md).
 Review [lesson.py](lesson.py) before separately authorized execution.
 
-## Predictions — preserved BEFORE execution
-
-Each SQL selector owns one fresh literal `:memory:` connection, sets
-`isolation_level = None` before any SQL, executes statements individually and
-closes in `finally`. Baseline and variation each execute exactly the three SQL
-strings in the goal; boundary executes exactly its one string. No aliases,
-probes, extra queries, external data or `executescript()` are added.
-
-| Selector | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Python and linked SQLite metadata only; no connection or SQL | 0 if gate passes | NOT RUN |
-| `baseline` | Statements 1–2: no result sets. Statement 3 rows: `[(1, 1), (2, 3), (3, 6)]` | 0, empty stderr | NOT RUN |
-| `variation` | Statements 1–2: no result sets. Statement 3 rows: `[(1, 3, 1, 1), (2, 3, 1, 2), (3, 6, 3, 3)]` | 0, empty stderr | NOT RUN |
-| `boundary` | Statement 1 `execute (includes prepare)`: `OperationalError`, code `1`, name `SQLITE_ERROR`; window-function placement misuse in WHERE; no result set or fetch | 1, diagnostic on stderr | NOT RUN |
-| Closure / artifact review | Connections closed; no persistent database artifacts | independently inspect | NOT RUN |
-
-Predicted column-label tuples, retaining the exact unaliased expression text:
-
-Baseline statement 3:
-
-```text
-('id', 'sum(v) OVER(ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)')
-```
-
-Variation statement 3:
-
-```text
-('id', 'sum(v) OVER(ORDER BY k RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)', 'rank() OVER(ORDER BY k)', 'row_number() OVER(ORDER BY k,id)')
-```
-
-These are predictions, not measured metadata. Statements 1–2 are predicted to
-have `cursor.description is None`, reported as `columns: None` and explicitly
-`no result set; no fetch`, not as an empty SELECT result. The script prints
-actual column names from `cursor.description`; it does not supply expected
-labels as actual metadata. The boundary is predicted to fail before a cursor
-is returned, so no column labels or rows are invented for it. Actual metadata
-must later be independently verified against these predictions.
-
-### Independent frame and tie computation
+## How frames and peers change the result
 
 For baseline `ROWS ... UNBOUNDED PRECEDING ... CURRENT ROW`, the window order
 is `id`, whose values in this fixture are unique: 1, 2, 3. ROWS is a physical
@@ -67,6 +29,45 @@ order. The final `ORDER BY id` explicitly determines presentation for both
 queries. Window aggregation preserves all three input rows while adding
 per-row values. In contrast, Goal 012's `GROUP BY` collapses input rows into
 one result per group; peers here do not collapse into one output row.
+
+## Predictions — preserved BEFORE execution
+
+Each SQL selector owns one fresh literal `:memory:` connection, sets
+`isolation_level = None` before any SQL, executes statements individually and
+closes in `finally`. Baseline and variation each execute exactly the three SQL
+strings in the goal; boundary executes exactly its one string. No aliases,
+probes, extra queries, external data or `executescript()` are added.
+
+| Selector | Prediction | Host status |
+| --- | --- | --- |
+| `runtime` | Python and linked SQLite metadata only; no connection or SQL | 0 if gate passes |
+| `baseline` | Statements 1–2: no result sets. Statement 3 rows: `[(1, 1), (2, 3), (3, 6)]` | 0, empty stderr |
+| `variation` | Statements 1–2: no result sets. Statement 3 rows: `[(1, 3, 1, 1), (2, 3, 1, 2), (3, 6, 3, 3)]` | 0, empty stderr |
+| `boundary` | Statement 1 `execute (includes prepare)`: `OperationalError`, code `1`, name `SQLITE_ERROR`; window-function placement misuse in WHERE; no result set or fetch | 1, diagnostic on stderr |
+| Closure / artifact review | Connections closed; no persistent database artifacts | independently inspect |
+
+Predicted column-label tuples, retaining the exact unaliased expression text:
+
+Baseline statement 3:
+
+```text
+('id', 'sum(v) OVER(ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)')
+```
+
+Variation statement 3:
+
+```text
+('id', 'sum(v) OVER(ORDER BY k RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)', 'rank() OVER(ORDER BY k)', 'row_number() OVER(ORDER BY k,id)')
+```
+
+These are predictions, not measured metadata. Statements 1–2 are predicted to
+have `cursor.description is None`, reported as `columns: None` and explicitly
+`no result set; no fetch`, not as an empty SELECT result. The script prints
+actual column names from `cursor.description`; it does not supply expected
+labels as actual metadata. The boundary is predicted to fail before a cursor
+is returned, so no column labels or rows are invented for it. The
+[actual evidence](#actual-evidence-and-independent-acceptance) below records
+the measured metadata comparison.
 
 ### Boundary and source basis
 
@@ -120,8 +121,8 @@ printf 'exit=%s\n' "$?"
 ## Actual evidence and independent acceptance
 
 Observed independently on 2026-11-17 after source review and preservation of
-predictions. The NOT RUN entries above retain the pre-execution record; actual
-results are recorded here. Runtime reported Python 3.12.7 / SQLite 3.43.2,
+predictions. Expected and measured results are recorded separately.
+Runtime reported Python 3.12.7 / SQLite 3.43.2,
 status 0 and empty stderr.
 
 | Case | Actual fetched rows | Host status |

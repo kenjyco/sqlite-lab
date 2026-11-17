@@ -1,4 +1,8 @@
-# Goal 032 — Indexes as access paths and constraints
+# Indexes as access paths and constraints
+
+An index can change how SQLite finds rows, while a UNIQUE index also changes
+which data it accepts. Compare ordinary query results, observed access paths
+and constraint failures as three separate pieces of evidence.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI behavior
 remains unverified. Read the [full goal](../../goals/032.md),
@@ -19,13 +23,15 @@ statement is executed individually, each returned cursor explicitly closed,
 and the connection closed in `finally`. `PRAGMA temp_store=MEMORY;` remains
 first. No probes, additional SQL, external inputs or other lessons are loaded.
 
-| Selector | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Report Python and linked SQLite versions; pass shared gate | 0, empty stderr | NOT RUN |
-| `baseline` | Statements 1–3 have no result set; 4 returns `[('red', 1), ('red', 2)]`; 5 records actual EQP | 0, empty stderr | NOT RUN |
-| `variation` | Statements 1–4, 7–8 have no result set; both ordinary SELECTs (5, 9) return `[('red', 1), ('red', 2)]`; 6 and 10 record actual EQP; 11 records index metadata | 0, empty stderr | NOT RUN |
-| `boundary` | Statements 1–4 have no result set; statement 5 fails at execute with `IntegrityError`, code `2067`, name `SQLITE_CONSTRAINT_UNIQUE`; only then statement 6 returns `[(1,), (2,), (3,)]` | 1 after successful state check; expected diagnostic on stderr | NOT RUN |
-| Closure / artifact review | All cursors and connections closed; no persistent database or bytecode artifacts | independent review | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-independent-acceptance) appear separately below.
+
+| Selector | Prediction | Host status |
+| --- | --- | --- |
+| `runtime` | Report Python and linked SQLite versions; pass shared gate | 0, empty stderr |
+| `baseline` | Statements 1–3 have no result set; 4 returns `[('red', 1), ('red', 2)]`; 5 records actual EQP | 0, empty stderr |
+| `variation` | Statements 1–4, 7–8 have no result set; both ordinary SELECTs (5, 9) return `[('red', 1), ('red', 2)]`; 6 and 10 record actual EQP; 11 records index metadata | 0, empty stderr |
+| `boundary` | Statements 1–4 have no result set; statement 5 fails at execute with `IntegrityError`, code `2067`, name `SQLITE_CONSTRAINT_UNIQUE`; only then statement 6 returns `[(1,), (2,), (3,)]` | 1 after successful state check; expected diagnostic on stderr |
+| Closure / artifact review | All cursors and connections closed; no persistent database or bytecode artifacts | independent review |
 
 For successful statements without a result set, predicted description is
 `None`: report `columns: None` and `no result set; no fetch`, not an empty
@@ -97,8 +103,8 @@ of an eligible index as evidence that it was used. The
 [index_xinfo reference](https://www.sqlite.org/pragma.html#pragma_index_xinfo)
 defines all six metadata fields, including auxiliary columns and rowid's -1
 identifier. These are target-compatible core features; live documentation may
-describe newer versions. Source-access date and runtime acceptance must be
-recorded later from actual review, not inferred from these links.
+describe newer versions. The source-review date and measured runtime are
+recorded in the actual-evidence section below.
 
 ### Unique constraint boundary
 
@@ -150,7 +156,7 @@ printf 'exit=%s\n' "$?"
 ## Actual evidence and independent acceptance
 
 Observed independently on 2026-11-17 after full source review and preservation
-of predictions. The NOT RUN cells above retain the prior prediction record.
+of predictions. The predictions above remain separate from these observations.
 Runtime reported Python 3.12.7 / SQLite 3.43.2; runtime, baseline and variation
 had status 0 and empty stderr. Boundary status was 1 after its surviving-state
 check. All actual cursor labels matched the predictions.
@@ -202,3 +208,5 @@ Cleared environment and `-I -S -B` trust the reviewed interpreter and standard
 library; they are not an OS sandbox. Original CLI startup, formatting,
 diagnostics and exit behavior remain unverified. Closed memory proves no
 file durability, crash recovery, performance or disk-spill guarantee.
+
+Next: [Index eligibility and statistics](../033/README.md).

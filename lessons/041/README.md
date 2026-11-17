@@ -1,4 +1,8 @@
-# Goal 041 — Integrity checks and PRAGMA scope
+# Integrity checks and PRAGMA scope
+
+Structural integrity and valid foreign-key relationships are separate checks.
+This lesson also shows why a successful PRAGMA statement needs a readback: an
+unrecognized setting can silently do nothing.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI startup, formatting, diagnostics and process statuses remain
@@ -26,13 +30,15 @@ boundary, with no additional SQL, PRAGMA probes or mutations. The actual
 foreign-key readback must have columns `('foreign_keys',)` and the expected
 value: absence of support cannot silently pass as an empty result.
 
-| Selector | Prediction | Host status / stderr | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Report Python and linked SQLite; pass metadata gate | 0 / empty | NOT RUN |
-| `baseline` | ON readback `[(1,)]` before DDL; integrity `[('ok',)]`; FK check `[]` | 0 / empty | NOT RUN |
-| `variation` | OFF readback `[(0,)]` before DDL; ON readback `[(1,)]`; integrity `[('ok',)]`; FK check `[('child', 1, 'parent', 0)]` | 0 / empty | NOT RUN |
-| `boundary` | OFF; misspelt `foreign_keyz=ON` succeeds with no result; actual foreign_keys remains `[(0,)]` | 0 / empty | NOT RUN |
-| Closure / artifact review | Explicit closure; independently check no persistent database, sidecar or bytecode artifacts | independent review | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-independent-acceptance-and-stop) appear separately below.
+
+| Selector | Prediction | Host status / stderr |
+| --- | --- | --- |
+| `runtime` | Report Python and linked SQLite; pass metadata gate | 0 / empty |
+| `baseline` | ON readback `[(1,)]` before DDL; integrity `[('ok',)]`; FK check `[]` | 0 / empty |
+| `variation` | OFF readback `[(0,)]` before DDL; ON readback `[(1,)]`; integrity `[('ok',)]`; FK check `[('child', 1, 'parent', 0)]` | 0 / empty |
+| `boundary` | OFF; misspelt `foreign_keyz=ON` succeeds with no result; actual foreign_keys remains `[(0,)]` | 0 / empty |
+| Closure / artifact review | Explicit closure; independently check no persistent database, sidecar or bytecode artifacts | independent review |
 
 The program prints full actual SQL, numbered `execute (includes prepare and
 initial step)` phases, complete actual `cursor.description`, derived column
@@ -147,8 +153,7 @@ classification table is source evidence only; no extra SQL was executed.
 ## Actual evidence, independent acceptance and stop
 
 Observed independently on **2026-11-17**, after complete source review and
-preserved predictions. The NOT RUN cells in the initial table preserve its
-pre-execution state; actual observations are recorded separately here.
+preserved predictions. Actual observations are recorded separately here.
 
 | Selector | Actual results in order | Status / stderr |
 | --- | --- | --- |
@@ -181,3 +186,5 @@ installation, extension loading, attachment, external file, file database or
 concurrency experiment belongs here. Environment clearing and `-I -S -B` trust
 the reviewed interpreter and standard library; they are not an OS sandbox.
 **Stop after Goal 041's bounded distinctions and independent review.**
+
+Next: [Consistent backup and independent reopen](../042/README.md).

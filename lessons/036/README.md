@@ -1,4 +1,8 @@
-# Goal 036 — FTS5 token matching
+# FTS5 token matching
+
+Full-text MATCH searches tokens, while equality compares the whole stored
+value. These tiny FTS5 examples make that difference visible and distinguish
+a malformed search expression from a missing module.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI startup, formatting,
 diagnostics and process statuses remain unverified. Read the [full goal](../../goals/036.md),
@@ -36,13 +40,15 @@ including on failure. There are exactly **3 / 4 / 3** original goal statements
 in baseline / variation / boundary: no extra SQL, PRAGMAs, aliases or shadow-table
 inspection. Only the supplied fixed ASCII fixtures are used.
 
-| Selector | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Report versions; pass metadata gate | 0, empty stderr | NOT RUN |
-| `baseline` | CREATE capability gate; insert two rows; SELECT `[(1,)]`, columns `('rowid',)` | 0, empty stderr | NOT RUN |
-| `variation` | CREATE and insert; MATCH `blue` gives `[(2,)]`; body equality gives `[]`; both SELECTs have columns `('rowid',)` | 0, empty stderr | NOT RUN |
-| `boundary` | CREATE succeeds; insert `'green hill'`; statement 3 rejects malformed FTS query at execute, OperationalError / 1 / SQLITE_ERROR; no fetch or later SQL | 1, expected diagnostic on stderr | NOT RUN |
-| Closure / artifact review | Explicit closure; no persistent database, sidecar or bytecode artifacts | independent review | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-independent-acceptance--2026-11-17) appear separately below.
+
+| Selector | Prediction | Host status |
+| --- | --- | --- |
+| `runtime` | Report versions; pass metadata gate | 0, empty stderr |
+| `baseline` | CREATE capability gate; insert two rows; SELECT `[(1,)]`, columns `('rowid',)` | 0, empty stderr |
+| `variation` | CREATE and insert; MATCH `blue` gives `[(2,)]`; body equality gives `[]`; both SELECTs have columns `('rowid',)` | 0, empty stderr |
+| `boundary` | CREATE succeeds; insert `'green hill'`; statement 3 rejects malformed FTS query at execute, OperationalError / 1 / SQLITE_ERROR; no fetch or later SQL | 1, expected diagnostic on stderr |
+| Closure / artifact review | Explicit closure; no persistent database, sidecar or bytecode artifacts | independent review |
 
 The program prints the actual full SQL and numbered
 `execute (includes prepare and initial step)` phase. Successful calls print
@@ -132,12 +138,12 @@ Official [FTS5 documentation](https://www.sqlite.org/fts5.html), including
 [shadow tables](https://www.sqlite.org/fts5.html#shadow_tables).
 Live documentation may describe newer SQLite versions. Only the stated
 CREATE, fixed tokenizer, token queries and malformed query are in scope;
-no newer feature is required. The independent driver must record the actual
-source-access date and observed runtime; neither is inferred here.
+no newer feature is required. The source-review date and observed runtime
+are recorded below; repeat those checks for a different build.
 
 ## Actual evidence and independent acceptance — 2026-11-17
 
-The prediction cells above preserve the pre-run state. Subsequent runs used
+The predictions above are separate from these measured results. Runs used
 Python 3.12.7 linked to SQLite 3.43.2. Runtime and baseline passed before
 variation and boundary were attempted. Runtime, baseline and variation
 returned host status 0 with empty stderr; boundary returned host status 1.
@@ -184,3 +190,5 @@ network operation or third-party module belongs here. Environment clearing and
 OS sandbox. No durability, recovery, locking or performance claim follows.
 Stop after Goal 036's bounded distinctions and independent review, or park on
 unavailable facilities or unexpected observations.
+
+Next: [R*Tree spatial bounds](../037/README.md).

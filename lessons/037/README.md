@@ -1,4 +1,8 @@
-# Goal 037 — R*Tree spatial bounds
+# R*Tree spatial bounds
+
+An R*Tree stores bounding coordinates. Test whether a point lies inside each
+box, move a box, and examine rejection of reversed bounds. Module availability
+and the documented rounding rules are separate from these observed results.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI startup, formatting, diagnostics and process statuses remain
@@ -36,13 +40,15 @@ including on failure. There are exactly **3 / 4 / 2** original goal statements
 in baseline / variation / boundary: no added PRAGMAs, aliases, state queries or
 shadow-table inspection. The supplied fixtures are the only inputs.
 
-| Selector | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Report versions; pass metadata gate | 0, empty stderr | NOT RUN |
-| `baseline` | CREATE capability gate; insert two boxes; SELECT `[(1,)]`, columns `('id',)` | 0, empty stderr | NOT RUN |
-| `variation` | CREATE and insert; move box 1 to 3..4 on both axes; SELECT `[]`, columns `('id',)` | 0, empty stderr | NOT RUN |
-| `boundary` | CREATE succeeds; statement 2 rejects minx 2 > maxx 1 at execute; IntegrityError, primary SQLITE_CONSTRAINT (19); actual extended code/name to be recorded | 1, expected diagnostic on stderr | NOT RUN |
-| Closure / artifact review | Explicit closure; no persistent database, sidecar or bytecode artifacts | independent review | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-independent-acceptance--2026-11-17) appear separately below.
+
+| Selector | Prediction | Host status |
+| --- | --- | --- |
+| `runtime` | Report versions; pass metadata gate | 0, empty stderr |
+| `baseline` | CREATE capability gate; insert two boxes; SELECT `[(1,)]`, columns `('id',)` | 0, empty stderr |
+| `variation` | CREATE and insert; move box 1 to 3..4 on both axes; SELECT `[]`, columns `('id',)` | 0, empty stderr |
+| `boundary` | CREATE succeeds; statement 2 rejects minx 2 > maxx 1 at execute; IntegrityError, primary SQLITE_CONSTRAINT (19); actual extended code/name to be recorded | 1, expected diagnostic on stderr |
+| Closure / artifact review | Explicit closure; no persistent database, sidecar or bytecode artifacts | independent review |
 
 The program prints actual full SQL and numbered
 `execute (includes prepare and initial step)` phases. Successful calls print
@@ -129,9 +135,8 @@ Official [R*Tree documentation](https://www.sqlite.org/rtree.html), including
 [read/write considerations](https://www.sqlite.org/rtree.html#reading_and_writing_at_the_same_time),
 and [integer coordinates](https://www.sqlite.org/rtree.html#integer_valued_r_trees).
 These are source contracts applicable to the SQLite **3.43.2** target; live
-pages can describe newer versions. The independent driver must consult the
-source and record the actual access date and observed runtime. No source-access
-date or executed evidence is inferred here.
+pages can describe newer versions. The source-review date and observed runtime
+are recorded below; repeat those checks for a different build.
 
 * `rtree` uses signed **64-bit integer IDs** and **32-bit floating-point
   coordinates**. Lower bounds round downward and upper bounds round upward
@@ -154,7 +159,7 @@ date or executed evidence is inferred here.
 
 ## Actual evidence and independent acceptance — 2026-11-17
 
-The prediction cells above preserve the pre-run state. Subsequent runs used
+The predictions above are separate from these measured results. Runs used
 Python 3.12.7 / SQLite 3.43.2. Runtime and baseline passed before variation
 and boundary ran. Runtime, baseline and variation returned host status 0 with
 empty stderr; boundary returned host status 1. No correction was needed and
@@ -194,3 +199,5 @@ operation or third-party module belongs here. Environment clearing and
 OS sandbox. No measured speed, durability, recovery or locking claim follows.
 Stop after Goal 037's bounded distinctions and independent review, or park on
 unavailable facilities or unexpected observations.
+
+Next: [Prepared statements and native API lifetime](../038/README.md).

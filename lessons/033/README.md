@@ -1,4 +1,8 @@
-# Goal 033 — Index eligibility and statistics
+# Index eligibility and statistics
+
+An eligible index need not be the chosen plan. Expression matching, partial
+predicates and statistics influence access paths; the ordinary query results
+must still be correct. This lesson checks those distinctions on a tiny fixture.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original
 CLI behavior remains unverified. Read the [full goal](../../goals/033.md),
@@ -32,13 +36,15 @@ readbacks = 17. An unknown PRAGMA can silently do nothing; require actual label
 availability. This does not require an automatic index to be constructed.
 `PRAGMA temp_store=MEMORY;` remains first in every case.
 
-| Selector | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Report Python and linked SQLite versions; pass version gate | 0, empty stderr | NOT RUN |
-| `baseline` | 1–5 and 9 have no result set; 6 returns IDs 1,2; 7–8 record actual EQP; 10 includes both named index statistics entries | 0, empty stderr | NOT RUN |
-| `variation` | 1–7, 11 and 14 have no result set; 8 returns IDs 1,2,4,5; 9–10 and 17 record actual EQP; 12 reads OFF; 13 joins; 15 reads ON; 16 joins | 0, empty stderr | NOT RUN |
-| `boundary` | 1–5 have no result set; 6 fails at execute with OperationalError / 1 / SQLITE_ERROR for a non-deterministic index definition; no fetch or later SQL | 1, expected diagnostic on stderr | NOT RUN |
-| Closure / artifact review | All cursors and connections closed; no persistent database or bytecode artifacts | independent review | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-independent-acceptance--2026-11-17) appear separately below.
+
+| Selector | Prediction | Host status |
+| --- | --- | --- |
+| `runtime` | Report Python and linked SQLite versions; pass version gate | 0, empty stderr |
+| `baseline` | 1–5 and 9 have no result set; 6 returns IDs 1,2; 7–8 record actual EQP; 10 includes both named index statistics entries | 0, empty stderr |
+| `variation` | 1–7, 11 and 14 have no result set; 8 returns IDs 1,2,4,5; 9–10 and 17 record actual EQP; 12 reads OFF; 13 joins; 15 reads ON; 16 joins | 0, empty stderr |
+| `boundary` | 1–5 have no result set; 6 fails at execute with OperationalError / 1 / SQLITE_ERROR for a non-deterministic index definition; no fetch or later SQL | 1, expected diagnostic on stderr |
+| Closure / artifact review | All cursors and connections closed; no persistent database or bytecode artifacts | independent review |
 
 For successful statements without a result set, predicted description is
 `None`: print `columns: None` and `no result set; no fetch`, not an empty
@@ -163,8 +169,8 @@ printf 'exit=%s\n' "$?"
 
 ## Actual evidence and independent acceptance — 2026-11-17
 
-The preserved prediction cells above describe the pre-run state. All four
-commands were subsequently run with the reviewed isolated interpreter:
+The predictions above are separate from these measured results. All four
+commands were run with the reviewed isolated interpreter:
 Python 3.12.7, linked SQLite 3.43.2. Runtime, baseline and variation returned
 host status 0 with empty stderr. Boundary returned host status 1 with the
 expected diagnostic. No source repair was required.
@@ -222,3 +228,5 @@ cleared environment and `-I -S -B` trust the reviewed interpreter and standard
 library, not an OS sandbox. Original CLI startup, formatting, diagnostics and
 exit behavior remain unverified. Closed memory establishes no disk-spill,
 performance, durability or crash-recovery guarantee.
+
+Next: [VDBE programs and engine layers](../034/README.md).

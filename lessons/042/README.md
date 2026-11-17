@@ -1,4 +1,8 @@
-# Goal 042 — Consistent backup and independent reopen
+# Consistent backup and independent reopen
+
+A completed backup is an independent snapshot. Change the source after the
+copy closes, then reopen each separately to see that independence. A failed
+destination open must also leave both existing databases unchanged.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Read the
 [full specification](../../goals/042.md), [conventions](../../goals/CONVENTIONS.md),
@@ -15,16 +19,18 @@ sqlite3 and linked SQLite **>=3.43.2**. Target host is Python **3.12.7** / SQLit
 **3.43.2**; record the actual runtime rather than assuming it. The only fixture
 is `tokens(id INTEGER PRIMARY KEY,label TEXT)` with `(1,'oak')`, then `(2,'elm')`.
 
-| Selector / phase | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| runtime | Imported Python/SQLite metadata only; no filesystem preflight, connection or SQL | 0 | NOT RUN |
-| baseline source | `PRAGMA journal_mode=DELETE` returns `[('delete',)]`; CREATE and INSERT 1 oak have no result metadata | 0 on complete baseline | NOT RUN |
-| baseline backup | Separate source/destination connections; pages=1; finite actual callback records; only OK/DONE, final DONE and normal return | same | NOT RUN |
-| baseline after closing both | Independently reopen copy `mode=ro`: rows `[(1, 'oak')]`; integrity `[('ok',)]`; close | 0 | NOT RUN |
-| variation | Owned source `mode=rw`: insert 2 elm and close; separate readonly source gives `[(1, 'oak'), (2, 'elm')]`; separate readonly copy still `[(1, 'oak')]`; close each | 0 | NOT RUN |
-| boundary destination open | Absent `missing` stays absent; `OperationalError`, primary code 14, `SQLITE_CANTOPEN`; backup never called | 1 only after readbacks | NOT RUN |
-| boundary preservation | New separate readonly source/copy connections return the variation's unchanged rows | included in 1 | NOT RUN |
-| resource inventory / independent reviewer reopen / cleanup | Exact owned files only, <1 MiB each; all handles closed before conditional cleanup | driver review | NOT RUN |
+The table records predictions; [observed results](#interpretation-actual-evidence-and-stop) appear separately below.
+
+| Selector / phase | Prediction | Host status |
+| --- | --- | --- |
+| runtime | Imported Python/SQLite metadata only; no filesystem preflight, connection or SQL | 0 |
+| baseline source | `PRAGMA journal_mode=DELETE` returns `[('delete',)]`; CREATE and INSERT 1 oak have no result metadata | 0 on complete baseline |
+| baseline backup | Separate source/destination connections; pages=1; finite actual callback records; only OK/DONE, final DONE and normal return | same |
+| baseline after closing both | Independently reopen copy `mode=ro`: rows `[(1, 'oak')]`; integrity `[('ok',)]`; close | 0 |
+| variation | Owned source `mode=rw`: insert 2 elm and close; separate readonly source gives `[(1, 'oak'), (2, 'elm')]`; separate readonly copy still `[(1, 'oak')]`; close each | 0 |
+| boundary destination open | Absent `missing` stays absent; `OperationalError`, primary code 14, `SQLITE_CANTOPEN`; backup never called | 1 only after readbacks |
+| boundary preservation | New separate readonly source/copy connections return the variation's unchanged rows | included in 1 |
+| resource inventory / independent reviewer reopen / cleanup | Exact owned files only, <1 MiB each; all handles closed before conditional cleanup | driver review |
 
 Expected columns are `('journal_mode',)`, `('id', 'label')` and
 `('integrity_check',)` respectively. Actual full `cursor.description`, derived
@@ -252,8 +258,7 @@ backup safety. No extension, ATTACH, network, temp-work experiment, repair,
 crash injection, real database or raw file-copy action belongs here.
 
 Observed independently on **2026-11-17**, after final source review and
-preserved predictions. The initial table's NOT RUN cells retain its earlier
-prediction state; actual evidence is separate below.
+preserved predictions. Actual evidence is recorded separately below.
 
 | Actual evidence | Observed result |
 | --- | --- |
@@ -292,3 +297,5 @@ establishes the bounded engine-mediated copy, independent reopen, later source
 change and failed-destination preservation. It does not establish concurrent
 backup, crash recovery, production backup safety or a directly instrumented
 native API trace. **Stop after the verified cleanup.**
+
+Next: [VACUUM as a bounded database rewrite](../043/README.md).

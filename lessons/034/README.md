@@ -1,4 +1,8 @@
-# Goal 034 — VDBE programs and engine layers
+# VDBE programs and engine layers
+
+EXPLAIN shows a virtual-machine program; an ordinary statement supplies the
+query result or performs the update. Compare both to understand where SQL
+preparation ends and execution begins, without treating a listing as a trace.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original
 CLI startup, formatting, diagnostics and process statuses remain unverified.
@@ -24,13 +28,15 @@ added PRAGMAs, capability probes, external files, extensions or concurrency.
 Baseline executes exactly **2** statements, variation **7**, and boundary
 attempts **1**. All original SQL is preserved exactly in the source.
 
-| Selector | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Report versions and pass metadata gate | 0, empty stderr | NOT RUN |
-| `baseline` | 1 records EXPLAIN program; 2 returns label `('n',)` and rows `[(3,)]` | 0, empty stderr | NOT RUN |
-| `variation` | 1–3 have no result set; 4 records EXPLAIN SELECT; 5 returns `('id',)` / `[(2,)]`; 6 records EXPLAIN UPDATE; 7 returns `('n',)` / `[(7,)]` | 0, empty stderr | NOT RUN |
-| `boundary` | 1 fails at execute (includes prepare), OperationalError / 1 / SQLITE_ERROR for unresolved `missing_name`; no fetch or later SQL | 1, expected diagnostic on stderr | NOT RUN |
-| Closure / artifact review | All cursors and connections closed; no persistent database, sidecar or bytecode artifacts | independent review | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-independent-acceptance--2026-11-17) appear separately below.
+
+| Selector | Prediction | Host status |
+| --- | --- | --- |
+| `runtime` | Report versions and pass metadata gate | 0, empty stderr |
+| `baseline` | 1 records EXPLAIN program; 2 returns label `('n',)` and rows `[(3,)]` | 0, empty stderr |
+| `variation` | 1–3 have no result set; 4 records EXPLAIN SELECT; 5 returns `('id',)` / `[(2,)]`; 6 records EXPLAIN UPDATE; 7 returns `('n',)` / `[(7,)]` | 0, empty stderr |
+| `boundary` | 1 fails at execute (includes prepare), OperationalError / 1 / SQLITE_ERROR for unresolved `missing_name`; no fetch or later SQL | 1, expected diagnostic on stderr |
+| Closure / artifact review | All cursors and connections closed; no persistent database, sidecar or bytecode artifacts | independent review |
 
 For every statement the program prints the full actual SQL and numbered
 `execute (includes prepare)` phase. Successful statements print actual
@@ -118,8 +124,9 @@ checkpoint or crash is exercised by these memory cases.
 
 ### Version-matched opcode interpretation
 
-The live [opcode reference](https://www.sqlite.org/opcode.html) currently
-documents **3.54.1**, not target **3.43.2**. Do not apply its instruction details
+At the recorded **2026-11-17** source review, the live
+[opcode reference](https://www.sqlite.org/opcode.html) documented **3.54.1**,
+not target **3.43.2**. Do not apply its instruction details
 uncritically. For opcode-level claims at the target, use the official SQLite
 GitHub mirror's exact-tag
 [`version-3.43.2/src/vdbe.c`](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/src/vdbe.c).
@@ -175,7 +182,7 @@ printf 'exit=%s\n' "$?"
 
 ## Actual evidence and independent acceptance — 2026-11-17
 
-The prediction cells above preserve the pre-run state. Subsequent runs used
+The predictions above are separate from these measured results. Runs used
 Python 3.12.7 linked to SQLite 3.43.2. Runtime, baseline and variation returned
 host status 0 with empty stderr; boundary returned host status 1 with its
 expected diagnostic. No source correction was needed.
@@ -282,3 +289,5 @@ library; they are not an OS sandbox. No personal database, extension, external
 attachment, installation, file experiment, concurrency, durability test or
 speed claim belongs here. Original CLI startup/presentation/diagnostics/status
 remain unverified. Stop after Goal 034's bounded distinctions and review.
+
+Next: [JSON text and SQL values](../035/README.md).

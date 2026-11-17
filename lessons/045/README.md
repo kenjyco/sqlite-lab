@@ -1,4 +1,8 @@
-# Goal 045 — Defensive connection policy and bounded execution
+# Defensive connection policy and bounded execution
+
+Parameter binding, authorization, schema trust and resource limits address
+different parts of connection policy. This documentary study combines their
+contracts while keeping their limits and resource lifetimes explicit.
 
 **DOCUMENTARY — independently reviewed and accepted on 2026-11-17.**
 The required source-backed contract is accepted; optional native execution is **NOT RUN**.
@@ -289,7 +293,7 @@ were preserved. Review replaced browser-specific line numbers with named source
 conditions and clarified that commit-hook notification is not successful-commit
 evidence. No predicted API result changed; no runtime acceptance follows.
 
-**Stop at this documentary contract.** No implementation after Goal 045, next
-goal, executable trace, generic wrapper, installation, staging or commit is
-initiated here. Any optional native trace needs a separately bounded procedure
-using an existing reviewed toolchain and explicit runtime evidence.
+This lesson ends at the documentary contract. Any optional native trace needs
+a separately bounded procedure using an existing reviewed toolchain and explicit
+runtime evidence. Return to the [topic guide](../../README.md#find-a-topic) to
+choose another area to study.

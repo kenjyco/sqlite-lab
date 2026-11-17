@@ -1,4 +1,8 @@
-# Goal 030 — Rollback-journal locking and transaction modes
+# Rollback-journal locking and transaction modes
+
+A writer reservation excludes another writer, but a reader can still delay
+COMMIT. This experiment follows those two boundaries and shows that a COMMIT rejected
+with `SQLITE_BUSY` leaves the transaction active until it can finish or roll back.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI startup, presentation, diagnostics and process statuses are unverified.
@@ -8,35 +12,36 @@ prerequisites [017](../../goals/017.md) and [029](../../goals/029.md), accepted
 **before execution**. This is a separately authorized owned-file experiment,
 not permission to open other databases. No installation or external data is used.
 
-## Predictions — preserve BEFORE execution
+## Predictions — before execution
 
-The NOT RUN cells below preserve the pre-execution predictions. The fixed fixture is `counter(n INTEGER)`
+These are the original predictions; measured results appear under
+[actual evidence](#actual-evidence-and-independent-acceptance). The fixed fixture is `counter(n INTEGER)`
 with one initial row `0`, in new `.scratch/g030/locks.db`, DELETE mode.
 The parent initializes and closes before starting two distinct finite Python
 processes A/B. Each child owns exactly one connection, `timeout=0`,
 `isolation_level=None`, and accepts only its fixed ordered step numbers or quit:
 no arbitrary SQL or path. Do not invoke internal A/B selectors manually.
 
-| Phase / step | Exact SQL in that phase | Prediction | Actual |
-|---|---|---|---|
-| runtime | None | Python >=3.11; linked SQLite >=3.43.2; metadata only, status 0 | NOT RUN |
-| Parent init | `PRAGMA journal_mode=DELETE; CREATE TABLE counter(n INTEGER); INSERT INTO counter VALUES(0);` | Mode `[('delete',)]`; create/insert succeed, no explicit transaction; close | NOT RUN |
-| A then B ready | Each: `PRAGMA journal_mode;` | `delete`, no transaction; distinct PID and `session-ready` each | NOT RUN |
-| 1 A | `BEGIN IMMEDIATE;` | Success, transaction true; `A-reserved` | NOT RUN |
-| 2 B | `BEGIN IMMEDIATE;` | BUSY, transaction **false**; `B-tried` | NOT RUN |
-| 3 A | `ROLLBACK;` | Success, transaction false; `A-released` | NOT RUN |
-| 4 B | `BEGIN IMMEDIATE; UPDATE counter SET n=1; COMMIT; SELECT n FROM counter;` | Success; transaction true/true/false/false; row `1`; `B-done` | NOT RUN |
-| 5 A | `BEGIN DEFERRED; SELECT n FROM counter;` | Row `1`; transaction true; SELECT establishes reader; `A-reading` | NOT RUN |
-| 6 B | `BEGIN IMMEDIATE; UPDATE counter SET n=2; COMMIT;` | Begin/update succeed; COMMIT BUSY; transaction **stays true**; `B-commit-tried` | NOT RUN |
-| 7 A | `ROLLBACK;` | Reader released; transaction false; `A-read-ended` | NOT RUN |
-| 8 B | `COMMIT; SELECT n FROM counter;` | One scheduled retry succeeds after step 7; row `2`, transaction false; `B-committed` | NOT RUN |
-| 9 A | `BEGIN EXCLUSIVE;` | Success, transaction true; `A-exclusive` | NOT RUN |
-| 10 B | `SELECT n FROM counter;` | BUSY, **no row**, transaction false; `B-read-tried` | NOT RUN |
-| 11 A | `ROLLBACK;` | Success, transaction false; `A-exclusive-ended` | NOT RUN |
-| 12 B | `SELECT n FROM counter;` | Row `2`, transaction false; `B-final` | NOT RUN |
-| Quit | Each closes, then acknowledges `quit-closed` | Both exit 0; parent waits for both terminations | NOT RUN |
-| Independent parent reopen | URI `mode=ro`, `SELECT n FROM counter;` | Only after both children ended: row `2`, transaction false; close | NOT RUN |
-| Inventory / cleanup | No SQL | Only clean owned `locks.db`; targeted cleanup after handle review | NOT RUN |
+| Phase / step | Exact SQL in that phase | Prediction |
+|---|---|---|
+| runtime | None | Python >=3.11; linked SQLite >=3.43.2; metadata only, status 0 |
+| Parent init | `PRAGMA journal_mode=DELETE; CREATE TABLE counter(n INTEGER); INSERT INTO counter VALUES(0);` | Mode `[('delete',)]`; create/insert succeed, no explicit transaction; close |
+| A then B ready | Each: `PRAGMA journal_mode;` | `delete`, no transaction; distinct PID and `session-ready` each |
+| 1 A | `BEGIN IMMEDIATE;` | Success, transaction true; `A-reserved` |
+| 2 B | `BEGIN IMMEDIATE;` | BUSY, transaction **false**; `B-tried` |
+| 3 A | `ROLLBACK;` | Success, transaction false; `A-released` |
+| 4 B | `BEGIN IMMEDIATE; UPDATE counter SET n=1; COMMIT; SELECT n FROM counter;` | Success; transaction true/true/false/false; row `1`; `B-done` |
+| 5 A | `BEGIN DEFERRED; SELECT n FROM counter;` | Row `1`; transaction true; SELECT establishes reader; `A-reading` |
+| 6 B | `BEGIN IMMEDIATE; UPDATE counter SET n=2; COMMIT;` | Begin/update succeed; COMMIT BUSY; transaction **stays true**; `B-commit-tried` |
+| 7 A | `ROLLBACK;` | Reader released; transaction false; `A-read-ended` |
+| 8 B | `COMMIT; SELECT n FROM counter;` | One scheduled retry succeeds after step 7; row `2`, transaction false; `B-committed` |
+| 9 A | `BEGIN EXCLUSIVE;` | Success, transaction true; `A-exclusive` |
+| 10 B | `SELECT n FROM counter;` | BUSY, **no row**, transaction false; `B-read-tried` |
+| 11 A | `ROLLBACK;` | Success, transaction false; `A-exclusive-ended` |
+| 12 B | `SELECT n FROM counter;` | Row `2`, transaction false; `B-final` |
+| Quit | Each closes, then acknowledges `quit-closed` | Both exit 0; parent waits for both terminations |
+| Independent parent reopen | URI `mode=ro`, `SELECT n FROM counter;` | Only after both children ended: row `2`, transaction false; close |
+| Inventory / cleanup | No SQL | Only clean owned `locks.db`; targeted cleanup after handle review |
 
 Each SQL statement is a separate `execute`, never `executescript`.
 Result columns are `journal_mode` for PRAGMAs and `n` for SELECTs. Successful
@@ -232,4 +237,5 @@ behavior is verified for this local runtime/filesystem. OS lock bytes, physical
 flush behavior, crash recovery and network filesystems were not tested. Failure
 shutdown paths were source-reviewed, not exercised by fault injection. Host JSON,
 exception handling, transaction policy and process statuses are binding behavior;
-CLI-specific evidence remains unverified. Stop at this goal's reviewed cleanup.
+CLI-specific evidence remains unverified. Complete the reviewed cleanup before
+continuing to [WAL snapshots and checkpoints](../031/README.md).

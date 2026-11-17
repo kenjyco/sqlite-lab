@@ -1,4 +1,8 @@
-# Goal 029 — Persistence, pages and the pager boundary
+# Persistence, pages and the pager boundary
+
+A committed row can survive a clean close and reopen; a rolled-back row does
+not. This lesson connects those observations to database pages and the pager,
+while keeping clean persistence separate from crash or power-loss durability.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI-specific startup, presentation, diagnostics
 and exit-status evidence remains unverified. Read the [full goal](../../goals/029.md),
@@ -17,17 +21,19 @@ before SQL. Every cursor is explicitly closed; each connection is closed in
 `finally`, with host rollback first if a transaction remains open. There are no
 SQL/path arguments, extensions, arbitrary directory creation or deletion.
 
-| Phase | Prediction | Actual |
-|---|---|---|
-| `runtime` | Imported Python and linked SQLite metadata; no connection or SQL; Python >=3.11, SQLite >=3.43.2; status 0 if gate passes | NOT RUN |
-| Baseline, `mode=rwc` | `PRAGMA journal_mode=DELETE` returns `[('delete',)]`; FULL assignment succeeds. Explicit readbacks return `[('delete',)]` and `[(2,)]`. Create table, BEGIN, insert `(1,7)`, COMMIT and close | NOT RUN |
-| Independent `mode=ro` reopen | `SELECT id,n FROM marker ORDER BY id` returns `[(1, 7)]` | NOT RUN |
-| Separate `mode=rw` reopen | BEGIN, insert `(2,9)`, ROLLBACK, close | NOT RUN |
-| New `mode=ro` reopen | Rows still `[(1, 7)]`; page_size and page_count each one positive integer; close | NOT RUN |
-| Header read | First 16 bytes `53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00`; next two encode page_size; compare actual bytes, not a guessed default | NOT RUN |
-| Read-only write boundary | `INSERT INTO marker VALUES(3,11)` fails at execute (includes prepare): `OperationalError`, code `8`, name `SQLITE_READONLY`; record actual message (typically `attempt to write a readonly database`) | NOT RUN |
-| Independent final `mode=ro` reopen | Still exactly `[(1, 7)]`; no id 2 or 3 | NOT RUN |
-| Inventory / cleanup | Only owned `state.db` remains after clean closes; every owned file <1 MiB; confirmed handles terminated before targeted removal | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-independent-acceptance) appear separately below.
+
+| Phase | Prediction |
+|---|---|
+| `runtime` | Imported Python and linked SQLite metadata; no connection or SQL; Python >=3.11, SQLite >=3.43.2; status 0 if gate passes |
+| Baseline, `mode=rwc` | `PRAGMA journal_mode=DELETE` returns `[('delete',)]`; FULL assignment succeeds. Explicit readbacks return `[('delete',)]` and `[(2,)]`. Create table, BEGIN, insert `(1,7)`, COMMIT and close |
+| Independent `mode=ro` reopen | `SELECT id,n FROM marker ORDER BY id` returns `[(1, 7)]` |
+| Separate `mode=rw` reopen | BEGIN, insert `(2,9)`, ROLLBACK, close |
+| New `mode=ro` reopen | Rows still `[(1, 7)]`; page_size and page_count each one positive integer; close |
+| Header read | First 16 bytes `53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00`; next two encode page_size; compare actual bytes, not a guessed default |
+| Read-only write boundary | `INSERT INTO marker VALUES(3,11)` fails at execute (includes prepare): `OperationalError`, code `8`, name `SQLITE_READONLY`; record actual message (typically `attempt to write a readonly database`) |
+| Independent final `mode=ro` reopen | Still exactly `[(1, 7)]`; no id 2 or 3 |
+| Inventory / cleanup | Only owned `state.db` remains after clean closes; every owned file <1 MiB; confirmed handles terminated before targeted removal |
 
 Only the two explicit baseline mode/synchronous readbacks supplement the goal's
 SQL, to verify the configuration rather than equate requesting it with observing
@@ -255,8 +261,8 @@ No crash durability test is authorized.
 
 ## Actual evidence and independent acceptance
 
-Observed independently on 2026-11-17 after exact source review. The NOT RUN
-entries in the prediction table retain the pre-execution record. Runtime was
+Observed independently on 2026-11-17 after exact source review. The predictions
+above remain separate from these observations. Runtime was
 Python 3.12.7 / SQLite 3.43.2; runtime status 0 with empty stderr. Experiment
 status 0 included the expected read-only diagnostic on stderr.
 
@@ -295,3 +301,5 @@ NOT RUN, verified, unexpected or blocked. Python labels, tuple formatting,
 transaction policy, stream routing and process status are host behavior, not CLI
 evidence. The acceptance is limited to these engine/host observations and documentary
 contracts; the original CLI-specific contract remains unverified.
+
+Next: [Rollback-journal locking and transaction modes](../030/README.md).

@@ -1,46 +1,85 @@
 # One Technology Deep — SQLite
 
-This standalone learning repository contains **45 authored goal specifications** for studying **SQLite itself**. Goals 001–037, 041–042 and 044 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](goals/README.md). CLI-specific criteria remain unverified. Goals 038–040 and 045 have independently reviewed **DOCUMENTARY** native API, architecture and defensive-policy contracts; optional executable traces are not run. Goal 043 has a reviewed documentary maintenance fallback; VACUUM execution is **parked** because actual temporary-file containment is unverified. The bounded implementation sequence ends at Goal 045; these evidence classes do not establish full CLI or runtime verification of all 45 goals. Begin with the [goal index](goals/README.md) and [execution and evidence conventions](goals/CONVENTIONS.md).
+Learn SQLite through small, independent examples: predict a result, change one
+input, and explain what the difference reveals. Start with a single expression,
+then explore values and queries, schema and transactions, files and concurrency,
+query plans, and native API contracts.
 
-## What SQLite is
+This repository is for readers who want to understand SQLite itself. SQLite
+runs inside its caller's process; no database server, web application, ORM,
+cloud account or shared sample database is required. The examples teach
+SQLite's SQL dialect. CLI dot commands, Python presentation and C API resource
+lifetimes are separate layers.
 
-SQLite is an in-process embedded SQL relational database engine; unlike a client/server database, it does not require a separate SQL server. The main subject is SQLite's own SQL semantics and native engine contracts: value/storage classes and affinity, expressions and `NULL`, relational queries, schemas and row identity, constraints and data changes, prepared statements, transactions and files, indexing and query plans, extensions, concurrency, recovery, and selected planner/virtual-machine/storage internals.
+## Start with one result
 
-The SQL is **SQLite's dialect**, not a promise of behavior on PostgreSQL, MySQL, or every SQL-standard implementation. The `sqlite3` CLI is a useful interface but **CLI dot commands and output modes are not SQL statements**. Host-language bindings and the C API can expose SQLite in different ways; their installation and language-specific details are not prerequisites for elementary SQL lessons. Avoid assuming that a locally installed shell matches a library embedded in another program.
+Read [One SQLite expression and its result](lessons/001/README.md) and its
+[source](lessons/001/lesson.py). The baseline is `SELECT 1 AS answer;`:
+one column named `answer`, one row containing `1`.
 
-## Conceptual progression
+To replay, use an existing **Python 3.11+** executable with standard-library
+`sqlite3` linked to **SQLite 3.43.2 or later**, in a POSIX shell. Follow the
+[shared interpreter discovery and isolation instructions](goals/CONVENTIONS.md#host-binding-fallback)
+to set `PYTHON_BIN` to the reviewed direct interpreter. No installation is
+included. From this repository's root, first check the runtime:
 
-1. **One statement, one observation:** the simplest no-table SQLite SQL expression and result; preparation, execution, shell formatting and error are separate events.
-2. **Values and rows:** five storage classes (`NULL`, `INTEGER`, `REAL`, `TEXT`, `BLOB`), expression typing, conversions/affinity, collation, SQL `NULL`, row sources and explicit ordering.
-3. **Queries and schema:** `SELECT`, filtering, joins, aggregates, subqueries and CTEs; tables, rowid, primary keys, constraints, foreign-key enforcement, views, triggers and schema changes.
-4. **Writes and transaction behavior:** data-change statements, prepared parameter binding, conflict actions, auto-commit, explicit transactions/savepoints, connection boundaries and error recovery.
-5. **Performance contracts:** indexes and planner choices, `EXPLAIN QUERY PLAN`, statistics, resource limits; demonstrate semantic results separately from cost and plan assumptions.
-6. **Database mechanics and advanced native core:** pages/B-trees, journal/WAL, concurrent readers and a single writer, file safety, built-in functions, version-gated `STRICT` and optional JSON/FTS/virtual tables, as well as selected VDBE, C API, extension and VFS interfaces.
+```sh
+env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py runtime
+printf 'exit=%s\n' "$?"
+```
 
-The [goal index](goals/README.md) maps these study areas to numbered specifications with explicit prerequisites and core/elective gates. Specifications describe future observations; they are not evidence of completed execution. No goal depends on a long-lived sample schema, web app, ORM, cloud account or external data dump. Each experiment uses small neutral datasets and independent state.
+This reports Python and linked SQLite versions without opening a database.
+A missing module or failed version gate stops replay. After source review and
+within your execution scope, run the first memory-only case:
 
-## Conventions for future experiments
+```sh
+env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py baseline
+printf 'exit=%s\n' "$?"
+```
 
-Each later lesson should be explainable and replayable from an independent checkout. The goal specifications state: conceptual question, prerequisite concepts, required SQLite feature version and optional compile flags, an explicit working directory and command or SQL statement, bounded baseline and controlled variation, a meaningful negative case, exact expected results or version-sensitive error class, cleanup, and a natural stopping point. Compare observed results against predictions without conflating shell output, SQL semantics, file effects, query plans or operating-system behavior.
+On the recorded Python 3.12.7 / SQLite 3.43.2 runtime, stdout was
+`HOST-BINDING FALLBACK`, `columns: ('answer',)`, then `rows: [(1,)]`;
+stderr was empty and the host exit status was 0. The connection closes before
+exit and leaves no database file. Continue with the lesson's changed expression
+and deliberate syntax error, then [ordering and filtering two rows](lessons/002/README.md).
 
-Prefer ephemeral `:memory:` demonstrations for early lessons, with planned file-backed scratch experiments only when durability, journal, locks or backup are *the point*. Using `sqlite3` to open an arbitrary filename can create or mutate a file and sidecar journals. Even a `SELECT` may not be safely observational on an unfamiliar database. Use only deliberately created neutral scratch data when later authorized. Never run experiments on real financial, family or organizational databases.
+## Find a topic
 
-Future platform-specific installation steps belong in a separately reviewed operators guide, not as hidden requirements in foundational goals. If SQLite CLI or some extension is unavailable on a learner's machine, a goal must document a supported alternative or a clear blocker; it must not silently install dependencies, reinterpret an unexecuted prediction as a pass, or presume external credentials. Tests and fixture files will be added *only* alongside accepted goals where justified.
+The [goal index](goals/README.md#goal-index) links all 45 specifications and
+lessons, with prerequisites for each. Follow those prerequisites rather than
+assuming every lower-numbered topic is required. Each example starts with its
+own toy state.
 
-## Repository navigation
+| Study area | Entry points |
+|---|---|
+| Expressions, NULL, types and comparisons | [First result](lessons/001/README.md), [NULL](lessons/003/README.md), [affinity](lessons/006/README.md) |
+| Relational queries | [Row sources](lessons/008/README.md), [joins](lessons/010/README.md), [aggregation](lessons/012/README.md) |
+| Schema, changes and transactions | [Row identity](lessons/013/README.md), [transactions](lessons/017/README.md), [foreign keys](lessons/020/README.md) |
+| SQL composition | [Views](lessons/022/README.md), [CTEs](lessons/027/README.md), [windows](lessons/028/README.md) |
+| Files, concurrency and plans | [Persistence](lessons/029/README.md), [rollback locks](lessons/030/README.md), [WAL](lessons/031/README.md), [indexes](lessons/032/README.md) |
+| Conditional modules | [JSON](lessons/035/README.md), [FTS5](lessons/036/README.md), [R*Tree](lessons/037/README.md) |
+| Native interfaces and maintenance | [Statements](lessons/038/README.md), [VFS](lessons/040/README.md), [backup](lessons/042/README.md), [VACUUM](lessons/043/README.md), [defensive policy](lessons/045/README.md) |
 
-- [`lessons/001/README.md`](lessons/001/README.md) — Goal 001 host-binding fallback; engine results verified, CLI criteria pending.
-- [`lessons/002/README.md`](lessons/002/README.md) — Goal 002 host-binding fallback; engine results verified, CLI criteria pending.
-- [`lessons/003/README.md`](lessons/003/README.md) — Goal 003 host-binding fallback; engine results verified, CLI criteria pending.
-- [`lessons/004/README.md`](lessons/004/README.md) — Goal 004 host-binding fallback; engine results verified, CLI criteria pending.
-- [`lessons/005/README.md`](lessons/005/README.md) — Goal 005 host-binding fallback; engine results verified, CLI criteria pending.
-- [`.context/README.md`](.context/README.md) — short independent learner entrypoint.
-- [`goals/README.md`](goals/README.md) — index and prerequisite map for all 45 specifications.
-- [`goals/CONVENTIONS.md`](goals/CONVENTIONS.md) — runtime, startup isolation, safety and evidence gates.
-- [`AGENTS.md`](AGENTS.md) — stage-neutral work and safety rules for this repository.
+## What the evidence establishes
 
-## Documentation pointers
+- **Python host-binding observations:** lessons 001–037, 041–042 and 044 were
+  independently verified on Python 3.12.7 / SQLite 3.43.2. Their output is Python
+  presentation. Apple's SQLite CLI startup, formatting, diagnostics and process
+  statuses remain unverified; a binding's version does not identify the CLI.
+- **Documentary studies:** lessons 038–040 and 045 contain source-backed API,
+  VFS and security contracts. Their call/state tables are reasoning from
+  sources, not executed C traces.
+- **Parked execution:** lesson 043 explains VACUUM's rewrite and maintenance
+  contract. No VACUUM experiment ran: actual vendor-runtime temporary-file
+  containment remains unverified. Its predictions are not measured results.
 
-Official, version-matched SQLite documents are the primary reference: [SQLite documentation](https://www.sqlite.org/docs.html), [SQL language](https://www.sqlite.org/lang.html), [datatypes](https://www.sqlite.org/datatype3.html), [transaction control](https://www.sqlite.org/lang_transaction.html), [query planning](https://www.sqlite.org/queryplanner.html), [architecture](https://www.sqlite.org/arch.html) and [CLI](https://www.sqlite.org/cli.html). Access to these sites and the installed SQLite version are **not** established by this foundation.
+Read the [execution and evidence conventions](goals/CONVENTIONS.md) before
+replaying. Memory examples do not prove durability. File lessons require their
+complete owned-file, lock/wait and cleanup procedures; never substitute a
+personal database or remove live journal/WAL/SHM files. Optional features have
+individual version and build gates. Query plans do not promise performance.
 
-The repository remains independent: no personal absolute paths, private parent materials, undocumented shell aliases, remote accounts, or host-specific installation prefixes are required. A goal and its runnable artifacts should continue to work when this directory is cloned as the entire project.
+The [specifications](goals/README.md) retain the original contracts and predicted
+observations; each lesson explains the evidence actually available. These are
+not 45 fully executed CLI or native-runtime contracts. All required navigation
+and source live in this standalone repository.

@@ -1,4 +1,4 @@
-# Goal 027 — CTEs and bounded recursion
+# CTEs and bounded recursion
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI behavior remains NOT RUN.
@@ -8,20 +8,7 @@ Read the [full specification](../../goals/027.md),
 and prerequisites [011](../../goals/011.md) and [009](../../goals/009.md).
 Review [lesson.py](lesson.py) before authorized execution.
 
-## Predictions (preserved before execution)
-
-Each SQL selector executes exactly one fixed statement on its own fresh literal
-`:memory:` connection, with `isolation_level = None` set before SQL and explicit
-closure in `finally`. No setup, probes, extra SQL or external data are used.
-
-| Selector | Predicted columns and fetched rows / error | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Python and linked SQLite metadata only; no connection or SQL | 0 if gate passes | NOT RUN |
-| `baseline` | `('n',)`; `[(1,), (2,), (3,)]` | 0, empty stderr | NOT RUN |
-| `variation` | `('n',)`; `[(1,), (2,), (3,)]` | 0, empty stderr | NOT RUN |
-| `shorter` | `('n',)`; `[(1,), (2,)]` | 0, empty stderr | NOT RUN |
-| `boundary` | Statement 1 `execute (includes prepare)`: `OperationalError`, code `1`, name `SQLITE_ERROR`; recursive aggregate prohibition | 1, diagnostic on stderr | NOT RUN |
-| Resource closure / artifact review | Connections closed; no persistent database artifacts | independently inspect | NOT RUN |
+## How the rows are produced
 
 Baseline uses a statement-local CTE as a row source. The recursive variation
 seeds `1`, then generates `n+1` when the **current** `n<3`: current 2 produces 3,
@@ -37,6 +24,23 @@ recursive execution. Python `execute` combines preparation and execution: this
 lesson has no separate preparation instrumentation. On the expected failure,
 there is no cursor result set to report and no fetch is attempted; no rows or
 columns are fabricated. Even unexpected boundary success is not fetched.
+
+## Predictions (preserved before execution)
+
+Compare these with the [measured outcomes](#actual-evidence).
+
+Each SQL selector executes exactly one fixed statement on its own fresh literal
+`:memory:` connection, with `isolation_level = None` set before SQL and explicit
+closure in `finally`. No setup, probes, extra SQL or external data are used.
+
+| Selector | Predicted columns and fetched rows / error | Host status |
+| --- | --- | --- |
+| `runtime` | Python and linked SQLite metadata only; no connection or SQL | 0 if gate passes |
+| `baseline` | `('n',)`; `[(1,), (2,), (3,)]` | 0, empty stderr |
+| `variation` | `('n',)`; `[(1,), (2,), (3,)]` | 0, empty stderr |
+| `shorter` | `('n',)`; `[(1,), (2,)]` | 0, empty stderr |
+| `boundary` | Statement 1 `execute (includes prepare)`: `OperationalError`, code `1`, name `SQLITE_ERROR`; recursive aggregate prohibition | 1, diagnostic on stderr |
+| Resource closure / artifact review | Connections closed; no persistent database artifacts | independently inspect |
 
 ## Isolated reproduction commands
 
@@ -79,8 +83,8 @@ printf 'exit=%s\n' "$?"
 ## Actual evidence
 
 Observed independently on 2026-11-17 after source review and preservation of
-predictions. The NOT RUN entries in the original table above describe the
-pre-execution record; this section records the measured outcomes.
+predictions. The table above records expected outcomes; this section records
+what was measured.
 Runtime reported Python 3.12.7 / SQLite 3.43.2, status 0 and empty stderr.
 
 | Case | Actual fetched rows | Host status |

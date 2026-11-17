@@ -1,4 +1,8 @@
-# Goal 035 — JSON text and SQL values
+# JSON text and SQL values
+
+JSON text and SQL values have different types. Compare extraction operators,
+array rows, missing values and malformed input to see where JSON representation
+ends and SQLite value semantics begin.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI startup, formatting,
 diagnostics and process statuses remain unverified. Read the [full goal](../../goals/035.md),
@@ -28,13 +32,15 @@ including on failure. Baseline, variation and boundary each contain exactly
 supplied small fixtures are used; no external files, extension loading,
 third-party modules or concurrency.
 
-| Selector | Prediction | Host status | Actual |
-| --- | --- | --- | --- |
-| `runtime` | Report versions; pass metadata gate | 0, empty stderr | NOT RUN |
-| `baseline` | 1: `[(1,)]`, capability gate passes; 2: `[(1, 'integer')]` | 0, empty stderr | NOT RUN |
-| `variation` | 1: `[('2', 'text', 2, 'integer')]`; 2: `[(0, 4), (1, 7)]`, labels `('key', 'value')` | 0, empty stderr | NOT RUN |
-| `boundary` | 1: `[(None, None, 0)]`; 2: malformed-JSON evaluation error at execute (includes prepare and initial step), OperationalError / 1 / SQLITE_ERROR; no fetch or later SQL | 1, expected diagnostic on stderr | NOT RUN |
-| Closure / artifact review | Explicit closure; no persistent database, sidecar or bytecode artifacts | independent review | NOT RUN |
+The table records predictions; [observed results](#actual-evidence-and-independent-acceptance--2026-11-17) appear separately below.
+
+| Selector | Prediction | Host status |
+| --- | --- | --- |
+| `runtime` | Report versions; pass metadata gate | 0, empty stderr |
+| `baseline` | 1: `[(1,)]`, capability gate passes; 2: `[(1, 'integer')]` | 0, empty stderr |
+| `variation` | 1: `[('2', 'text', 2, 'integer')]`; 2: `[(0, 4), (1, 7)]`, labels `('key', 'value')` | 0, empty stderr |
+| `boundary` | 1: `[(None, None, 0)]`; 2: malformed-JSON evaluation error at execute (includes prepare and initial step), OperationalError / 1 / SQLITE_ERROR; no fetch or later SQL | 1, expected diagnostic on stderr |
+| Closure / artifact review | Explicit closure; no persistent database, sidecar or bytecode artifacts | independent review |
 
 For each statement the program prints actual SQL, its numbered
 `execute (includes prepare and initial step)` phase, and on success the actual
@@ -123,12 +129,12 @@ gate remains authoritative for this procedure.
 Live documentation includes later features, not all features of target
 3.43.2. Excluded here: JSONB (3.45.0), newer `json_valid` flags, negative-integer
 operator indexing, and newer `jsonb_each`/`jsonb_tree`. No extension, loading or
-installation is part of this lesson. Actual source-access date and observed
-runtime must be recorded by the independent driver, not inferred here.
+installation is part of this lesson. The source-review date and observed
+runtime are recorded below; repeat those checks for a different build.
 
 ## Actual evidence and independent acceptance — 2026-11-17
 
-The prediction cells above preserve the pre-run state. Subsequent runs used
+The predictions above are separate from these measured results. Runs used
 Python 3.12.7 / SQLite 3.43.2. Runtime, baseline and variation returned host
 status 0 with empty stderr. The JSON capability gate passed before variation
 and boundary were run. Boundary returned host status 1. No repair was needed.
@@ -192,3 +198,5 @@ locking, performance or crash behavior is exercised. Environment clearing and
 OS sandbox. Original CLI behavior remains unverified. Stop after Goal 035's
 bounded distinctions and independent review; park on unavailable facilities or
 unexpected observations.
+
+Next: [FTS5 token matching](../036/README.md).
