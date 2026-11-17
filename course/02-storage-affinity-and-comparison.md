@@ -192,7 +192,7 @@ was performed for this chapter; CLI behavior remains unverified.
 | 007 — comparison and collation | [Lesson](../lessons/007/README.md) | [lesson.py](../lessons/007/lesson.py) | [Goal 007](../goals/007.md) |
 
 Official background: [SQLite datatypes, affinity and collations](https://www.sqlite.org/datatype3.html)
-and [missing-collation result code](https://www.sqlite.org/rescode.html#sqlite_error_missing_collseq).
+and [missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq).
 These live documents may include later features; this chapter applies only the
 ordinary-table and comparison rules used by the fixed 3.43.2 lesson examples.
 

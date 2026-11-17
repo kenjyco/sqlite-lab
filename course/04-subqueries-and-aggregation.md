@@ -230,8 +230,8 @@ lesson syntax and the recorded 3.43.2 behaviors above are used here; later
 aggregate syntax is not required.
 
 **Takeaway:** choose the output unit before writing the query: matching pair,
-existence flag, selected scalar or group summary. The next planned chapter,
-05 — Schema, identity and constraints, moves from asking questions of toy rows
-to defining which rows a table may contain and how their identities behave.
-Until then, return to the [course index](README.md) or consult the
-[original prerequisite map](../goals/README.md#tracks-and-dependency-rules).
+existence flag, selected scalar or group summary. Next,
+[Schema, identity and constraints](05-schema-identity-and-constraints.md) moves
+from asking questions of toy rows to defining which rows a table may contain
+and how their identities behave. Return to the [course index](README.md) or
+consult the [original prerequisite map](../goals/README.md#tracks-and-dependency-rules).

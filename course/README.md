@@ -26,15 +26,38 @@ every earlier goal for every later topic.
    existence, one selected value and a group summary; handle empty inputs without
    erasing NULL. Covers Goals 011–012.
 
+## Tables and controlled change
+
+5. [Schema, identity and constraints](05-schema-identity-and-constraints.md) —
+   distinguish rowid aliases, nullable ordinary keys, constraint truth, surviving
+   DML state and automatic allocation. Covers Goals 013–016.
+6. [Transactions and failure scopes](06-transactions-and-failure-scopes.md) —
+   locate changes within statements, savepoints and transactions; compare all
+   five conflict actions. Covers Goals 017–019.
+7. [Foreign keys and UPSERT](07-foreign-keys-and-upsert.md) — require enforcement
+   readback, understand deferred failed COMMIT, and separate uniqueness-driven
+   updates and returned values from stored state. Covers Goals 020–021.
+8. [Views, triggers and schema evolution](08-views-triggers-and-schema-evolution.md)
+   — connect stored queries, statement side effects and transactional schema
+   changes. Covers Goals 022–024.
+9. [STRICT and generated columns](09-strict-and-generated-columns.md) — separate
+   typing, key organization and derived values. Covers Goals 025–026.
+
+These chapters are a connected reading order, not a cumulative prerequisite
+chain. Identity branches from affinity and row sources; transactions require
+DML, not AUTOINCREMENT. Foreign keys require constraints and transactions;
+views branch from subqueries and DML. Triggers add conflict-action knowledge,
+while schema evolution joins transactions, views and foreign keys. UPSERT /
+RETURNING (021) and the specialized contracts (025–026) are conditional branches,
+not universal prerequisites for file, planner or API core. Consult the
+[exact dependency map](../goals/README.md#tracks-and-dependency-rules) when
+choosing a branch.
+
 ## Where the course will go
 
-The opening chapters are available above. The remaining progression is planned;
+Chapters 01–09 are available above. The remaining progression is planned;
 these are not links to unwritten chapters:
 
-- **Tables and controlled change (05–09):** schema identity and constraints;
-  transactions and failure scopes; foreign keys and UPSERT; views, triggers and
-  schema evolution; STRICT and generated-column contracts. Conditional syntax
-  branches from the essential path rather than becoming a universal prerequisite.
 - **Composition and engine behavior (10–12):** CTEs and window frames; pages,
   file persistence, locking and WAL snapshots; indexes, plans and VDBE programs.
   Logical query meaning comes before physical execution explanations, and clean
@@ -49,7 +72,7 @@ for those subjects while their course chapters are being written.
 
 ## Read evidence before replaying
 
-The opening chapters use historical observations through Python **3.12.7** with
+The available chapters use historical observations through Python **3.12.7** with
 standard-library `sqlite3` linked to SQLite **3.43.2**. SQL results and errors
 come from SQLite; lists, tuples, `None`, stream labels and process statuses are
 host presentation. In particular, SQL NULL inside a row is displayed as `None`,
@@ -60,7 +83,7 @@ Reading requires no execution. For replay, review the exact lesson source and
 follow its complete procedure plus the shared
 [runtime and isolation instructions](../goals/CONVENTIONS.md#host-binding-fallback).
 Use an existing reviewed Python 3.11+ executable linked to SQLite >=3.43.2; no
-installation is supplied. The opening fixed cases use fresh literal `:memory:`
+installation is supplied. The available fixed cases use fresh literal `:memory:`
 connections and explicit closure. SQL excerpts in chapters are not standalone
 runners, and one lesson never inherits another lesson's database.
 
@@ -75,5 +98,5 @@ See the [evidence overview](../README.md#what-the-evidence-establishes) and
 
 Official SQLite links in chapters are live documents that can describe newer
 versions. Their presence does not establish a new experiment or universal
-capability: the opening explanations use the fixed source syntax and the
+capability: the available explanations use the fixed source syntax and the
 recorded 3.43.2 observations, with any reasoning beyond them labeled as such.
