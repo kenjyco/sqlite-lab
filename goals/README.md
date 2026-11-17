@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-This is the complete authored specification set: **45 goals**. Goals 001–025 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 026–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
+This is the complete authored specification set: **45 goals**. Goals 001–026 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](#goal-index). CLI-specific criteria remain unverified; Goals 027–045 remain specifications. Read [execution and evidence conventions](CONVENTIONS.md) before any goal. The [learner introduction](../README.md) and [context entrypoint](../.context/README.md) provide orientation. Specifications alone do not authorize execution, staging or commits.
 
 Each numbered goal contains an outcome, actual conceptual prerequisites, version/build gates, exact commands or an inspectable API contract, baseline/variation/boundary predictions, evidence requirements, resource/cleanup limits and a natural stop. Related statements share a connection; separate goals never inherit a database. All predictions remain unverified until separately accepted execution or documentary review.
 
@@ -56,7 +56,7 @@ The ordered index is a topological reading order, not a requirement to finish ev
 | [023](023.md) | Trigger side effects and rejection ([lesson](../lessons/023/README.md)) | [022](022.md), [019](019.md) | Essential |
 | [024](024.md) | Transactional schema evolution ([lesson](../lessons/024/README.md)) | [017](017.md), [022](022.md), [020](020.md) | Essential |
 | [025](025.md) | STRICT and WITHOUT ROWID table contracts ([lesson](../lessons/025/README.md)) | [014](014.md), [007](007.md) | Conditional core |
-| [026](026.md) | Generated values and schema restrictions | [014](014.md), [015](015.md) | Conditional core |
+| [026](026.md) | Generated values and schema restrictions ([lesson](../lessons/026/README.md)) | [014](014.md), [015](015.md) | Conditional core |
 | [027](027.md) | CTEs and bounded recursion | [011](011.md), [009](009.md) | Essential |
 | [028](028.md) | Window frames and peers | [012](012.md), [008](008.md) | Essential |
 
