@@ -174,16 +174,41 @@ Each ordinary join returns:
 [(1, 2), (2, 1), (2, 4), (2, 5), (4, 2), (5, 2)]
 ```
 
-Derive each result, not just equality between runs. Rows a=1,4,5 have y=2,
-matching b=2. Row a=2 has y=1, matching b=1,4,5. Row a=3 has y=5 and no match.
 The two projected columns both have label id; their positions identify a and b.
+The join condition determines which pairs qualify. The final `ORDER BY a.id,b.id`
+specifies their displayed order.
 
 Automatic indexes are transient query-time access structures the planner may
 choose when enabled. ON permits construction; it does not require it. The final
-ON EQP reported `SCAN a` and `SCAN b`, with no automatic index. There is no OFF
-EQP in this sequence, so there is no measured OFF/ON plan comparison to invent.
+ON EQP reported `[(4, 0, 0, 'SCAN a'), (6, 0, 0, 'SCAN b')]`, with no automatic
+index. There is no OFF EQP in this sequence, so there is no measured OFF/ON
+plan comparison to invent.
 Equal correct join results and different control states are already meaningful
 without a benchmark or a larger fixture forced to produce a preferred plan.
+
+Read the two access entries in order. The first, `SCAN a`, places `a` in the
+outer loop. The second, `SCAN b`, places `b` in the inner loop. For the current
+`a` row, the plan scans `b` for rows satisfying `a.y=b.x`. When `a.id=2`,
+its y is 1, so the matching b ids are 1, 4 and 5. When `a.id=3`, its y is 5
+and no b row has that x. This is an inner join, so the unmatched row contributes
+no pair even though it belongs to the outer loop. Each remaining a row (ids 1,
+4 and 5) has y=2 and pairs with b id 2.
+
+An inner `SEARCH` could narrow the candidates for the current outer row.
+Both entries here say `SCAN`. Goal 032's `chips_color_n` example above shows
+what a covering search looks like. EQP describes the chosen access paths.
+It supplies no measurements of loop iterations, row visits, time or storage I/O.
+
+SQLite's published example reverses the two tables in `FROM` and still places
+`t1` in the outer loop both times. That example was not run in this project.
+SQLite can reorder inner joins. Outer joins limit reordering, and SQLite keeps
+the left operand of a `CROSS JOIN` in an outer loop relative to its right operand.
+See [Table and Index Scans](https://www.sqlite.org/eqp.html#table_and_index_scans)
+and the [optimizer's join rules](https://www.sqlite.org/optoverview.html#joins).
+
+**Check your reading.** Which entry tells you that `a` is outer here? Why does
+`a.id=2` yield three pairs and `a.id=3` none? Would reversing the tables in
+`FROM` guarantee reversed nesting? Which clause orders the six displayed pairs?
 
 The definition boundary is exact:
 `CREATE INDEX impossible ON points(random());`. It fails with
