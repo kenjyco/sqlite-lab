@@ -16,6 +16,9 @@ For connected explanations of why the examples behave as they do, read the
 keeps optional branches optional, and distinguishes measured behavior from
 unexecuted native contracts and parked maintenance.
 
+For runtime selection, platform setup and safe replay, use the
+[operators guide](OPERATORS-GUIDE.md).
+
 ## Start with one result
 
 Read [One SQLite expression and its result](lessons/001/README.md) and its
