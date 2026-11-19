@@ -9,9 +9,9 @@ modules. Ordinary SQL still supplies projection, predicates and final ordering.
 Understanding what a query means comes before asking whether its specialized
 access machinery is useful.
 
-This is an **optional capability branch**. JSON (035) needs subqueries, NULL and
-storage classes (011, 003, 006). FTS5 and R*Tree (036–037) need joins and index
-concepts (010, 032). None gates essential prepared-statement or storage study.
+This is an **optional capability branch**. JSON needs subqueries, NULL and
+storage classes. FTS5 and R*Tree need joins and index
+concepts. None gates essential prepared-statement or storage study.
 All three capabilities were observed available on the tested Python **3.12.7**
 binding linked to SQLite **3.43.2**; that does not establish availability on
 another build. No extension was loaded or installed.
@@ -23,7 +23,7 @@ CLI behavior remains unverified.
 
 ## JSON representation and SQL value are not interchangeable
 
-Goal 035's baseline is exactly:
+The JSON example's baseline is exactly:
 
 ```sql
 SELECT json_valid('{"n":1}');
@@ -80,7 +80,7 @@ just because values arrived as text.
 
 ## MATCH asks about tokens, equality about the whole value
 
-Goal 036's baseline establishes its module and tokenizer before searching:
+The FTS5 example's baseline establishes its module and tokenizer before searching:
 
 ```sql
 CREATE VIRTUAL TABLE notes USING fts5(body,tokenize='unicode61');
@@ -127,7 +127,7 @@ question. Use token search only when token semantics are actually desired.
 
 ## Spatial predicates describe a region, not exact arbitrary real storage
 
-Goal 037 uses a different virtual-table contract:
+The R*Tree example uses a different virtual-table contract:
 
 ```sql
 CREATE VIRTUAL TABLE boxes USING rtree(id,minx,maxx,miny,maxy);
@@ -192,11 +192,9 @@ the three deliberate rejection cases have status 1. These are host policies,
 not CLI statuses or sufficient evidence without inspecting diagnostic meaning.
 No durability, disk-spill, performance or host sandbox guarantee follows.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 035 — JSON values | [Lesson](../lessons/035/README.md) | [lesson.py](../lessons/035/lesson.py) | [Goal 035](../goals/035.md) |
-| 036 — FTS5 tokens | [Lesson](../lessons/036/README.md) | [lesson.py](../lessons/036/lesson.py) | [Goal 036](../goals/036.md) |
-| 037 — spatial bounds | [Lesson](../lessons/037/README.md) | [lesson.py](../lessons/037/lesson.py) | [Goal 037](../goals/037.md) |
+- [JSON values](../lessons/035/README.md) · [Python source](../lessons/035/lesson.py)
+- [FTS5 tokens](../lessons/036/README.md) · [Python source](../lessons/036/lesson.py)
+- [Spatial bounds](../lessons/037/README.md) · [Python source](../lessons/037/lesson.py)
 
 Official background: [JSON](https://www.sqlite.org/json1.html),
 [FTS5](https://www.sqlite.org/fts5.html) and

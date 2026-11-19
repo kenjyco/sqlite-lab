@@ -8,9 +8,9 @@ A default supplies an omitted value without defining a permanent relationship
 between columns. This chapter adds specialized contracts to those foundations:
 STRICT typing, WITHOUT ROWID keys and generated values.
 
-Goals 025–026 are **conditional core branches**, not prerequisites for essential
-file, planner or API study. Goal 025 needs constraints and comparison/affinity;
-Goal 026 needs constraints and data changes. STRICT dates from SQLite 3.37.0,
+These table features are **conditional core branches**, not prerequisites for essential
+file, planner or API study. The table organization example needs constraints and comparison/affinity;
+the generated column example needs constraints and data changes. STRICT dates from SQLite 3.37.0,
 WITHOUT ROWID from 3.8.2, generated columns from 3.31.0. Availability was observed
 on the linked 3.43.2 build, not promised for every runtime. Park an unsupported
 feature without installing it or making it a gate for unrelated core work.
@@ -21,7 +21,7 @@ Python lists, tuples and `None` are host presentation; CLI behavior is unverifie
 
 ## STRICT still converts losslessly
 
-Goal 025 first establishes the ordinary-table comparison:
+The table organization example first establishes the ordinary-table comparison:
 
 ```sql
 CREATE TABLE loose(n INTEGER,a ANY);
@@ -74,7 +74,7 @@ from an unsupported STRICT keyword.
 
 ## WITHOUT ROWID changes identity, not rigid typing
 
-The other Goal 025 variation is not STRICT:
+The WITHOUT ROWID variation is not STRICT:
 
 ```sql
 CREATE TABLE grid(x TEXT,y INTEGER,PRIMARY KEY(x,y)) WITHOUT ROWID;
@@ -101,7 +101,7 @@ SELECT after the NULL-key rejection.
 
 ## A generated value belongs to its expression
 
-Goal 026 defines the relationship between source and derived values directly:
+The generated column example defines the relationship between source and derived values directly:
 
 ```sql
 CREATE TABLE parcel(n INTEGER, doubled INTEGER GENERATED ALWAYS AS(n*2) VIRTUAL);
@@ -201,15 +201,13 @@ Follow complete lesson procedures and
 Require reviewed existing Python 3.11+ / linked SQLite >=3.43.2, run the runtime
 gate first, and preserve separate stdout/stderr/status evidence for fixed
 selectors. Each case owns a fresh literal `:memory:` connection with explicit
-closure. Goal 025 continues only through specified expected errors; Goal 026's
+closure. The table organization example continues only through specified expected errors; the generated column example's
 two boundary cases stop at rejection without post-error state queries.
 No cases were rerun here. Memory results prove neither file persistence nor
 performance, and no native C/API or CLI execution is implied.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 025 — specialized table contracts | [Lesson](../lessons/025/README.md) | [lesson.py](../lessons/025/lesson.py) | [Goal 025](../goals/025.md) |
-| 026 — generated values | [Lesson](../lessons/026/README.md) | [lesson.py](../lessons/026/lesson.py) | [Goal 026](../goals/026.md) |
+- [Specialized table contracts](../lessons/025/README.md) · [Python source](../lessons/025/lesson.py)
+- [Generated values](../lessons/026/README.md) · [Python source](../lessons/026/lesson.py)
 
 Official background: [STRICT tables](https://www.sqlite.org/stricttables.html),
 [WITHOUT ROWID](https://www.sqlite.org/withoutrowid.html),
@@ -221,5 +219,4 @@ bounded to behavior applicable to the 3.43.2 target.
 **Takeaway:** type enforcement, key organization and derivation are separate
 schema choices. Next, [CTEs and window frames](10-ctes-and-window-frames.md)
 returns to query composition; these conditional table options do not gate it.
-Return to the [course index](README.md) or follow the
-[original prerequisite map](../goals/README.md#tracks-and-dependency-rules).
+Return to the [course index](README.md) to choose another branch.

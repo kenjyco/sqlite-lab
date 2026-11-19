@@ -1,11 +1,6 @@
-# Goal 010 — Join cardinality and outer-row filtering
+# Join cardinality and outer-row filtering
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Standalone companion to [Goal 010](../../goals/010.md), using standard-library
-`sqlite3`, not the CLI. Prerequisites: [008: row sources](../008/README.md) and
-[003: NULL predicates](../003/README.md). No code, database or state is imported.
-
-## Concept first
+## When does an unmatched left row survive?
 
 The inner JOIN returns only matching pairs: red has a tag, blue does not.
 LEFT JOIN also preserves an unmatched left row by extending its right-hand
@@ -21,6 +16,11 @@ order with `ORDER BY c.id`. The boundary's unqualified `id` is ambiguous because
 both tables expose it; the join equality does not resolve the reference.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisites: [Row sources, distinctness and limiting](../008/README.md) and
+[NULL and three-valued predicates](../003/README.md). No code, database or state is imported.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -114,4 +114,8 @@ park unexpected outcomes. **CLI startup/presentation/diagnostics/status and
 physical durability remain unverified.**
 
 Source: SQLite [SELECT](https://www.sqlite.org/lang_select.html) (live documentation;
-only the fixed goal syntax is in scope).
+only the fixed lesson syntax is in scope).
+
+Continue to [Scalar and correlated subqueries](../011/README.md).
+
+Course chapter · [Rows, sets and joins](../../course/03-rows-sets-and-joins.md)

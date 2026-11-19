@@ -1,16 +1,15 @@
-# Goal 043 — VACUUM as a bounded database rewrite
+# VACUUM as a bounded database rewrite
 
 **DOCUMENTARY maintenance contract reviewed 2026-11-17 / EXECUTION PARKED.** This is the permitted
-source-backed fallback, **not a fully verified VACUUM lesson**. No Goal 043 SQL,
+source-backed fallback, **not a fully verified VACUUM lesson**. No VACUUM lesson SQL,
 host API, CLI, database creation or containment experiment has been run. There
 is no `lesson.py` or executable host adaptation. Predictions below are not
 accepted engine-behavior observations.
 
-Read the unchanged [Goal 043 specification](../../goals/043.md),
-[shared conventions](../../goals/CONVENTIONS.md), and accepted prerequisites
-[029 — persistence and pages](../029/README.md),
-[017 — transactions](../017/README.md), and
-[041 — integrity checks](../041/README.md).
+Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md) and prerequisites
+[Persistence, pages and the pager boundary](../029/README.md),
+[Explicit transactions and statement errors](../017/README.md), and
+[Integrity checks and PRAGMA scope](../041/README.md).
 Their independent observations do not establish this operation's temporary-file
 confinement or authorize reuse of their databases. Each future fixture must be
 new and disposable.
@@ -75,7 +74,7 @@ fallbacks for this documentary lesson.
 ### Future gate — not permission to execute now
 
 Within its authorized scope, a future run must establish all of the following
-before any Goal 043 database open or SQL:
+before any maintenance database open or SQL:
 
 - The actual build and native Unix VFS, with documented temporary-file selection
   and sufficient evidence that its global-directory state and all applicable
@@ -86,7 +85,7 @@ before any Goal 043 database open or SQL:
 - Clone-root working directory; inspect every ancestor and `.scratch` if present
   for symlinks and ownership under the shared owned-file protocol. Require
   exclusive use, a local filesystem with supported locks, and current-user-owned
-  ordinary goal directories. Do not change permissions to force a gate through.
+  ordinary scratch directories. Do not change permissions to force a gate through.
 - A **new**, previously absent `.scratch/g043`, then its new empty `tmp`
   subdirectory, without reusing existing paths or following symlinks. The temp
   directory must stay owned, writable and stable throughout the run.
@@ -165,7 +164,7 @@ The original CLI uses `.bail off` before these four statements to continue
 after the expected error. **`.bail off` is a CLI command, not SQL.** It predicts
 a nonzero final CLI status despite the later successful statements; the actual
 CLI status and diagnostics are unverified. There is no host exception-handling
-adaptation or observed host status for Goal 043. Later success must not be
+adaptation or observed host status for this VACUUM study. Later success must not be
 mistaken for acceptance of the rejected VACUUM.
 
 ## Per-case maintenance and evidence contract
@@ -194,7 +193,7 @@ Independent documentary review checked the exact inputs, logical predictions,
 resource obligations and source basis for the unresolved containment gate. A
 future execution review must compare actual observations independently and
 cannot infer execution from these predictions. This is partial documentary
-coverage, not accepted Goal 043 engine-behavior evidence.
+coverage, not observed VACUUM behavior.
 
 ## Conditional cleanup for a future authorized run
 
@@ -208,8 +207,8 @@ Do not infer confinement merely from an empty `tmp`.
 Only after each present enumerated database/companion is verified to belong to
 that run, current-user-owned, regular, non-symlink and safely closed may its
 individual exact path be removed. Skip absent companions; never remove a live
-journal/WAL/SHM. The [original cleanup inventory](../../goals/043.md#exact-cleanup-command-inventory)
-is conditional, not a script to run blindly. No recursive removal, globbing or
+journal/WAL/SHM. The [unexecuted conditional cleanup inventory](../../goals/043.md#exact-cleanup-command-inventory)
+lists the exact paths for a hypothetical qualifying run. No recursive removal, globbing or
 temp-directory sweep is permitted. Remove `tmp` and then `g043` only when each
 is confirmed empty, using individual `rmdir` operations; leave `.scratch`
 itself alone. Record final inventory separately from SQL evidence. **No such
@@ -243,6 +242,7 @@ the actual vendor-build containment gate.
   (default connection VFS). These explain why the actual-build gate cannot be
   replaced by an upstream version match or environment assignment alone.
 
-**Stop at Goal 043's documentary contract. All Goal 043 runtime remains parked.**
-Goals [044](../../goals/044.md) and [045](../../goals/045.md) are independently
-eligible under their own scopes and gates; they do not depend on executing 043.
+**VACUUM execution remains parked.** Continue to [literal-memory attachment](../044/README.md)
+or [defensive connection policy](../045/README.md) under their own prerequisites and gates.
+
+Course chapter · [Integrity, backup and VACUUM](../../course/15-integrity-backup-and-vacuum.md)

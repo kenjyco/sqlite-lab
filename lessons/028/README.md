@@ -1,9 +1,8 @@
 # Window frames and peers
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Original CLI behavior remains NOT RUN. Read the [full specification](../../goals/028.md),
-[conventions and shared runtime procedure](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [012](../../goals/012.md) and [008](../../goals/008.md).
+Original CLI behavior remains NOT RUN. Read the [conventions and shared runtime procedure](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Aggregation and group boundaries](../012/README.md) and [Row sources, distinctness and limiting](../008/README.md).
 Review [lesson.py](lesson.py) before separately authorized execution.
 
 ## How frames and peers change the result
@@ -27,7 +26,7 @@ between peers for the windows ordered by `k` alone.
 Window `ORDER BY` determines a window's frame or ranking, **not** final output
 order. The final `ORDER BY id` explicitly determines presentation for both
 queries. Window aggregation preserves all three input rows while adding
-per-row values. In contrast, Goal 012's `GROUP BY` collapses input rows into
+per-row values. In contrast, the aggregation example's `GROUP BY` collapses input rows into
 one result per group; peers here do not collapse into one output row.
 
 ## Predictions — preserved BEFORE execution
@@ -35,7 +34,7 @@ one result per group; peers here do not collapse into one output row.
 Each SQL selector owns one fresh literal `:memory:` connection, sets
 `isolation_level = None` before any SQL, executes statements individually and
 closes in `finally`. Baseline and variation each execute exactly the three SQL
-strings in the goal; boundary executes exactly its one string. No aliases,
+strings in the source; boundary executes exactly its one string. No aliases,
 probes, extra queries, external data or `executescript()` are added.
 
 | Selector | Prediction | Host status |
@@ -71,7 +70,7 @@ the measured metadata comparison.
 
 ### Boundary and source basis
 
-The goal's [SQLite window-function reference](https://www.sqlite.org/windowfunctions.html)
+The [SQLite window-function reference](https://www.sqlite.org/windowfunctions.html)
 is the documentary basis: window functions may occur only in a SELECT's result
 list and ORDER BY clause, not its WHERE clause. The boundary puts
 `row_number() OVER(ORDER BY column1)` in WHERE, so placement is invalid; it is
@@ -142,7 +141,7 @@ Boundary statement 1 failed at `execute (includes prepare)` with
 `OperationalError`, code **1**, name `SQLITE_ERROR`, message
 `misuse of window function row_number()`. Its exact WHERE placement and actual
 diagnostic establish the intended category. No boundary fetch was attempted.
-All predictions matched without source repair. Processes terminated, explicit
+All predictions matched. Processes terminated, explicit
 closure was reviewed, and complete file/hash inventories were unchanged, with
 no database, sidecar or bytecode artifacts. The linked official window-function
 source was consulted 2026-11-17; only target-compatible semantics are used.
@@ -163,7 +162,7 @@ persistent artifacts. Record each outcome separately as NOT RUN, verified,
 unexpected or blocked. Stop on a missing capability, unexpected value,
 diagnostic, artifact or resource growth; do not retry with extra queries or
 expand the fixture. Stop after these distinctions and resource checks are
-reviewed. No later-goal work is part of this lesson.
+reviewed.
 
 ## Evidence limits
 
@@ -176,3 +175,7 @@ exit statuses remain unverified. Explicit closure discards the memory state;
 this proves no durability, crash recovery, concurrency, timing or disk-spill
 guarantee. Only tiny toy data are used; no persistent database, private file,
 extension, installation or external resource is required.
+
+Continue to [Persistence, pages and the pager boundary](../029/README.md).
+
+Course chapter · [CTEs and window frames](../../course/10-ctes-and-window-frames.md)

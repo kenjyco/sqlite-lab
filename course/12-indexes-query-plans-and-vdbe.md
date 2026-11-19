@@ -9,9 +9,7 @@ result. An eligible index is not necessarily chosen, and a chosen index is not
 a measured speedup. A UNIQUE index adds a separate semantic responsibility:
 it rejects conflicting data whether or not a SELECT uses it.
 
-Goals 032–034 build from joins, constraints, file/page concepts and transactions.
-Index study needs Goals 010, 014 and 029; eligibility extends 032; VDBE orientation
-needs 017, 029 and 032. Neither WAL execution nor the optional STRICT/generated
+Start with [joins](03-rows-sets-and-joins.md), [constraints](05-schema-identity-and-constraints.md) and [database pages](11-persistence-locking-and-wal.md) for index access paths, then study index eligibility. VDBE orientation also draws on [transactions](06-transactions-and-failure-scopes.md). Neither WAL execution nor the optional STRICT/generated
 branch is an additional prerequisite for these memory examples. Detailed engine
 source study is elective; distinguishing a program listing from execution is
 core reasoning.
@@ -24,7 +22,7 @@ chapter.
 
 ## Start with the answer, before asking how SQLite finds it
 
-Goal 032 begins each case with `PRAGMA temp_store=MEMORY;` and this fixture:
+The index example begins each case with `PRAGMA temp_store=MEMORY;` and this fixture:
 
 ```sql
 CREATE TABLE chips(id INTEGER PRIMARY KEY,color TEXT,n INTEGER);
@@ -98,7 +96,7 @@ check establishes that the invalid id 4 was not added; host status remains 1.
 
 ## Expression matching is not algebraic simplification
 
-Goal 033 uses a different fresh fixture, again preceded by temp_store=MEMORY:
+The planner example uses a different fresh fixture, again preceded by temp_store=MEMORY:
 
 ```sql
 CREATE TABLE points(id INTEGER PRIMARY KEY,x INTEGER,y INTEGER,active INTEGER);
@@ -195,7 +193,7 @@ no pair even though it belongs to the outer loop. Each remaining a row (ids 1,
 4 and 5) has y=2 and pairs with b id 2.
 
 An inner `SEARCH` could narrow the candidates for the current outer row.
-Both entries here say `SCAN`. Goal 032's `chips_color_n` example above shows
+Both entries here say `SCAN`. The `chips_color_n` example above shows
 what a covering search looks like. EQP describes the chosen access paths.
 It supplies no measurements of loop iterations, row visits, time or storage I/O.
 
@@ -219,7 +217,7 @@ the definition was rejected, with no fetch or later state query.
 
 ## EXPLAIN returns a program, not an instruction trace
 
-Goal 034 starts with two distinct statements:
+The bytecode example starts with two distinct statements:
 
 ```sql
 EXPLAIN SELECT 1+2 AS n;
@@ -316,19 +314,17 @@ Follow complete lesson procedures and
 [shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback),
 using reviewed existing Python 3.11+ / linked SQLite >=3.43.2 and the runtime
 gate first. Fixed cases use fresh literal `:memory:` connections, individual
-execute calls and explicit cursor/connection closure. Goal 032 continues only
-from its specified UNIQUE rejection to its survivor SELECT; 033 and 034 stop
+execute calls and explicit cursor/connection closure. The index example continues only
+from its specified UNIQUE rejection to its survivor SELECT; the planner and bytecode examples stop
 at their boundaries. Boundary host status is 1, successful cases 0. No file
 experiment, benchmark, CLI or native C trace was rerun or added here.
 Partial indexes date from 3.8.0, expression indexes from 3.9.0; actual build
 support and statistics/control readbacks still matter. Park unavailable
 facilities without installing or manufacturing output.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 032 — access paths and constraints | [Lesson](../lessons/032/README.md) | [lesson.py](../lessons/032/lesson.py) | [Goal 032](../goals/032.md) |
-| 033 — eligibility, statistics and controls | [Lesson](../lessons/033/README.md) | [lesson.py](../lessons/033/lesson.py) | [Goal 033](../goals/033.md) |
-| 034 — VDBE and engine layers | [Lesson](../lessons/034/README.md) | [lesson.py](../lessons/034/lesson.py) | [Goal 034](../goals/034.md) |
+- [Access paths and constraints](../lessons/032/README.md) · [Python source](../lessons/032/lesson.py)
+- [Eligibility, statistics and controls](../lessons/033/README.md) · [Python source](../lessons/033/lesson.py)
+- [VDBE and engine layers](../lessons/034/README.md) · [Python source](../lessons/034/lesson.py)
 
 Official background: [query planner](https://www.sqlite.org/queryplanner.html),
 [EQP](https://www.sqlite.org/eqp.html),

@@ -1,11 +1,6 @@
-# Goal 009 — Compound query multiplicity
+# Compound query multiplicity
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Standalone companion to [Goal 009](../../goals/009.md), using standard-library
-`sqlite3`, not the CLI. Prerequisite: [008: row sources, distinctness and
-limiting](../008/README.md). No code, database or state is imported from it.
-
-## Concept first
+## Which compound queries keep duplicate rows?
 
 `UNION ALL` retains duplicate rows: combining `2`, `1`, `2` keeps both copies
 of `2`. `UNION` removes duplicates; `EXCEPT` keeps rows from the left not in
@@ -19,6 +14,10 @@ claimed. Every component must return the same number of result columns;
 the boundary's one-column and two-column SELECTs cannot form a valid compound.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Row sources, distinctness and limiting](../008/README.md). No code, database or state is imported from it.
 
 From the clone root, follow [host-binding runtime discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -103,4 +102,8 @@ park unexpected outcomes. **CLI startup/presentation/diagnostics/status and
 physical durability remain unverified.**
 
 Source: SQLite [SELECT](https://www.sqlite.org/lang_select.html) (live documentation;
-only the fixed goal syntax is in scope).
+only the fixed lesson syntax is in scope).
+
+Continue to [Join cardinality and outer-row filtering](../010/README.md).
+
+Course chapter · [Rows, sets and joins](../../course/03-rows-sets-and-joins.md)

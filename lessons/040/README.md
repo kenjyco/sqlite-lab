@@ -4,11 +4,10 @@ SQLite relies on host storage and locking services. This contract study maps
 rollback-journal and WAL responsibilities across that boundary and explains
 why a successful commit or clean reopen cannot prove power-loss survival.
 
-**DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.** Companion to the
-[full goal](../../goals/040.md) and [evidence conventions](../../goals/CONVENTIONS.md).
-Prerequisites: [031 — WAL](../031/README.md),
-[034 — engine layers](../034/README.md), and
-[038 — native API lifetime](../038/README.md).
+**DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.** See the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts).
+Prerequisites: [WAL snapshots and checkpoint boundaries](../031/README.md),
+[VDBE programs and engine layers](../034/README.md), and
+[Prepared statement and native API lifetime](../038/README.md).
 
 Target: **SQLite 3.43.2**. This lesson reasons about responsibilities, not an
 exact syscall sequence. No SQL, native API call, VFS registration, thread,
@@ -96,7 +95,7 @@ usable shared memory, optional mapping, or successful I/O.
 
 Row labels distinguish **source contract**, **prior actual evidence** and
 **untested assumption**. Source contract means documented responsibility, not
-an observation of this host. Prior evidence is only the linked accepted lesson's
+an observation of this host. Prior evidence is only the linked lesson's
 bounded observation; it is not new execution here.
 
 | Evidence label / boundary | Rollback-journal baseline | WAL variation | Source or evidence limit |
@@ -106,12 +105,12 @@ bounded observation; it is not new execution here.
 | **source contract — host I/O and synchronization** | VFS opens files; per-file methods read/write/sync and lock/unlock. The host must honor the persistence, ordering and lock promises on which the pager relies. | The same host boundary applies to WAL writes and synchronization. Checkpoint ordering includes synchronizing WAL before database transfer and synchronizing the database before safe log reuse. | [VFS](https://www.sqlite.org/vfs.html), [I/O methods](https://www.sqlite.org/c3ref/io_methods.html), [atomic commit](https://www.sqlite.org/atomiccommit.html), [WAL](https://www.sqlite.org/wal.html). Actual sync requirements depend on configuration; a successful return is not independent media verification. |
 | **source contract — concurrency and coordination** | The locking protocol coordinates readers and the single writer; readers can delay exclusive access needed for commit. | Readers can overlap a writer while retaining snapshots, but there is still only one writer. Shared-memory mapping/locking/barriers/unmapping support WAL-index coordination; checkpoint progress respects readers. | [Atomic commit](https://www.sqlite.org/atomiccommit.html), [WAL](https://www.sqlite.org/wal.html), [I/O methods](https://www.sqlite.org/c3ref/io_methods.html). Normal shared-memory WAL use requires supported local storage and participants on one host; arbitrary VFS/network-filesystem support is not promised. |
 | **source contract — commit and checkpoint distinction** | Commit completes the configured rollback-journal protocol, whose guarantees depend on stated host assumptions. | Commit records the transaction in WAL; checkpoint transfers eligible pages to the main file. Copying a live main file alone can omit committed WAL content. | [Atomic commit](https://www.sqlite.org/atomiccommit.html), [WAL](https://www.sqlite.org/wal.html). Neither COMMIT success nor checkpoint success is an unperformed power-loss test. |
-| **prior actual evidence — clean persistence** | [029](../029/README.md#actual-evidence-and-independent-acceptance) observed DELETE/FULL readbacks and committed rows surviving clean close/reopen; rolled-back rows were absent. | No WAL experiment in 029. | Python 3.12.7 / SQLite 3.43.2; clean reopen only, not crash recovery, sync instrumentation or physical durability. |
-| **prior actual evidence — bounded concurrency** | [030](../030/README.md#actual-evidence-and-independent-acceptance) observed two-process writer contention, reader-delayed COMMIT and EXCLUSIVE blocking a reader. | [031](../031/README.md#actual-evidence-and-stop) observed old/new snapshots, blocked then completed FULL checkpoint, BUSY_SNAPSHOT and writer contention. | Same recorded runtime; fixed acknowledged schedules, not instrumented VFS/syscalls or overlapping checkpoint/write race tests. No power failure was tested. |
+| **prior actual evidence — clean persistence** | [The clean-reopen experiment](../029/README.md#actual-evidence-and-independent-acceptance) observed DELETE/FULL readbacks and committed rows surviving clean close/reopen; rolled-back rows were absent. | That experiment used DELETE journaling. | Python 3.12.7 / SQLite 3.43.2; clean reopen only, not crash recovery, sync instrumentation or physical durability. |
+| **prior actual evidence — bounded concurrency** | [The rollback-locking experiment](../030/README.md#actual-evidence-and-independent-acceptance) observed two-process writer contention, reader-delayed COMMIT and EXCLUSIVE blocking a reader. | [The WAL experiment](../031/README.md#actual-evidence-and-stop) observed old/new snapshots, blocked then completed FULL checkpoint, BUSY_SNAPSHOT and writer contention. | Same recorded runtime; fixed acknowledged schedules, not instrumented VFS/syscalls or overlapping checkpoint/write race tests. No power failure was tested. |
 | **untested assumption — deployment services** | A particular deployed VFS/filesystem/device truthfully implements required sync, ordering and locks. | Additionally, that deployment supplies usable WAL shared-memory coordination and checkpoint services. | **NOT RUN**. Header declarations, prior toy observations and SQL success cannot certify a production stack. |
 
-The [034 lesson](../034/README.md) supplies prior EXPLAIN/ordinary-result
-distinctions, not disk-I/O traces. The [038 lesson](../038/README.md) supplies a
+The [bytecode lesson](../034/README.md) supplies prior EXPLAIN/ordinary-result
+distinctions, not disk-I/O traces. The [prepared-statement lesson](../038/README.md) supplies a
 reviewed native lifetime contract, not executed C calls. Neither fills the
 untested host-service row.
 
@@ -169,13 +168,15 @@ thread mode permits multiple simultaneous writers to one database.
 Independent review checked method ownership and interface versions against the
 exact target header input, each source-backed responsibility, prior-evidence
 limits, hypothetical failure and thread boundaries, source access and version
-applicability. No prediction required repair. Documentary acceptance is separate
-from runtime evidence; every new runtime case remains **NOT RUN**. Do not promote successful COMMIT, clean reopen or the serial 031
+applicability. Documentary acceptance is separate
+from runtime evidence; every new runtime case remains **NOT RUN**. Do not promote successful COMMIT, clean reopen or the fixed WAL
 schedule into crash-proof or later-bug-fix evidence.
 
-**Stop at this contract.** Custom VFS implementation, deeper source tracing,
+Custom VFS implementation, deeper source tracing,
 crash recovery, fault injection and native thread experiments are optional,
 separately bounded work, not prerequisites for this lesson. No runtime procedure
 is provided here.
 
 Next: [Integrity checks and PRAGMA scope](../041/README.md).
+
+Course chapter · [Prepared statements, extensions and VFS](../../course/14-prepared-statements-extensions-and-vfs.md)

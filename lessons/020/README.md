@@ -1,11 +1,6 @@
-# Goal 020 — Foreign-key activation and deferred enforcement
+# Foreign-key activation and deferred enforcement
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 020](../../goals/020.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [014: constraints](../014/README.md) and
-[017: transactions](../017/README.md). No prior code, database or state is reused.
-
-## Concept first
+## When does SQLite check a foreign key?
 
 `REFERENCES` declares a relationship; it does not establish that enforcement is
 active. Enable foreign keys **per connection, outside a transaction**, then
@@ -23,6 +18,12 @@ repair's statement 6 must still read back 1. These are FK observations, not a
 generalization of uniqueness conflict behavior.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Constraint truth and uniqueness](../014/README.md) and
+[Explicit transactions and statement errors](../017/README.md). No prior code, database or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -61,7 +62,7 @@ writes; they are not an OS sandbox.
 
 ## Predictions — preserved before execution
 
-The four SQL selectors map to the goal's four blocks, with exactly **7 / 7 /
+The four SQL selectors map to the original procedure's four blocks, with exactly **7 / 7 /
 10 / 10 SQL statements**. Each uses a fresh literal
 `sqlite3.connect(":memory:")`, sets `isolation_level = None` before the first
 SQL (so activation is outside a transaction), executes individually and closes
@@ -150,7 +151,7 @@ Per SQLite [foreign keys](https://www.sqlite.org/foreignkeys.html) and
 - Changing foreign-key activation inside a transaction is a no-op.
 
 These are documentary distinctions, not additional fixtures or tested FK
-actions. These sources were consulted on 2026-11-17; only the goal's fixed
+actions. These sources were consulted on 2026-11-17; only the lesson's fixed
 syntax is in runtime scope, not newer features described by live documentation.
 
 ## Actual evidence and stop
@@ -191,3 +192,7 @@ and all processes terminated. Complete learner file/hash inventories were
 unchanged, with no database, sidecar or bytecode artifacts. Stop after reviewed
 comparison and closure; park unexpected outcomes. **CLI startup/presentation/
 diagnostics/status and physical durability remain unverified.**
+
+Continue to [UPSERT and returned change values](../021/README.md).
+
+Course chapter · [Foreign keys and UPSERT](../../course/07-foreign-keys-and-upsert.md)

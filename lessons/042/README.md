@@ -4,10 +4,9 @@ A completed backup is an independent snapshot. Change the source after the
 copy closes, then reopen each separately to see that independence. A failed
 destination open must also leave both existing databases unchanged.
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Read the
-[full specification](../../goals/042.md), [conventions](../../goals/CONVENTIONS.md),
-accepted prerequisites [029](../029/README.md), [031](../031/README.md),
-[038](../038/README.md) and [041](../041/README.md), and every line of
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Read the [runtime and resource requirements](../../goals/CONVENTIONS.md),
+prerequisites [Persistence, pages and the pager boundary](../029/README.md), [WAL snapshots and checkpoint boundaries](../031/README.md),
+[Prepared statement and native API lifetime](../038/README.md) and [Integrity checks and PRAGMA scope](../041/README.md), and every line of
 [lesson.py](lesson.py). This is a small fixed Python backup experiment, not a
 backup utility. Original CLI startup, `.backup`, formatting, diagnostics and
 statuses remain **unverified**; no raw file copy substitutes for the backup API.
@@ -30,7 +29,7 @@ The table records predictions; [observed results](#interpretation-actual-evidenc
 | variation | Owned source `mode=rw`: insert 2 elm and close; separate readonly source gives `[(1, 'oak'), (2, 'elm')]`; separate readonly copy still `[(1, 'oak')]`; close each | 0 |
 | boundary destination open | Absent `missing` stays absent; `OperationalError`, primary code 14, `SQLITE_CANTOPEN`; backup never called | 1 only after readbacks |
 | boundary preservation | New separate readonly source/copy connections return the variation's unchanged rows | included in 1 |
-| resource inventory / independent reviewer reopen / cleanup | Exact owned files only, <1 MiB each; all handles closed before conditional cleanup | driver review |
+| resource inventory / independent reviewer reopen / cleanup | Exact owned files only, <1 MiB each; all handles closed before conditional cleanup | operator review |
 
 Expected columns are `('journal_mode',)`, `('id', 'label')` and
 `('integrity_check',)` respectively. Actual full `cursor.description`, derived
@@ -63,7 +62,7 @@ Only OK (0) and DONE (101) are accepted, with at most 256 steps: if callback
 256 is not DONE it raises before another step. Unexpected status also raises.
 
 The version-matched [CPython v3.12.7 connection.c, around lines 1923–1967](https://raw.githubusercontent.com/python/cpython/v3.12.7/Modules/_sqlite/connection.c)
-is the driver-review anchor: the backup loop calls the progress callback after
+is the implementation detail to check: the backup loop calls the progress callback after
 step; a callback exception goes directly to `sqlite3_backup_finish(bck_handle)`
 and returns the exception rather than continuing the loop. On the normal path,
 finish is called and its return checked before normal Python return. Thus
@@ -83,12 +82,12 @@ and [init/step/finish contract](https://www.sqlite.org/c3ref/backup_finish.html)
 | `sqlite3_backup_finish` | Release an acquired handle after completion or abandonment; check its result before calling the normal path successful |
 
 Python exposes connection objects and `backup`, **not direct C pointers** or
-native call counts. Neither Goal 038's pointer table nor this Python return
+native call counts. Neither the prepared-statement study's pointer table nor this Python return
 establishes an observed C trace. The official SQLite and Python references were accessed and independently
 reviewed on **2026-11-17** for the observed runtime; live docs can describe newer
 releases.
 
-## Future portable procedure — driver owns every execution gate
+## Replay procedure and operator responsibilities
 
 Work from the standalone clone root. No installation, private database, personal
 startup file or surrounding workspace is required. Follow the
@@ -116,11 +115,11 @@ lesson directories. Stop on any runtime/import/version gate failure.
 ### Resource gate BEFORE mkdir or database opens
 
 Apply the [owned-file protocol](../../goals/CONVENTIONS.md#owned-file-protocol).
-Driver must inspect every literal path component and ancestor, including the
+The operator must inspect every literal path component and ancestor, including the
 clone root and `.scratch` if present, using individual native metadata checks
 such as `ls -ld`. Reject symlinks, including in the lexical route to cwd, and
 unexpected ownership. Require ordinary directories: ancestors root- or
-current-user-owned; clone root, `.scratch` and goal current-user-owned. Reject
+current-user-owned; clone root, `.scratch` and the scratch subdirectory current-user-owned. Reject
 world-write except root-owned sticky temporary ancestors. Existing trusted
 775 ancestors are allowed only after reviewing group access and exclusive use;
 **do not chmod/chown existing directories** to pass a gate. Program lstat checks
@@ -128,7 +127,7 @@ supplement but cannot prove lexical-route safety or prevent hostile replacement.
 
 Establish exclusive use, supported locks and a **local** filesystem, not a
 network, synchronized or shared mount. No other processes/users may access the
-goal files. Metadata and `df` do not prove locality or locking correctness.
+scratch files. Metadata and `df` do not prove locality or locking correctness.
 Reject pre-existing `.scratch/g042`, even empty; do not reuse, clear, rename or
 substitute a path. The program cannot prove creation history. If `.scratch` is
 absent, inspect ancestors and available root space first, then only:
@@ -138,7 +137,7 @@ mkdir -m 700 .scratch
 ```
 
 Skip that line for an existing, reviewed owned ordinary `.scratch`. Check at
-least **10 MiB** available (Available >=10240 in 1-KiB blocks); driver maintains
+least **10 MiB** available (Available >=10240 in 1-KiB blocks); the operator maintains
 this resource gate throughout the run:
 
 ```sh
@@ -175,7 +174,7 @@ Checks assume exclusive use, not an adversarial race-safe filesystem sandbox.
 Review exact source **before** SQL. Do not use `set -e`; preserve stdout, stderr
 and each immediate status separately without redirecting into unowned files.
 Run baseline and independently verify it before variation; run and verify
-variation before boundary. The driver owns ordering; separate processes store
+variation before boundary. The operator must enforce this order; separate processes store
 no acceptance gate state. Never retry over leftovers after failure.
 
 ```sh
@@ -184,7 +183,7 @@ printf 'exit=%s\n' "$?"
 ```
 
 Both backup connections close before the script independently reopens copy
-readonly for ordered rows and integrity_check. Driver must additionally review
+readonly for ordered rows and integrity_check. The operator must additionally review
 inventory and independently reopen that completed owned copy readonly, using a
 separately reviewed bounded host invocation, compare `[(1, 'oak')]` and
 `[('ok',)]` with actual metadata, and explicitly close cursor/connection. Merely
@@ -211,7 +210,7 @@ Stop on any discrepancy; do not retry into another directory.
 
 ### Closed-handle proof and conditional exact cleanup
 
-Driver must prove all owned invocations terminated and every connection/cursor
+The operator must prove all owned invocations terminated and every connection/cursor
 closed, including independent reviewer handles and error paths. Supplement
 source review and termination with a reviewed native holder inspector, e.g.
 `lsof` on each exact existing filename, recording visibility/permission limits.
@@ -267,8 +266,8 @@ preserved predictions. Actual evidence is recorded separately below.
 | Closed copy and additional independent reviewer reopen | Both returned `[(1, 'oak')]` and integrity `[('ok',)]` with the expected columns; baseline status 0, empty stderr |
 | Variation | Source `[(1, 'oak'), (2, 'elm')]`; copy `[(1, 'oak')]`; status 0, empty stderr |
 | Boundary | Destination-open `OperationalError`, code 14, `SQLITE_CANTOPEN`, message `unable to open database file`; backup not called; unchanged source/copy readbacks; final status 1 |
-| Owned resources | New mode-700 goal directory on a supported local filesystem; more than 10 MiB free; source and completed copy each 8192 bytes |
-| Cleanup | All owned invocations terminated; reviewed explicit closure; exact-file holder check reported no holders; both main files removed individually, then the empty goal directory |
+| Owned resources | New mode-700 owned scratch directory on a supported local filesystem; more than 10 MiB free; source and completed copy each 8192 bytes |
+| Cleanup | All owned invocations terminated; reviewed explicit closure; exact-file holder check reported no holders; both main files removed individually, then the empty owned scratch directory |
 
 Actual SELECT columns were `('id', 'label')`, integrity columns
 `('integrity_check',)`, and the mode assignment returned `('journal_mode',)`.
@@ -290,7 +289,7 @@ check supplements source-reviewed closure and process completion; it is not a
 claim of unrestricted system-wide visibility. Cleanup restored the complete
 132-file/hash repository inventory and left `.scratch` empty. No existing file
 or directory was reused or removed. All corrected pre-execution predictions
-matched; no runtime repair or retry was needed.
+matched without a retry.
 
 **Original CLI-specific criteria remain unverified.** This accepted fallback
 establishes the bounded engine-mediated copy, independent reopen, later source
@@ -298,4 +297,6 @@ change and failed-destination preservation. It does not establish concurrent
 backup, crash recovery, production backup safety or a directly instrumented
 native API trace. **Stop after the verified cleanup.**
 
-Next: [VACUUM as a bounded database rewrite](../043/README.md).
+Next: [VACUUM as a bounded database rewrite](../043/README.md). You can also continue directly to [literal-memory attachment](../044/README.md).
+
+Course chapter · [Integrity, backup and VACUUM](../../course/15-integrity-backup-and-vacuum.md)

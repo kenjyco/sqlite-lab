@@ -8,22 +8,19 @@ in for all the others. A structural `ok` does not mean every reference is valid;
 a backup is not continual synchronization; deleting rows does not necessarily
 shrink the file. Clear questions produce interpretable evidence.
 
-Integrity study (041) joins foreign keys and persistence (020, 029). Backup
-(042) additionally needs WAL and the native lifetime contract (031, 038, 041).
-Maintenance reasoning (043) joins persistence, integrity and transactions
-(029, 041, 017), but **its execution remains PARKED**. It is not a prerequisite
+Integrity study joins foreign keys and persistence. Backup additionally needs WAL and the native lifetime contract.
+Maintenance reasoning joins persistence, integrity and transactions, but **its execution remains PARKED**. It is not a prerequisite
 for the next chapter.
 
-Goals 041–042 have historical Python **3.12.7** / linked SQLite **3.43.2**
-observations; Goal 043 has **partial documentary coverage only**, without SQL
-or native execution. File-backed experiments were **not rerun in this teaching
-pass**. CLI startup, `.backup`, presentation and exit behavior remain unverified.
+The integrity and backup examples have historical Python **3.12.7** / linked SQLite **3.43.2**
+observations; the VACUUM study has **partial documentary coverage only**, without SQL
+or native execution. The file observations come from the original lesson runs. CLI startup, `.backup`, presentation and exit behavior remain unverified.
 SQL excerpts below are exact source statements or identified subsets of cases,
 not standalone procedures. Python result notation is host presentation.
 
 ## Integrity and foreign-key validity are independent questions
 
-Goal 041's baseline verifies enforcement before creating its toy relationship:
+The integrity example's baseline verifies enforcement before creating its toy relationship:
 
 ```sql
 PRAGMA foreign_keys=ON;
@@ -79,7 +76,7 @@ PRAGMA foreign_keys;
 ```
 
 The misspelled PRAGMA succeeds without result metadata or fetch, but the correct
-readback remains `[(0,)]`. All Goal 041 cases have host status 0 and empty stderr.
+readback remains `[(0,)]`. All integrity cases have host status 0 and empty stderr.
 Here that includes a deliberate negative boundary: SQLite silently ignores an
 unrecognized PRAGMA. Checking only for errors would falsely certify enforcement.
 
@@ -95,7 +92,7 @@ bounded database open.
 
 ## A backup must be checked after its producing handles close
 
-Goal 042 owns only new `.scratch/g042/source.db`, `copy.db` and their enumerated
+The backup example owns only new `.scratch/g042/source.db`, `copy.db` and their enumerated
 possible companions. It is a small fixed experiment, not a general backup tool.
 Baseline selects DELETE journaling, creates
 `tokens(id INTEGER PRIMARY KEY,label TEXT)` and inserts `(1,'oak')` using these
@@ -169,7 +166,7 @@ changesets from the preceding chapter answer a different logical-change question
 neither mechanism automatically supplies replication.
 
 The destination boundary attempts to open `missing/copy.db` under the owned
-goal directory while `missing` is absent. It reports `OperationalError`,
+scratch directory while `missing` is absent. It reports `OperationalError`,
 **14 / SQLITE_CANTOPEN**, `unable to open database file`. **Backup is never
 called.** The failure is destination-open, not backup-step. Subsequent fresh
 read-only opens return the same source/copy rows as the variation; hashes remain
@@ -188,9 +185,9 @@ engine-mediated backup is the simple native facility for the snapshot question.
 
 ## VACUUM is a rewrite, not another check or backup
 
-Goal 043 is **partial documentary coverage; VACUUM EXECUTION PARKED**.
+The VACUUM study is **partial documentary coverage; VACUUM EXECUTION PARKED**.
 No fixture, database, temporary directory, rewrite, diagnostic or physical count
-was observed for that goal. The following explains the reviewed contract, not
+was observed for this study. The following explains the reviewed contract, not
 an invitation to execute a command.
 
 Deleting rows can leave reusable free pages inside a file. page_count describes
@@ -241,20 +238,18 @@ nothing about backup-step interruption? Why do unchanged copy rows after source
 insertion establish independence but not crash durability? Finally, why can an
 empty temporary directory after maintenance not prove confinement?
 
-For Goal 041, use its full memory procedure and the
+For the integrity example, use its full memory procedure and the
 [shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-For Goal 042, read every source line and the **complete file procedure**, including
+For the backup example, read every source line and the **complete file procedure**, including
 new unused owned paths, safe ancestors, exclusive local-filesystem use, at least
 10 MiB free, files below 1 MiB, ordered selectors, independent copy reopen,
 closure and conditional exact cleanup. Do not replay isolated excerpts or use
-personal databases. File experiments were not rerun in this teaching pass.
-Goal 043 is reading only; no runtime replay is supplied by this chapter.
+personal databases. The file results come from the original backup run.
+The VACUUM study is reading only; no runtime replay is supplied by this chapter.
 
-| Study | Complete lesson | Exact executable source, where present | Original specification |
-|---|---|---|---|
-| 041 — checks and readback | [Lesson and replay](../lessons/041/README.md) | [lesson.py](../lessons/041/lesson.py) | [Goal 041](../goals/041.md) |
-| 042 — bounded backup | [Lesson and full file procedure](../lessons/042/README.md) | [lesson.py](../lessons/042/lesson.py) | [Goal 042](../goals/042.md) |
-| 043 — parked rewrite | [Documentary lesson](../lessons/043/README.md) | None; execution parked | [Goal 043](../goals/043.md) |
+- [Checks and readback](../lessons/041/README.md) · [Python source](../lessons/041/lesson.py)
+- [Bounded backup](../lessons/042/README.md) · [Python source](../lessons/042/lesson.py)
+- [Parked rewrite](../lessons/043/README.md) (documentary, execution parked)
 
 Official background: [PRAGMA](https://www.sqlite.org/pragma.html),
 [foreign keys](https://www.sqlite.org/foreignkeys.html),

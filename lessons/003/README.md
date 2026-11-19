@@ -1,11 +1,6 @@
-# Goal 003 — NULL and three-valued predicates
+# NULL and three-valued predicates
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Companion to [Goal 003](../../goals/003.md), using standard-library `sqlite3`,
-not the SQLite CLI. Prerequisite: [Goal 002](../002/README.md). Each case is
-standalone; no earlier lesson's code or database is reused.
-
-## Concept first
+## When does a predicate return NULL?
 
 SQL NULL represents missing/unknown information. `NULL=NULL` is unknown
 (SQL NULL), not true or false; `NULL IS NULL` is true. With `AND`, true AND
@@ -23,6 +18,10 @@ succeeds with **zero rows**, distinct from both a row containing NULL and a
 name-resolution error from `SELECT missing_column;`.
 
 ## Reviewed runtime and replay
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Two rows, projection, filtering and order](../002/README.md). Each case is
+standalone; no earlier lesson's code or database is reused.
 
 Work from the standalone clone root. Follow the shared
 [host-binding discovery and isolation policy](../../goals/CONVENTIONS.md#host-binding-fallback)
@@ -121,4 +120,8 @@ closure/artifacts; park unexpected results or failed gates. No durability claim
 follows. **CLI startup, presentation, diagnostics and status remain unverified.**
 
 Source: SQLite [SQL expressions](https://www.sqlite.org/lang_expr.html)
-(live documentation; only the goal's fixed syntax is in scope).
+(live documentation; only the lesson's fixed syntax is in scope).
+
+Continue to [Arithmetic and explicit conversion](../004/README.md).
+
+Course chapter · [Expressions, NULL and errors](../../course/01-expressions-null-and-errors.md)

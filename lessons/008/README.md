@@ -1,12 +1,6 @@
-# Goal 008 — Row sources, distinctness and limiting
+# Row sources, distinctness and limiting
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Standalone companion to [Goal 008](../../goals/008.md), using standard-library
-`sqlite3`, not the CLI. Prerequisites: [002: ordered projection and empty
-results](../002/README.md) and [007: comparisons and collations](../007/README.md).
-No code, database or state is imported from those lessons.
-
-## Concept first
+## Which rows survive sorting, DISTINCT and LIMIT?
 
 `VALUES(2),(1),(2)` supplies three rows. Ordinary SELECT retains duplicates;
 `ORDER BY n` sorts the projected values as `1, 2, 2`. The result alias `n` is
@@ -21,6 +15,11 @@ This contrasts ORDER BY with a sibling select expression only; it is not a
 rule about alias availability across all SQL clauses.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisites: [Two rows, projection, filtering and order](../002/README.md) and [Affinity in comparisons and collations](../007/README.md).
+No code, database or state is imported from those lessons.
 
 From the clone root, follow [host-binding tool discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set the reviewed
@@ -107,4 +106,8 @@ comparison and closure; park unexpected outcomes. **CLI startup/presentation/
 diagnostics/status and physical durability remain unverified.**
 
 Source: SQLite [SELECT](https://www.sqlite.org/lang_select.html) (live documentation;
-only the fixed goal syntax is in scope).
+only the fixed lesson syntax is in scope).
+
+Continue to [Compound query multiplicity](../009/README.md).
+
+Course chapter · [Rows, sets and joins](../../course/03-rows-sets-and-joins.md)

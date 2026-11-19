@@ -5,9 +5,9 @@ This contract study traces dispatch, trust and resource ownership across those
 interfaces, extension loading and changesets.
 
 **DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.**
-Companion to [Goal 039](../../goals/039.md). Prerequisites:
-[034: engine layers](../034/README.md) and
-[038: native API lifetime](../038/README.md).
+Prerequisites:
+[VDBE programs and engine layers](../034/README.md) and
+[Prepared statement and native API lifetime](../038/README.md).
 Read the [evidence conventions](../../goals/CONVENTIONS.md#documentation-contracts).
 
 This is a native API contract study, **not runtime or HOST-BINDING FALLBACK
@@ -194,9 +194,10 @@ loading mode or manual native-library lifetime procedure is used here.
 Independent review accepted this **documentary** contract while all runtime
 entries remain NOT RUN. It checked the predicted INTEGER values, chosen error
 policy versus name-resolution failure, all five dispatch boundaries, flag
-limitations, capability uncertainty and asymmetric destructor rules. No
-prediction required repair.
+limitations, capability uncertainty and asymmetric destructor rules.
 No module was tested or enabled, and no callback was sandboxed. Optional
 executable traces require a separate bounded procedure.
 
 Next: [VFS and the limits of durability evidence](../040/README.md).
+
+Course chapter · [Prepared statements, extensions and VFS](../../course/14-prepared-statements-extensions-and-vfs.md)

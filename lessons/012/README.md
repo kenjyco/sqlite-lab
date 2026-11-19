@@ -1,11 +1,6 @@
-# Goal 012 — Aggregation and group boundaries
+# Aggregation and group boundaries
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 012](../../goals/012.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [011: subqueries](../011/README.md) and
-[003: NULL](../003/README.md). No prior code, database or state is imported.
-
-## Concept first
+## What does each aggregate count?
 
 `count(*)` counts rows; `count(x)` counts only non-NULL x values. `sum(x)`
 ignores NULL inputs but returns NULL when there are no non-NULL inputs;
@@ -28,6 +23,12 @@ A later measured label for a is an observation, not a selection guarantee.
 No performance or physical-order claim follows.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Scalar and correlated subqueries](../011/README.md) and
+[NULL and three-valued predicates](../003/README.md). No prior code, database or state is imported.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -128,4 +129,8 @@ unverified.**
 
 Sources: SQLite [aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
 and [SELECT](https://www.sqlite.org/lang_select.html) (live documentation;
-only the goal's fixed syntax is in scope).
+only the lesson's fixed syntax is in scope).
+
+Continue to [Schema catalog and row identity](../013/README.md).
+
+Course chapter · [Subqueries and aggregation](../../course/04-subqueries-and-aggregation.md)

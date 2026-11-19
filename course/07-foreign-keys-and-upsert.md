@@ -7,8 +7,8 @@ rows. Some write policies reject a conflict; others deliberately update an
 existing row. These distinctions build on constraints and transaction lifetime,
 not on a general rule that every error ends a transaction.
 
-Goal 020 is the essential foreign-key branch from constraints and transactions.
-Goal 021 branches from conflict actions and is **conditional syntax, optional
+Foreign-key enforcement builds on constraints and transactions.
+UPSERT builds on conflict actions and uses **conditional syntax, optional
 to the essential path**: UPSERT needs SQLite 3.24.0+, RETURNING 3.35.0+, and the
 chosen build must support the behavior. Neither is a prerequisite for later
 file/planner/API core study. The historical examples below used Python 3.12.7 /
@@ -17,7 +17,7 @@ programs; Python lists/tuples and `None` are host presentation.
 
 ## A declaration is not connection configuration
 
-Goal 020 begins with activation **outside** a transaction and reads it back:
+The foreign key example begins with activation **outside** a transaction and reads it back:
 
 ```sql
 PRAGMA foreign_keys=ON;
@@ -117,7 +117,7 @@ previous chapter do not all carry over to FK errors.
 
 ## UPSERT expresses an update, not replacement deletion
 
-Goal 021 first shows DML producing a result set:
+The UPSERT example first shows DML producing a result set:
 
 ```sql
 CREATE TABLE tally(k TEXT PRIMARY KEY,n INTEGER NOT NULL);
@@ -187,14 +187,12 @@ Follow complete lesson procedures and
 existing reviewed Python 3.11+ / linked SQLite >=3.43.2, runtime gate, fixed
 selectors, independent stdout/stderr/status capture and explicit closure.
 Each case owns a fresh literal `:memory:` connection; no database carries forward.
-Goal 020 stops if its required readback is not `[(1,)]`. A genuinely unavailable
+The foreign key example stops if its required readback is not `[(1,)]`. A genuinely unavailable
 conditional capability parks that branch without installing tools or blocking
 the core. No historical case was rerun here; CLI behavior remains unverified.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 020 — FK activation and timing | [Lesson](../lessons/020/README.md) | [lesson.py](../lessons/020/lesson.py) | [Goal 020](../goals/020.md) |
-| 021 — UPSERT and RETURNING | [Lesson](../lessons/021/README.md) | [lesson.py](../lessons/021/lesson.py) | [Goal 021](../goals/021.md) |
+- [FK activation and timing](../lessons/020/README.md) · [Python source](../lessons/020/lesson.py)
+- [UPSERT and RETURNING](../lessons/021/README.md) · [Python source](../lessons/021/lesson.py)
 
 Official background: [foreign keys](https://www.sqlite.org/foreignkeys.html),
 [foreign_keys PRAGMA](https://www.sqlite.org/pragma.html#pragma_foreign_keys),

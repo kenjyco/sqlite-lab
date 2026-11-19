@@ -1,11 +1,6 @@
-# Goal 011 — Scalar and correlated subqueries
+# Scalar and correlated subqueries
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Standalone companion to [Goal 011](../../goals/011.md), using standard-library
-`sqlite3`, not the CLI. Prerequisite: [010: joins](../010/README.md).
-No code, database or state is imported.
-
-## Concept first
+## What does a subquery return when nothing matches?
 
 The inner `WHERE bin=bins.id` references the current outer bin: this is
 correlation, not a claim about physical execution order. `EXISTS` returns integer
@@ -20,6 +15,11 @@ Multiple rows are allowed, but multiple columns are not: boundary query 2 must
 fail because its scalar subquery selects two columns.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Join cardinality and outer-row filtering](../010/README.md).
+No code, database or state is imported.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -117,4 +117,8 @@ park unexpected outcomes. **CLI startup/presentation/diagnostics/status and
 physical durability remain unverified.**
 
 Source: SQLite [expressions](https://www.sqlite.org/lang_expr.html) (live
-documentation; only the fixed goal syntax is in scope).
+documentation; only the fixed lesson syntax is in scope).
+
+Continue to [Aggregation and group boundaries](../012/README.md).
+
+Course chapter · [Subqueries and aggregation](../../course/04-subqueries-and-aggregation.md)

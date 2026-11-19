@@ -11,8 +11,8 @@ cloud account or shared sample database is required. The examples teach
 SQLite's SQL dialect. CLI dot commands, Python presentation and C API resource
 lifetimes are separate layers.
 
-For connected explanations of why the examples behave as they do, read the
-[16-chapter SQLite course](course/README.md). It links exact lessons and sources,
+For connected explanations of why the examples behave as they do, read
+[Understanding SQLite](course/README.md). It links exact lessons and sources,
 keeps optional branches optional, and distinguishes measured behavior from
 unexecuted native contracts and parked maintenance.
 
@@ -53,10 +53,7 @@ and deliberate syntax error, then [ordering and filtering two rows](lessons/002/
 
 ## Find a topic
 
-The [goal index](goals/README.md#goal-index) links all 45 specifications and
-lessons, with prerequisites for each. Follow those prerequisites rather than
-assuming every lower-numbered topic is required. Each example starts with its
-own toy state.
+Choose a topic below or follow the [course reading order](course/README.md). Each lesson starts with its own toy state.
 
 | Study area | Entry points |
 |---|---|
@@ -86,8 +83,3 @@ replaying. Memory examples do not prove durability. File lessons require their
 complete owned-file, lock/wait and cleanup procedures; never substitute a
 personal database or remove live journal/WAL/SHM files. Optional features have
 individual version and build gates. Query plans do not promise performance.
-
-The [specifications](goals/README.md) retain the original contracts and predicted
-observations; each lesson explains the evidence actually available. These are
-not 45 fully executed CLI or native-runtime contracts. All required navigation
-and source live in this standalone repository.

@@ -5,10 +5,9 @@ not. This lesson connects those observations to database pages and the pager,
 while keeping clean persistence separate from crash or power-loss durability.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI-specific startup, presentation, diagnostics
-and exit-status evidence remains unverified. Read the [full goal](../../goals/029.md),
-[shared conventions](../../goals/CONVENTIONS.md), prerequisites
-[013 — row identity](../../goals/013.md) and
-[017 — transactions](../../goals/017.md), and [lesson.py](lesson.py).
+and exit-status evidence remains unverified. Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md), the prerequisites
+[Schema catalog and row identity](../013/README.md) and
+[Explicit transactions and statement errors](../017/README.md), and [lesson.py](lesson.py).
 This separately authorized file experiment extends the earlier in-memory host
 fallback; reading the conventions is not itself authorization for file access.
 
@@ -35,7 +34,7 @@ The table records predictions; [observed results](#actual-evidence-and-independe
 | Independent final `mode=ro` reopen | Still exactly `[(1, 7)]`; no id 2 or 3 |
 | Inventory / cleanup | Only owned `state.db` remains after clean closes; every owned file <1 MiB; confirmed handles terminated before targeted removal |
 
-Only the two explicit baseline mode/synchronous readbacks supplement the goal's
+Only the two explicit baseline mode/synchronous readbacks supplement the original procedure's
 SQL, to verify the configuration rather than equate requesting it with observing
 it. No other probe SQL is added. Non-query statements report `columns: None`
 and `no result set; no fetch`. Predicted result labels are `('journal_mode',)`,
@@ -52,8 +51,7 @@ read-only readback. That expected, caught host exception is distinct from the
 unchanged state after the boundary; 2 means a gate, mismatch, unexpected success,
 error or artifact blocked progress. Expected boundary diagnostics therefore make
 stderr nonempty even on status 0. A nonzero boundary CLI process status is only
-a prediction in the original goal: this script does not launch that CLI or
-claim to measure its status. Status 0 is not independent acceptance.
+a prediction. The Python source does not launch the CLI or measure its status. Status 0 is not independent acceptance.
 
 ## Portable reproduction — future, separately authorized actions
 
@@ -128,7 +126,7 @@ Available column (>=10240), and confirm locality/locking separately:
 df -k .scratch
 ```
 
-Only after the gate and proof that the goal directory was absent:
+Only after the gate and proof that the owned scratch directory was absent:
 
 ```sh
 mkdir -m 700 .scratch/g029
@@ -137,7 +135,7 @@ ls -la .scratch/g029
 ```
 
 Use no `mkdir -p`. Verify successful creation, ownership, ordinary-directory type,
-no symlinks and an empty goal directory. Enumerated future files are exactly
+no symlinks and an empty owned scratch directory. Enumerated future files are exactly
 `state.db`, `state.db-journal`, `state.db-wal`, `state.db-shm`; none may already
 exist, including dangling symlinks. The program independently checks the empty
 directory and all ancestors, and creates no directories. A failure leaves
@@ -303,3 +301,5 @@ evidence. The acceptance is limited to these engine/host observations and docume
 contracts; the original CLI-specific contract remains unverified.
 
 Next: [Rollback-journal locking and transaction modes](../030/README.md).
+
+Course chapter · [Persistence, locking and WAL](../../course/11-persistence-locking-and-wal.md)

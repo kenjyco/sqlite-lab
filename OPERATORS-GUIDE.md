@@ -54,7 +54,7 @@ helper. **Replace this placeholder only after choosing the real executable:**
 PYTHON_BIN='/absolute/path/to/reviewed/python3'
 ```
 
-Read [Goal 001's source](lessons/001/lesson.py) and
+Read [the expression source](lessons/001/lesson.py) and
 [complete instructions](lessons/001/README.md). From the repository root, run
 its metadata-only selector first:
 
@@ -153,7 +153,7 @@ printf 'exit=%s\n' "$?"
 
 The negative case's status 1 is expected **only with that syntax-error category
 for the fixed `SELEC` input**. Another error or an unexpected status is a failure.
-Goal 001 maps any caught SQLite error to 1; that number alone cannot certify
+The expression example maps any caught SQLite error to 1; that number alone cannot certify
 the intended error. Wording can vary on another runtime. Python's labels,
 tuples, lists and exit policy are host presentation, not SQLite CLI output.
 Every SQL invocation starts fresh literal `:memory:` state and closes it;
@@ -161,9 +161,9 @@ these observations establish no durable-file behavior.
 
 ## Try windows after the relational prerequisites
 
-[Goal 028](lessons/028/README.md) builds on Goals 012 and 008, using only three
+[Window frames](lessons/028/README.md) builds on [aggregation](lessons/012/README.md) and [row sources](lessons/008/README.md), using only three
 toy rows. Read its complete instructions and [source](lessons/028/lesson.py).
-It shares no database with Goal 001. Preserve this order and check each result
+It shares no database with the expression example. Preserve this order and check each result
 before moving on:
 
 ```sh
@@ -208,21 +208,21 @@ uses the existing fixed selectors and source-grounded reports; there is no
 
 | Later branch | What to check before treating it as executable |
 |---|---|
-| [021](lessons/021/README.md), [025](lessons/025/README.md), [026](lessons/026/README.md) | Conditional UPSERT/RETURNING, STRICT/WITHOUT ROWID and generated-column syntax/build gates; see the [capability map](goals/README.md#capability-and-safety-gates). |
-| [035](lessons/035/README.md), [036](lessons/036/README.md), [037](lessons/037/README.md) | JSON, FTS5 and R*Tree availability on the actual build; historical availability does not make them universal prerequisites. |
-| [038](lessons/038/README.md), [039](lessons/039/README.md), [040](lessons/040/README.md), [045](lessons/045/README.md) | Documentary contracts only; no executed native C/API, extension, VFS or defensive-policy trace. |
-| [043](lessons/043/README.md) | VACUUM execution remains parked because actual vendor temporary-file containment is unproved. Reading only; no execution command is supplied here. |
+| [UPSERT](lessons/021/README.md), [table organization](lessons/025/README.md), [generated column](lessons/026/README.md) | Conditional UPSERT/RETURNING, STRICT/WITHOUT ROWID and generated-column syntax/build gates (see the individual lessons). |
+| [JSON](lessons/035/README.md), [FTS5](lessons/036/README.md), [R*Tree](lessons/037/README.md) | JSON, FTS5 and R*Tree availability on the actual build; historical availability does not make them universal prerequisites. |
+| [prepared statement](lessons/038/README.md), [extension](lessons/039/README.md), [VFS](lessons/040/README.md), [defensive policy](lessons/045/README.md) | Documentary contracts only; no executed native C/API, extension, VFS or defensive-policy trace. |
+| [VACUUM](lessons/043/README.md) | VACUUM execution remains parked because actual vendor temporary-file containment is unproved. Reading only; no execution command is supplied here. |
 
 ## Treat file lessons as a separate operation
 
-Goals 029–031 and 042 are **not routine first runs**. Reading them requires no
+Persistence, rollback locking, WAL and backup are **not routine first runs**. Reading them requires no
 database opens. Their historical local APFS evidence is not proof of crash
 survival, power-loss durability, arbitrary filesystem safety or production backup
 safety. A separate safe execution scope must cover their complete procedures.
 
 Begin with [Owned file protocol](goals/CONVENTIONS.md#owned-file-protocol) and,
-for two processes, [Concurrency protocol](goals/CONVENTIONS.md#concurrency-protocol).
-Then read the appropriate lesson's full operator gate and every source line:
+for two processes, the [general unverified CLI concurrency protocol](goals/CONVENTIONS.md#concurrency-protocol).
+For the fixed Python process schedules, read the appropriate lesson's full operator gate and every source line:
 
 | Lesson | Exact operator entry | Source |
 |---|---|---|
@@ -233,23 +233,23 @@ Then read the appropriate lesson's full operator gate and every source line:
 
 Those procedures require previously absent, newly created, owned mode-700
 `.scratch/g029`, `g030`, `g031` or `g042` directories as applicable. Reject even
-an empty pre-existing goal directory. Inspect every ancestor and the lexical
+an empty pre-existing scratch directory for the lesson. Inspect every ancestor and the lexical
 route for symlinks, ownership and trusted access; establish exclusive use and
 local storage with validated SQLite locking. Mode checks and `df` alone do not
 prove these properties. Require at least **10 MiB free**, and every permitted
-goal file **below 1 MiB**. Stop on unexpected entries or growth.
+lesson file **below 1 MiB**. Stop on unexpected entries or growth.
 
-Goals 030–031 use distinct Python processes, `timeout=0`, fixed acknowledgments,
+The rollback-lock and WAL examples use distinct Python processes, `timeout=0`, fixed acknowledgments,
 at most 60 seconds per step and a 300-second scheduled bound with shutdown
 reserve. Do not invoke their internal A/B roles manually or add retries.
 The full lesson procedures govern ordered execution, closed cursors/connections,
-process exit and independent readbacks. For 042, the backup callback-abort bound
+process exit and independent readbacks. For backup, the backup callback-abort bound
 also needs the corresponding Python implementation reviewed; a version minimum
 alone does not establish it on another build.
 
 Cleanup is conditional: inventory first, prove all owning processes ended and
 handles closed, then identify each owned regular non-symlink file individually.
-Only the exact permitted, present files qualify for removal; remove the goal
+Only the exact permitted, present files qualify for removal; remove the owned scratch
 directory only once empty and leave `.scratch` itself. Uncertain holders or
 ownership mean stop and preserve the files. Do not use recursive deletion,
 globbed sidecar removal, `git clean` or an unconditional cleanup script.
@@ -259,7 +259,7 @@ mean safe to delete**.
 A `mode=ro` WAL reopen may create allowed WAL/SHM companions. Never remove live
 journal/WAL/SHM files or copy an unknown live `.db` alone as a backup. The
 [WAL documentation](https://www.sqlite.org/wal.html) explains companion-file
-state; [Goal 042](lessons/042/README.md) uses engine-mediated backup, supported
+state; [the backup lesson](lessons/042/README.md) uses engine-mediated backup, supported
 by the [SQLite backup API](https://www.sqlite.org/backup.html) and
 [Python Connection.backup](https://docs.python.org/3.12/library/sqlite3.html#sqlite3.Connection.backup).
 This guide supplies no file experiment, checkpoint or VACUUM quick-test command.
@@ -270,12 +270,12 @@ This guide supplies no file experiment, checkpoint or VACUUM quick-test command.
 |---|---|---|---|
 | Python missing or intercepted | `command -v python3`, installation records and executable target | Missing interpreter, alias/function/shim or different PATH selection | Select a trusted existing direct interpreter; if none is available, keep reading and treat provisioning as a separate choice. |
 | Python version looks right but SQLite is too old | Lesson `runtime` output, especially linked SQLite | Interpreter is linked to a different library than expected | Stop SQL; review the selected distribution. Do not assume a CLI install updates this binding. |
-| Import or version gate fails | Exact stderr and immediate status | Missing standard-library binding or incompatible version/build | Stop. Goal 001 can report an uncaught import traceback rather than a uniform gate code; do not treat that as its deliberate SQL error. |
+| Import or version gate fails | Exact stderr and immediate status | Missing standard-library binding or incompatible version/build | Stop. The expression example can report an uncaught import traceback rather than a uniform gate code; do not treat that as its deliberate SQL error. |
 | `env`/POSIX command or ownership API unavailable | Shell/platform and documented invocation | Native Windows or another unsupported command environment | Use reading mode or separately select a suitable POSIX environment; do not omit isolation flags to force a run. |
 | Intentional case exits 1 | Selector, phase, error class/code/name and message category | Expected malformed SQL or window placement rejection | Accept only the complete predicted result; preserve diagnostics. Status 1 alone is insufficient. |
 | Unexpected exit 2 | Usage, versions, actual output and source's stop branch | Gate failure, unexpected success/error or result mismatch | Stop that case and compare with its complete lesson. Do not disable checks or improvise SQL. |
 | JSON/FTS5/R*Tree unavailable | Actual module/function diagnostic and lesson gate | Build omits a conditional capability | Park that branch and continue independent reading; do not auto-install or load an extension. |
-| Goal directory exists or ownership is uncertain | Full inventory, creation history, ancestors and exclusive-use gate | Leftover or unowned state | Stop before opening anything; do not clear, reuse or change permissions to pass. |
+| Scratch directory for this lesson exists or ownership is uncertain | Full inventory, creation history, ancestors and exclusive-use gate | Leftover or unowned state | Stop before opening anything; do not clear, reuse or change permissions to pass. |
 | `SQLITE_BUSY` / `SQLITE_BUSY_SNAPSHOT` | Numeric code, operation, transaction state and fixed schedule | Writer/reader contention (5) or stale WAL snapshot promotion (517) | Follow only the lesson's specified release/rollback transition. A blocked COMMIT can leave a live transaction; never retry blindly. |
 | WAL/SHM remnants | Ownership, exact allowed names, close/wait evidence and holder visibility | Live state, or allowed companions after read-only WAL reopen | Preserve until every cleanup gate passes; unexplained artifacts require investigation, not a sweep. |
 | CLI startup unverified | [Startup gate](goals/CONVENTIONS.md#runtime-and-startup-gate) | Vendor shell startup behavior has not been established | Use the accepted Python route. Do not invoke the CLI, even for version/help, until its own isolation gate is proved. |
@@ -301,8 +301,8 @@ link the [official 3.43.2 source distribution](https://www.sqlite.org/2023/sqlit
 for the version-specific shell startup analysis. These documents were consulted
 for applicability, not treated as additional runtime traces.
 
-The commands newly checked for this guide were exactly Goal 001
-`runtime`, `baseline`, `variation`, `malformed`, and Goal 028 `runtime`, `baseline`,
+The commands newly checked for this guide were exactly the expression selectors
+`runtime`, `baseline`, `variation`, `malformed`, and the window selectors `runtime`, `baseline`,
 `variation`, `boundary`, with the isolation flags and immediate status capture
 shown above. All matched the recorded outputs/errors on the local host; no
 database, sidecar or bytecode artifacts appeared. No installation, file lesson,

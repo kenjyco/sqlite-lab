@@ -6,11 +6,10 @@ unrecognized setting can silently do nothing.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI startup, formatting, diagnostics and process statuses remain
-unverified. Read the [full goal](../../goals/041.md),
-[shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [020](../../goals/020.md) and [029](../../goals/029.md).
+unverified. Read the [shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Foreign-key activation and deferred enforcement](../020/README.md) and [Persistence, pages and the pager boundary](../029/README.md).
 Review [lesson.py](lesson.py) before execution. No prerequisite database is reused;
-029's file procedure is not executed here.
+the persistence lesson's file procedure is not executed here.
 
 ## Predictions — preserved BEFORE execution
 
@@ -18,7 +17,7 @@ Require an existing reviewed direct Python **>=3.11** executable, standard-libra
 `sqlite3`, and linked SQLite **>=3.43.2**; the compatibility target is **3.43.2**.
 `runtime` reports imported metadata only, with no connection or SQL. Run it
 first, then **run and independently verify baseline before variation or boundary**.
-Separate processes store no gate state: the driver/reviewer owns that ordering.
+Separate processes store no gate state: the operator must enforce that order.
 A failed runtime or foreign-key readback gate parks acceptance; do not install
 software, load extensions or substitute tools.
 
@@ -176,8 +175,7 @@ come from the observed values and metadata, not the program's pass labels.
 
 All four processes terminated. Source review confirmed explicit cursor and
 connection closure, and complete 130-file/hash inventories were unchanged
-after each selector, with no database, sidecar or bytecode artifacts. No repair
-or rerun was needed. This is bounded memory evidence, not proof of durable
+after each selector, with no database, sidecar or bytecode artifacts. This is bounded memory evidence, not proof of durable
 storage, absence of all possible disk spill or an OS sandbox. **Original CLI
 startup, presentation, diagnostics and statuses remain unverified.**
 
@@ -185,6 +183,6 @@ No actual corruption, `writable_schema`, personal database, repair tool,
 installation, extension loading, attachment, external file, file database or
 concurrency experiment belongs here. Environment clearing and `-I -S -B` trust
 the reviewed interpreter and standard library; they are not an OS sandbox.
-**Stop after Goal 041's bounded distinctions and independent review.**
-
 Next: [Consistent backup and independent reopen](../042/README.md).
+
+Course chapter · [Integrity, backup and VACUUM](../../course/15-integrity-backup-and-vacuum.md)

@@ -12,12 +12,12 @@ The previous chapters established predicates and explicit ordering. Here we
 combine those ideas with row sources. The derivations describe logical SQL
 semantics, not a promise about the engine's physical evaluation or join order.
 All measured rows below are historical Python 3.12.7 / linked SQLite 3.43.2
-observations from Goals 008–010. SQL blocks contain exact source statements;
+observations from the three row-building examples. SQL blocks contain exact source statements;
 Python's `None` represents SQL NULL, and `[]` represents zero fetched rows.
 
 ## Rows are not automatically a mathematical set
 
-Goal 008 supplies a row source directly with VALUES, without a stored table:
+The row source example supplies a row source directly with VALUES, without a stored table:
 
 ```sql
 SELECT column1 AS n FROM (VALUES(2),(1),(2)) ORDER BY n;
@@ -58,7 +58,7 @@ expressions.
 
 ## Compound queries make multiplicity an explicit choice
 
-Goal 009 constructs the same repeated values from separate SELECTs:
+The compound query example constructs the same repeated values from separate SELECTs:
 
 ```sql
 SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;
@@ -97,7 +97,7 @@ measures values and counts, not a speed comparison between the operators.
 
 ## A join constructs pairs, not just a flag
 
-Goal 010 uses two tiny relations:
+The join example uses two tiny relations:
 
 ```sql
 CREATE TABLE colors(id INTEGER, name TEXT);
@@ -163,7 +163,7 @@ query wrapper or inference rule.
 Trace the actual fixtures on paper, then compare with the source and measured
 lesson tables:
 
-- Why are there three baseline rows in Goal 008 and Goal 009, despite only two
+- Why are there three baseline rows in both the VALUES and compound SELECT examples, despite only two
   distinct numeric values? Which exact keyword changes that property?
 - Why does LIMIT 0 succeed while the sibling-alias expression fails, although
   neither prints a data row?
@@ -181,16 +181,14 @@ Follow these complete lesson procedures rather than concatenating chapter
 excerpts. The [shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback)
 cover reviewed existing Python 3.11+ / linked SQLite >=3.43.2, runtime gates,
 isolated startup and separate error/status capture. Every fixed SQL selector
-opens and explicitly closes a fresh literal `:memory:` connection; Goal 010
+opens and explicitly closes a fresh literal `:memory:` connection; the join example
 creates its own fixture. No previous lesson's state is required. CLI behavior
 and physical durability are not established, and no new replay was performed
 for this chapter.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 008 — row sources and slicing | [Lesson](../lessons/008/README.md) | [lesson.py](../lessons/008/lesson.py) | [Goal 008](../goals/008.md) |
-| 009 — compound multiplicity | [Lesson](../lessons/009/README.md) | [lesson.py](../lessons/009/lesson.py) | [Goal 009](../goals/009.md) |
-| 010 — joins and predicates | [Lesson](../lessons/010/README.md) | [lesson.py](../lessons/010/lesson.py) | [Goal 010](../goals/010.md) |
+- [Row sources and slicing](../lessons/008/README.md) · [Python source](../lessons/008/lesson.py)
+- [Compound multiplicity](../lessons/009/README.md) · [Python source](../lessons/009/lesson.py)
+- [Joins and predicates](../lessons/010/README.md) · [Python source](../lessons/010/lesson.py)
 
 Official background: SQLite [SELECT](https://www.sqlite.org/lang_select.html)
 explains simple and compound results, joins and ordering. It is a live document,

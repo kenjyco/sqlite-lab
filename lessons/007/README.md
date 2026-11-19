@@ -1,11 +1,6 @@
-# Goal 007 — Affinity in comparisons and collations
+# Affinity in comparisons and collations
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Companion to [Goal 007](../../goals/007.md), using standard-library `sqlite3`,
-not the CLI. Prerequisites: [006: storage and affinity](../006/README.md) and
-[003: predicates](../003/README.md). Each case is standalone.
-
-## Concept first
+## Why can a comparison change when the stored value stays the same?
 
 Storage class belongs to a value; affinity belongs to a column or expression.
 Here `n` stores integer `3`. In `n='3'`, the column's INTEGER affinity causes
@@ -21,6 +16,10 @@ locale-sensitive ordering is supplied. `x'61'` is a BLOB, while `'a'` is TEXT.
 The boundary names an unavailable collation, rather than another comparison rule.
 
 ## Runtime and review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisites: [Storage classes and column affinity](../006/README.md) and
+[NULL and three-valued predicates](../003/README.md). Each case is standalone.
 
 From the clone root, follow shared
 [host-binding runtime discovery](../../goals/CONVENTIONS.md#host-binding-fallback)
@@ -120,6 +119,10 @@ and closure; park unexpected outcomes. CLI startup/presentation/diagnostics/stat
 remain unverified; no durability or timing claim follows.
 
 Source: SQLite [datatypes and collations](https://www.sqlite.org/datatype3.html)
-(live documentation; only the fixed goal syntax is in scope).
+(live documentation; only the fixed lesson syntax is in scope).
 
-See also SQLite [result codes](https://www.sqlite.org/rescode.html#sqlite_error_missing_collseq).
+See also SQLite [result codes](https://www.sqlite.org/rescode.html#error_missing_collseq).
+
+Continue to [Row sources, distinctness and limiting](../008/README.md).
+
+Course chapter · [Storage, affinity and comparison](../../course/02-storage-affinity-and-comparison.md)

@@ -1,10 +1,6 @@
-# Goal 004 — Arithmetic and explicit conversion
+# Arithmetic and explicit conversion
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Companion to [Goal 004](../../goals/004.md), using standard-library `sqlite3`,
-not the SQLite CLI. Prerequisite: [Goal 003](../003/README.md).
-
-## Concept first
+## What determines the type of a division result?
 
 In SQLite, division of integers truncates toward zero: `5/2` is integer 2.
 A real operand makes `5/2.0` real 2.5. Integer arithmetic that overflows the
@@ -19,6 +15,9 @@ represent its positive integer result and raises an integer-overflow error.
 These are SQLite-specific semantics, not a generic portability promise.
 
 ## Runtime and review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [NULL and three-valued predicates](../003/README.md).
 
 From the standalone clone root, follow the shared
 [host-binding discovery and startup rules](../../goals/CONVENTIONS.md#host-binding-fallback)
@@ -109,4 +108,8 @@ park unexpected results or failed gates. No durability claim follows.
 
 Sources: SQLite [expressions](https://www.sqlite.org/lang_expr.html) and
 [core functions](https://www.sqlite.org/lang_corefunc.html) (live documentation;
-only the goal's fixed syntax is in scope).
+only the lesson's fixed syntax is in scope).
+
+Continue to [Scalar functions and fixed date inputs](../005/README.md).
+
+Course chapter · [Expressions, NULL and errors](../../course/01-expressions-null-and-errors.md)

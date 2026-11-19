@@ -5,10 +5,9 @@ array rows, missing values and malformed input to see where JSON representation
 ends and SQLite value semantics begin.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI startup, formatting,
-diagnostics and process statuses remain unverified. Read the [full goal](../../goals/035.md),
-[shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [011](../../goals/011.md), [003](../../goals/003.md) and
-[006](../../goals/006.md). Review [lesson.py](lesson.py) before execution.
+diagnostics and process statuses remain unverified. Read the [shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Scalar and correlated subqueries](../011/README.md), [NULL and three-valued predicates](../003/README.md) and
+[Storage classes and column affinity](../006/README.md). Review [lesson.py](lesson.py) before execution.
 No prerequisite database is reused.
 
 ## Predictions — preserved BEFORE execution
@@ -28,7 +27,7 @@ Each SQL selector opens one fresh literal `:memory:` connection and sets
 `isolation_level = None` before SQL. Statements execute individually, never
 through `executescript`. Explicit cursors and the connection close in `finally`,
 including on failure. Baseline, variation and boundary each contain exactly
-**2** original goal statements: no extra probes, PRAGMAs or aliases. Only the
+**2** original SQL statements: no extra probes, PRAGMAs or aliases. Only the
 supplied small fixtures are used; no external files, extension loading,
 third-party modules or concurrency.
 
@@ -137,7 +136,7 @@ runtime are recorded below; repeat those checks for a different build.
 The predictions above are separate from these measured results. Runs used
 Python 3.12.7 / SQLite 3.43.2. Runtime, baseline and variation returned host
 status 0 with empty stderr. The JSON capability gate passed before variation
-and boundary were run. Boundary returned host status 1. No repair was needed.
+and boundary were run. Boundary returned host status 1.
 Complete actual result metadata and rows follow, in statement order:
 
 baseline:
@@ -195,8 +194,8 @@ no-artifacts observation. Even an observed clean artifact inventory does not
 prove durability or absence of disk spill. No disk persistence, recovery,
 locking, performance or crash behavior is exercised. Environment clearing and
 `-I -S -B` trust the reviewed interpreter and standard library; they are not an
-OS sandbox. Original CLI behavior remains unverified. Stop after Goal 035's
-bounded distinctions and independent review; park on unavailable facilities or
-unexpected observations.
+OS sandbox. Original CLI behavior remains unverified. Park this branch on unavailable facilities or unexpected observations.
 
 Next: [FTS5 token matching](../036/README.md).
+
+Course chapter · [JSON, FTS5 and R*Tree](../../course/13-json-fts5-and-rtree.md)

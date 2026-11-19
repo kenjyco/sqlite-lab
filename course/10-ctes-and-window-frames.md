@@ -10,8 +10,7 @@ a named CTE is not necessarily a materialized table, and a window ordering is
 not a promise about the final result's order.
 
 This chapter returns to the relational branch. CTEs need subqueries and compound
-queries (Goals 011 and 009); windows need aggregation and row sources (012 and
-008). The conditional table options in Chapter 09 are **not prerequisites**.
+queries. Windows need aggregation and row sources. The conditional table options in Chapter 09 are **not prerequisites**.
 Readers may come directly from [Chapter 04](04-subqueries-and-aggregation.md),
 with the [compound-query discussion](03-rows-sets-and-joins.md) in mind.
 
@@ -22,7 +21,7 @@ not verified CLI output. No SQL was rerun for this chapter.
 
 ## A CTE names a row source for one statement
 
-Goal 027 begins with:
+The CTE example begins with:
 
 ```sql
 WITH small(n) AS (VALUES(1),(2),(3)) SELECT n FROM small ORDER BY n;
@@ -89,8 +88,7 @@ locates the restriction at preparation; the observed Python phase was
 
 ## A window keeps the input rows
 
-Aggregation previously changed the unit of output to one row per group. Goal
-028 instead adds values to each of three input rows:
+Aggregation previously changed the unit of output to one row per group. The window example instead adds values to each of three input rows:
 
 ```sql
 CREATE TABLE steps(id INTEGER,k INTEGER,v INTEGER);
@@ -189,10 +187,8 @@ Expected boundary cases stop without fetching; their host status is 1,
 whereas successful cases have status 0. No CLI, file durability or timing
 claim follows from these memory results.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 027 — CTE scope and bounded recursion | [Lesson](../lessons/027/README.md) | [lesson.py](../lessons/027/lesson.py) | [Goal 027](../goals/027.md) |
-| 028 — frames, peers and placement | [Lesson](../lessons/028/README.md) | [lesson.py](../lessons/028/lesson.py) | [Goal 028](../goals/028.md) |
+- [CTE scope and bounded recursion](../lessons/027/README.md) · [Python source](../lessons/027/lesson.py)
+- [Frames, peers and placement](../lessons/028/README.md) · [Python source](../lessons/028/lesson.py)
 
 Official background: [WITH](https://www.sqlite.org/lang_with.html) and
 [window functions](https://www.sqlite.org/windowfunctions.html). These live

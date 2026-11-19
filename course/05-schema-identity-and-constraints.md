@@ -7,8 +7,7 @@ we identify them. Three ideas that sound interchangeable—integer affinity,
 primary key and automatic identity—actually impose different contracts. Keep
 [affinity](02-storage-affinity-and-comparison.md) and
 [NULL truth](01-expressions-null-and-errors.md) in mind as we separate them.
-Goals 013–016 build this branch independently of completing every relational
-query topic.
+The examples use only simple row sources.
 
 The observations below are historical Python 3.12.7 / linked SQLite 3.43.2
 results. `None` is Python's representation of SQL NULL; lists and tuples are
@@ -17,7 +16,7 @@ not complete replay programs. Each lesson case starts with fresh memory state.
 
 ## Identity is more specific than affinity
 
-Goal 013 begins with an ordinary rowid table:
+The row identity example begins with an ordinary rowid table:
 
 ```sql
 CREATE TABLE cards(id INTEGER PRIMARY KEY, label TEXT DEFAULT 'blank');
@@ -67,7 +66,7 @@ post-error state query.
 
 ## CHECK is not WHERE, and uniqueness is not presence
 
-Goal 014 makes independent constraints visible:
+The constraint example makes independent constraints visible:
 
 ```sql
 CREATE TABLE score(x INTEGER CHECK(x>0), tag TEXT UNIQUE);
@@ -101,7 +100,7 @@ not an additional combined-schema experiment.
 
 ## Judge a change by surviving rows
 
-Goal 015 starts with:
+The data change example starts with:
 
 ```sql
 CREATE TABLE stock(id INTEGER PRIMARY KEY,n INTEGER NOT NULL);
@@ -129,7 +128,7 @@ the number of rows or a claim that the connection became unusable.
 
 ## Automatic allocation does not mean gap-free numbering
 
-Goal 016 holds the data changes constant and changes the allocation contract:
+The allocation example holds the data changes constant and changes the allocation contract:
 
 ```sql
 CREATE TABLE ticket(id INTEGER PRIMARY KEY);
@@ -187,12 +186,10 @@ Each SQL case owns a fresh literal `:memory:` connection, disables Python's
 implicit BEGIN and explicitly closes. No file persistence or CLI behavior is
 established. These observations were not rerun for this chapter.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 013 — identity and catalog | [Lesson](../lessons/013/README.md) | [lesson.py](../lessons/013/lesson.py) | [Goal 013](../goals/013.md) |
-| 014 — constraint truth | [Lesson](../lessons/014/README.md) | [lesson.py](../lessons/014/lesson.py) | [Goal 014](../goals/014.md) |
-| 015 — surviving DML state | [Lesson](../lessons/015/README.md) | [lesson.py](../lessons/015/lesson.py) | [Goal 015](../goals/015.md) |
-| 016 — allocation | [Lesson](../lessons/016/README.md) | [lesson.py](../lessons/016/lesson.py) | [Goal 016](../goals/016.md) |
+- [Identity and catalog](../lessons/013/README.md) · [Python source](../lessons/013/lesson.py)
+- [Constraint truth](../lessons/014/README.md) · [Python source](../lessons/014/lesson.py)
+- [Surviving DML state](../lessons/015/README.md) · [Python source](../lessons/015/lesson.py)
+- [Allocation](../lessons/016/README.md) · [Python source](../lessons/016/lesson.py)
 
 Official background: [CREATE TABLE](https://www.sqlite.org/lang_createtable.html),
 [schema catalog](https://www.sqlite.org/schematab.html),

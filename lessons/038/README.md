@@ -6,11 +6,11 @@ connection's transaction state. This study follows each resource through those
 boundaries.
 
 **DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.**
-Companion to [Goal 038](../../goals/038.md). Prerequisites:
-[001: results and preparation errors](../001/README.md),
-[015: surviving rows](../015/README.md), and
-[017: transactions and statement errors](../017/README.md).
-Read the [evidence conventions](../../goals/CONVENTIONS.md).
+Prerequisites:
+[One statement and one result](../001/README.md),
+[Data changes and surviving rows](../015/README.md), and
+[Explicit transactions and statement errors](../017/README.md).
+Read the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts).
 
 This is native C API reasoning, **not HOST-BINDING FALLBACK evidence**.
 Source inspection supports the resource-ownership predictions below. Official
@@ -215,3 +215,5 @@ An optional native trace needs its own bounded toolchain/runtime procedure.
 Next reading: [Native extension dispatch](../039/README.md) is elective;
 [VFS responsibilities](../040/README.md) continues the architectural study once
 its other prerequisites are satisfied.
+
+Course chapter · [Prepared statements, extensions and VFS](../../course/14-prepared-statements-extensions-and-vfs.md)

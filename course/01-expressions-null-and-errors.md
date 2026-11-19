@@ -17,7 +17,7 @@ lesson sources; they are reading excerpts, not a replacement replay procedure.
 
 ## One expression, one row, one name
 
-Goal 001 begins with:
+The expression example begins with:
 
 ```sql
 SELECT 1 AS answer;
@@ -47,7 +47,7 @@ execution: its error location is not a trace of separate internal engine stages.
 
 ## A row source separates projection, selection and order
 
-Goal 002 introduces a tiny table so that choosing rows and choosing columns
+The projection example introduces a tiny table so that choosing rows and choosing columns
 become visibly different operations. Its exact setup is:
 
 ```sql
@@ -81,7 +81,7 @@ transaction-recovery rule; the connection is memory-only.
 ## NULL changes predicates, not just display
 
 SQL NULL stands for missing or unknown information. Equality cannot establish
-that two unknown values are equal. Goal 003 makes the difference between an
+that two unknown values are equal. The NULL predicate example makes the difference between an
 unknown comparison and an explicit NULL test concrete:
 
 ```sql
@@ -125,7 +125,7 @@ value.
 ## Numbers have kinds, and conversion is not validation
 
 Even before column declarations matter, the kinds of expression operands
-matter. Goal 004 pairs a value with `typeof()` so we can inspect both:
+matter. The arithmetic example pairs a value with `typeof()` so we can inspect both:
 
 ```sql
 SELECT 5/2, typeof(5/2), CAST('12x' AS INTEGER);
@@ -163,7 +163,7 @@ addition's real promotion into a rule that every integer operation promotes.
 
 ## Functions transform values; availability is a separate question
 
-Goal 005 extends expressions without introducing another row source:
+The scalar function example extends expressions without introducing another row source:
 
 ```sql
 SELECT length('map'), substr('planet',2,3), lower('ABC');
@@ -218,13 +218,11 @@ selectors. Each SQL invocation closes a fresh literal `:memory:` connection;
 no state carries between lessons. The excerpts above do not replace setup,
 error capture or closure. These observations are historical, not new replays.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 001 — expression and preparation | [Lesson](../lessons/001/README.md) | [lesson.py](../lessons/001/lesson.py) | [Goal 001](../goals/001.md) |
-| 002 — projection and filtering | [Lesson](../lessons/002/README.md) | [lesson.py](../lessons/002/lesson.py) | [Goal 002](../goals/002.md) |
-| 003 — three-valued predicates | [Lesson](../lessons/003/README.md) | [lesson.py](../lessons/003/lesson.py) | [Goal 003](../goals/003.md) |
-| 004 — arithmetic and conversion | [Lesson](../lessons/004/README.md) | [lesson.py](../lessons/004/lesson.py) | [Goal 004](../goals/004.md) |
-| 005 — scalar functions | [Lesson](../lessons/005/README.md) | [lesson.py](../lessons/005/lesson.py) | [Goal 005](../goals/005.md) |
+- [Expression and preparation](../lessons/001/README.md) · [Python source](../lessons/001/lesson.py)
+- [Projection and filtering](../lessons/002/README.md) · [Python source](../lessons/002/lesson.py)
+- [Three-valued predicates](../lessons/003/README.md) · [Python source](../lessons/003/lesson.py)
+- [Arithmetic and conversion](../lessons/004/README.md) · [Python source](../lessons/004/lesson.py)
+- [Scalar functions](../lessons/005/README.md) · [Python source](../lessons/005/lesson.py)
 
 Official background: SQLite's [expressions](https://www.sqlite.org/lang_expr.html),
 [SELECT](https://www.sqlite.org/lang_select.html),

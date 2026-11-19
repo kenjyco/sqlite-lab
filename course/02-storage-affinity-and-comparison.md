@@ -12,15 +12,14 @@ To reason correctly, keep three layers separate:
    preference applied in specified contexts.
 3. A **collation** supplies text-comparison rules; it is not a numeric converter.
 
-Confusing these layers causes mistakes in both data entry and filtering. Goals
-006–007 show their interaction using ordinary, non-STRICT tables. All recorded
+Confusing these layers causes mistakes in both data entry and filtering. The storage and comparison examples show their interaction using ordinary, non-STRICT tables. All recorded
 results below used Python 3.12.7 / linked SQLite 3.43.2, not the CLI. SQL blocks
 are exact source statements, and displayed tuple/list values are Python's
 presentation of SQLite results.
 
 ## A storage class belongs to the value
 
-Goal 006 starts without a table:
+The affinity example starts without a table:
 
 ```sql
 SELECT typeof(NULL),typeof(3),typeof(3.5),typeof('3'),typeof(x'33');
@@ -87,14 +86,14 @@ Thus `POINT` contains `INT`, so FLOATING POINT matches the INTEGER rule before
 its apparent floating-point meaning can matter. STRING matches none of the
 special names and gets NUMERIC affinity, not TEXT. Both convert `'003'` here.
 
-No error was expected or observed in Goal 006. A boundary can be a counterexample
+No error was expected or observed in the affinity example. A boundary can be a counterexample
 to a mistaken mental model, not necessarily a rejected statement. Later study
 of STRICT tables adds a distinct table contract; it does not retroactively
 change these ordinary-table observations.
 
 ## Affinity can change comparison without changing stored data
 
-Goal 007 narrows the problem to one stored integer:
+The collation example narrows the problem to one stored integer:
 
 ```sql
 CREATE TABLE measures(n INTEGER);
@@ -186,10 +185,8 @@ literal `:memory:` connection and closes it explicitly. Neither the displayed
 excerpts nor an earlier lesson supplies a persistent database. No new replay
 was performed for this chapter; CLI behavior remains unverified.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 006 — storage and affinity | [Lesson](../lessons/006/README.md) | [lesson.py](../lessons/006/lesson.py) | [Goal 006](../goals/006.md) |
-| 007 — comparison and collation | [Lesson](../lessons/007/README.md) | [lesson.py](../lessons/007/lesson.py) | [Goal 007](../goals/007.md) |
+- [Storage and affinity](../lessons/006/README.md) · [Python source](../lessons/006/lesson.py)
+- [Comparison and collation](../lessons/007/README.md) · [Python source](../lessons/007/lesson.py)
 
 Official background: [SQLite datatypes, affinity and collations](https://www.sqlite.org/datatype3.html)
 and [missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq).

@@ -1,11 +1,6 @@
-# Goal 016 — Rowid allocation and AUTOINCREMENT
+# Rowid allocation and AUTOINCREMENT
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 016](../../goals/016.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [013: row identity](../013/README.md) and
-[015: data changes](../015/README.md). No prior code, database or state is reused.
-
-## Concept first
+## Can SQLite reuse a deleted rowid?
 
 In this bounded ordinary `INTEGER PRIMARY KEY` fixture, deleting the largest
 identity 2 leaves 1; the next automatic allocation reuses 2. This observation
@@ -23,6 +18,12 @@ by AUTOINCREMENT. The boundary is only its invalid CREATE TABLE, predicted to
 fail during preparation, not an insertion or data-constraint failure.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Schema catalog and row identity](../013/README.md) and
+[Data changes and surviving rows](../015/README.md). No prior code, database or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -53,7 +54,7 @@ writes; they are not an OS sandbox.
 ## Predictions — preserved before execution
 
 Baseline / variation / boundary execute exactly **5 / 6 / 1 SQL statements**
-from the goal, individually. Each SQL case owns a fresh literal
+in the original procedure, individually. Each SQL case owns a fresh literal
 `sqlite3.connect(":memory:")`, sets `isolation_level = None` before any SQL,
 and closes in `finally`. Disabling implicit host transactions lets the fixed
 statements control SQLite autocommit. In-memory autocommit is **not persistent
@@ -84,7 +85,7 @@ Boundary predicts status **1**, at `statement 1: execute (includes prepare)`:
 runtime-specific. This is a preparation-error prediction; the Python execute
 phase includes preparation and does not separately instrument engine stages.
 The host's expected-error label checks position/class/code/name, not diagnostic
-meaning; the driver must independently verify the message/category as well.
+meaning; the reviewer must independently verify the message/category as well.
 
 All selectors print `HOST-BINDING FALLBACK`. SQL cases print actual SQL and
 numbered execute phases. Successful DDL/DML report no result set; SELECTs report
@@ -131,4 +132,8 @@ reviewed comparison and closure; park unexpected outcomes. **CLI startup/
 presentation/diagnostics/status and physical durability remain unverified.**
 
 Source: SQLite [AUTOINCREMENT](https://www.sqlite.org/autoinc.html) (live
-reference; only the goal's fixed syntax and bounded inputs are in scope).
+reference; only the lesson's fixed syntax and bounded inputs are in scope).
+
+Continue to [Explicit transactions and statement errors](../017/README.md).
+
+Course chapter · [Schema, identity and constraints](../../course/05-schema-identity-and-constraints.md)

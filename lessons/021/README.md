@@ -1,10 +1,6 @@
-# Goal 021 — UPSERT and returned change values
+# UPSERT and returned change values
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 021](../../goals/021.md); prerequisite:
-[019: conflict actions](../019/README.md). No earlier code or state is reused.
-
-## Concept first
+## Which value does UPSERT update?
 
 UPSERT handles a uniqueness conflict: the variation updates the existing `red`
 row, adding stored `tally.n` (1) to proposed `excluded.n` (2). It is not
@@ -22,6 +18,11 @@ this output is not composable as a DML subquery. No extra SQL tests that limit
 here. Each RETURNING has one row; this makes no RETURNING row-order promise.
 
 ## Runtime gate and commands
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite:
+[Conflict actions and rollback scope](../019/README.md). No earlier code or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -61,7 +62,7 @@ Each case opens a fresh literal `sqlite3.connect(":memory:")`, sets
 `isolation_level = None` before SQL, executes statements individually and closes
 in `finally`. This disables the binding's implicit BEGIN, not SQLite's implicit
 statement transactions. No extra SQL/probes, `executescript()`, host commit or
-rollback calls are used. The goal's `.bail off` is CLI control, not SQL; the
+rollback calls are used. The CLI handles `.bail off` before SQL reaches SQLite. The
 host implements only the specific expected-error continuation.
 
 **NR** below means `columns: None`, rows **not fetched (no result set)**, not
@@ -122,7 +123,7 @@ subsequent SELECT. Baseline and variation had empty stderr. Boundary statement 3
 Independent review confirmed the NOT NULL category; wording is runtime-specific.
 The later SELECT succeeded on the same connection while host status remained 1.
 Successful statements without result sets numbered 1 / 2 / 2 respectively.
-All predictions matched; no source repair was needed. Processes terminated,
+All predictions matched. Processes terminated,
 explicit closure was reviewed, and complete file/hash inventories were unchanged
 with no database, sidecar or bytecode artifacts. Stop after these comparisons
 and closure; park unexpected outcomes.
@@ -134,6 +135,10 @@ concurrent safety. Returned values and same-connection SELECTs prove no durable
 commit.
 
 Sources: SQLite [UPSERT](https://www.sqlite.org/lang_upsert.html) and
-[RETURNING](https://www.sqlite.org/lang_returning.html); only the fixed goal
+[RETURNING](https://www.sqlite.org/lang_returning.html); only the fixed lesson
 syntax and toy fixture are in scope. Sources consulted 2026-11-17; the
 non-composability limit is documentary reasoning, not an extra executed case.
+
+Continue to [Views as stored queries](../022/README.md).
+
+Course chapter · [Foreign keys and UPSERT](../../course/07-foreign-keys-and-upsert.md)

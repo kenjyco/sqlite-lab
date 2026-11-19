@@ -6,10 +6,7 @@ with `SQLITE_BUSY` leaves the transaction active until it can finish or roll bac
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI startup, presentation, diagnostics and process statuses are unverified.
-Read the [full goal](../../goals/030.md), [shared conventions](../../goals/CONVENTIONS.md),
-prerequisites [017](../../goals/017.md) and [029](../../goals/029.md), accepted
-[029 resource conventions](../029/README.md), and every line of [lesson.py](lesson.py)
-**before execution**. This is a separately authorized owned-file experiment,
+Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md) and the prerequisites [Explicit transactions and statement errors](../017/README.md) and [persistence and its owned-file procedure](../029/README.md). Read every line of [lesson.py](lesson.py) **before execution**. This is a separately authorized owned-file experiment,
 not permission to open other databases. No installation or external data is used.
 
 ## Predictions — before execution
@@ -89,11 +86,11 @@ in the route used to reach it. Reject all symlinks and unexpected ownership.
 Ancestors must be root- or current-user-owned; clone root, `.scratch`, and `g030`
 must be current-user-owned. No world-write except root-owned sticky temporary
 ancestors. Review existing group access for trusted exclusive use; do not chmod
-ancestors to make a gate pass. The goal directory must remain mode 700.
+ancestors to make a gate pass. The owned scratch directory must remain mode 700.
 
 Establish **local filesystem, supported SQLite locking, and exclusive use** by
 operator review, not inference from `df` or Python's mode checks. No other user,
-job or process may access the goal directory. Do not use network/synchronized
+job or process may access the owned scratch directory. Do not use network/synchronized
 mounts. The checks do not defeat hostile concurrent replacement; uncertain
 exclusive use blocks execution. Program inventories remember ancestor and main
 database identity/permissions to reject observed replacements within each process.
@@ -136,8 +133,7 @@ env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/030/lesson.py 
 printf 'exit=%s\n' "$?"
 ```
 
-There is no general scheduler API, worker framework, sleeps, timing race or retry
-loop. Each step is issued only after the exact previous acknowledgment. Native
+The two Python processes follow a fixed schedule. After the reader releases its lock, the writer retries the same COMMIT once. No step depends on sleeps or an open-ended retry loop. Each step is issued only after the exact previous acknowledgment. Native
 `select` plus bounded `os.read` avoids blocking buffered pipe reads; records and
 command counts are finite. Step deadlines are at most 60 seconds, total bound
 300 seconds, with ten seconds reserved from scheduled steps for shutdown.
@@ -221,7 +217,7 @@ bounded file inventories.
 | 9–12 | A EXCLUSIVE blocked B SELECT, with no row; after A rollback B read `2` |
 | Shutdown / reopen | Both quit-closed acknowledgments and exit 0 were observed before the parent independently reopened read-only and read `2` |
 | Resources | A 4616-byte rollback journal was observed during the open write transaction; it was never opened or removed manually. After closure only the owned 8192-byte database remained |
-| Cleanup | Reviewed close/wait lifecycle and supplementary native holder inspection established no owned live handles; exact database removal then empty goal-directory removal completed; scratch root empty |
+| Cleanup | Reviewed close/wait lifecycle and supplementary native holder inspection established no owned live handles; removed the owned database and then the empty `.scratch/g030` directory; the `.scratch` root remained empty |
 
 The three expected failures at steps 2, 6 and 10 were `OperationalError`, code
 `5`, name `SQLITE_BUSY`, message `database is locked`, at execute (includes
@@ -239,3 +235,5 @@ shutdown paths were source-reviewed, not exercised by fault injection. Host JSON
 exception handling, transaction policy and process statuses are binding behavior;
 CLI-specific evidence remains unverified. Complete the reviewed cleanup before
 continuing to [WAL snapshots and checkpoints](../031/README.md).
+
+Course chapter · [Persistence, locking and WAL](../../course/11-persistence-locking-and-wal.md)

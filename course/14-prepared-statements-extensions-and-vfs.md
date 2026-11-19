@@ -8,21 +8,21 @@ These distinctions become explicit in SQLite's native API. Learning the contract
 does not require implementing a wrapper or writing C: track who owns each
 resource, what operation changes its state, and what the caller must check.
 
-This chapter is **documentary throughout**. Goals 038–040 supply source-backed
+This chapter is **documentary throughout**. The three studies supply source-backed
 contracts targeting SQLite **3.43.2**, not executed C traces. No native calls,
 callbacks, extension loads, custom VFS, threads or fault tests ran. Numeric codes
 below are predicted SQLite return codes, not observed process statuses.
 The linked version-matched `sqlite.h.in` is header input, not an installed
 header or evidence of the loaded runtime.
 
-Prepared-statement reasoning (038) needs results, surviving DML state and
-transactions (001, 015, 017). Extension study (039) is elective and additionally
-needs VDBE orientation (034). VFS study (040) joins WAL, engine layers and native
-lifetimes (031, 034, 038); extension execution and Chapter 13 are not prerequisites.
+Prepared-statement reasoning needs results, surviving DML state and
+transactions. Extension study is elective and additionally
+needs VDBE orientation. VFS study joins WAL, engine layers and native
+lifetimes; extension execution and Chapter 13 are not prerequisites.
 
 ## Preparation creates a program; binding supplies values
 
-Goal 038's exact baseline is API notation, **not a complete runnable C program**:
+The prepared statement study's exact baseline is API notation, **not a complete runnable C program**:
 
 | Ordered call | Documentary return and resource state |
 |---|---|
@@ -48,7 +48,7 @@ a direct observation of these C pointer lifetimes.
 ## Reset, clear and finalize change different state
 
 The reset statement is reusable without a rebind; the contract predicts the
-same O'Reilly value if executed again. That replay did not occur. Goal 038's
+same O'Reilly value if executed again. That replay did not occur. The prepared statement study's
 documented variation instead binds integer 7, steps to ROW then DONE,
 resets, clears bindings, and steps to ROW then DONE again. The first ROW is
 INTEGER 7; after `sqlite3_clear_bindings(stmt)` the second is SQL NULL, not
@@ -99,7 +99,7 @@ No file is opened by this contract study.
 
 ## SQL names can dispatch into host code
 
-Goal 039 uses a hypothetical registered scalar `twice`. Under its explicit
+The extension study uses a hypothetical registered scalar `twice`. Under its explicit
 application policy, `SELECT twice(3);` predicts INTEGER 6 and changing only the
 argument to 4 predicts INTEGER 8. The callback accepts only SQL INTEGER values
 in **−4611686018427387904 through 4611686018427387903**, inclusive, so doubling
@@ -174,7 +174,7 @@ xUnfetch. These `iVersion` values are interface revisions, **not SQLite release
 numbers**. sqlite3_vfs has a separate iVersion. Declarations alone prove neither
 that a deployed VFS implements usable shared memory nor that any I/O succeeded.
 
-Goal 040 changes rollback journaling to WAL in a responsibility comparison:
+The VFS study changes rollback journaling to WAL in a responsibility comparison:
 
 | Boundary | Rollback-journal contract | WAL contract |
 |---|---|---|
@@ -220,11 +220,9 @@ identity, not a Python stand-in. SQLite's existing prepare/bind/step and storage
 interfaces are the native mechanisms; no new wrapper or custom VFS is needed
 to understand their contracts.
 
-| Study | Complete documentary lesson | Original specification |
-|---|---|---|
-| 038 — statement lifetime | [Lesson](../lessons/038/README.md) | [Goal 038](../goals/038.md) |
-| 039 — elective extension contracts | [Lesson](../lessons/039/README.md) | [Goal 039](../goals/039.md) |
-| 040 — VFS responsibilities | [Lesson](../lessons/040/README.md) | [Goal 040](../goals/040.md) |
+- [Statement lifetime](../lessons/038/README.md) (documentary)
+- [Elective extension contracts](../lessons/039/README.md) (documentary)
+- [VFS responsibilities](../lessons/040/README.md) (documentary)
 
 Official background: [prepare](https://www.sqlite.org/c3ref/prepare.html),
 [bind](https://www.sqlite.org/c3ref/bind_blob.html),

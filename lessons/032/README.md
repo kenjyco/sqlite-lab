@@ -5,10 +5,9 @@ which data it accepts. Compare ordinary query results, observed access paths
 and constraint failures as three separate pieces of evidence.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI behavior
-remains unverified. Read the [full goal](../../goals/032.md),
-[shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [010](../../goals/010.md), [014](../../goals/014.md) and
-[029](../../goals/029.md). Review [lesson.py](lesson.py) before execution.
+remains unverified. Read the [shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Join cardinality and outer-row filtering](../010/README.md), [Constraint truth and uniqueness](../014/README.md) and
+[Persistence, pages and the pager boundary](../029/README.md). Review [lesson.py](lesson.py) before execution.
 No prerequisite database is reused.
 
 ## Predictions — preserved BEFORE execution
@@ -17,7 +16,7 @@ Require an existing reviewed Python **>=3.11** with standard-library `sqlite3`
 and linked SQLite **>=3.43.2**; compatibility target: SQLite 3.43.2. `runtime`
 uses imported metadata only, with no connection or SQL. Each SQL selector owns
 one fresh literal `:memory:` connection and sets `isolation_level = None` before
-its first SQL. Baseline/variation/boundary execute exactly **5/11/6** goal SQL
+its first SQL. Baseline/variation/boundary execute exactly **5/11/6** fixed SQL
 statements, respectively, removing only the CLI `.bail off` directive. Each
 statement is executed individually, each returned cursor explicitly closed,
 and the connection closed in `finally`. `PRAGMA temp_store=MEMORY;` remains
@@ -113,7 +112,7 @@ of whether a later SELECT chooses that index. `(red,1)` already belongs to
 id 3, so statement 5's attempted id 4 duplicates the pair. The default conflict
 behavior rejects that statement, retaining ids 1/2/3. This is a semantic
 constraint guarantee, not a planner cost estimate. Nullable-key exceptions
-from Goal 014 are irrelevant to these non-NULL inputs.
+from the constraint lesson are irrelevant to these non-NULL inputs.
 
 Only the expected statement-5 execute error class/code/name permits the final
 state SELECT. Record actual phase, class, extended code, name and message;
@@ -188,7 +187,7 @@ and unchanged IDs establish the intended unique-pair rejection.
 
 All processes terminated, explicit cursor/connection closure was reviewed, and
 complete file/hash inventories were unchanged after each case: no database,
-sidecar or bytecode artifacts. No source or SQL repair was needed. Official
+sidecar or bytecode artifacts. Official
 query-planner, EQP, CREATE INDEX and index_xinfo references were consulted
 2026-11-17; the described core contracts apply to SQLite 3.43.2.
 
@@ -202,7 +201,7 @@ unexpected value, diagnostic, artifact, capability failure or resource growth;
 do not add probes or enlarge the fixture to force a plan.
 
 Stop after the closed-memory/no-artifacts review. No file database, sidecars,
-extensions, network, installations, concurrency or later-goal work belongs here.
+extensions, network access, installations or concurrency are part of this example.
 Python formatting, `None`, stream labels and statuses are host presentation.
 Cleared environment and `-I -S -B` trust the reviewed interpreter and standard
 library; they are not an OS sandbox. Original CLI startup, formatting,
@@ -210,3 +209,5 @@ diagnostics and exit behavior remain unverified. Closed memory proves no
 file durability, crash recovery, performance or disk-spill guarantee.
 
 Next: [Index eligibility and statistics](../033/README.md).
+
+Course chapter · [Indexes, query plans and VDBE](../../course/12-indexes-query-plans-and-vdbe.md)

@@ -7,7 +7,7 @@ to a change, and evolve transactionally. These mechanisms reuse ideas already
 learned: a view depends on query meaning, a trigger acts within a statement's
 scope, and ALTER TABLE participates in transaction state.
 
-Goals 022–024 form this essential branch. Views need subqueries and data changes;
+Views need subqueries and data changes;
 triggers additionally need conflict actions; schema evolution brings transactions,
 views and foreign keys together. UPSERT is not a prerequisite. All recorded
 results below are historical Python 3.12.7 / linked SQLite 3.43.2 observations.
@@ -16,7 +16,7 @@ formatting is Python presentation, not evidence about the CLI.
 
 ## A view stores a question, not yesterday's answer
 
-Goal 022 begins:
+The view example begins:
 
 ```sql
 CREATE TABLE paint(id INTEGER PRIMARY KEY,shade TEXT);
@@ -47,7 +47,7 @@ interface.
 
 ## A trigger expands the effects of one statement
 
-Goal 023 supplies two tables and two triggers of different timing:
+The trigger example supplies two tables and two triggers of different timing:
 
 ```sql
 PRAGMA recursive_triggers=OFF;
@@ -111,7 +111,7 @@ schema. In either case, inspect every affected table after success or rejection.
 
 ## Schema changes have transactional state too
 
-Goal 024 shows ALTER TABLE changing the row contract within a transaction:
+The schema evolution example shows ALTER TABLE changing the row contract within a transaction:
 
 ```sql
 CREATE TABLE labels(id INTEGER PRIMARY KEY,name TEXT);
@@ -187,11 +187,9 @@ Expected-error cases retain host status 1 through their later state queries.
 No SQL was rerun for this chapter. CLI and file-durability behavior remain
 unverified.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 022 — views | [Lesson](../lessons/022/README.md) | [lesson.py](../lessons/022/lesson.py) | [Goal 022](../goals/022.md) |
-| 023 — triggers | [Lesson](../lessons/023/README.md) | [lesson.py](../lessons/023/lesson.py) | [Goal 023](../goals/023.md) |
-| 024 — schema evolution | [Lesson](../lessons/024/README.md) | [lesson.py](../lessons/024/lesson.py) | [Goal 024](../goals/024.md) |
+- [Views](../lessons/022/README.md) · [Python source](../lessons/022/lesson.py)
+- [Triggers](../lessons/023/README.md) · [Python source](../lessons/023/lesson.py)
+- [Schema evolution](../lessons/024/README.md) · [Python source](../lessons/024/lesson.py)
 
 Official background: [CREATE VIEW](https://www.sqlite.org/lang_createview.html),
 [CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html),
@@ -204,3 +202,4 @@ do not depend on those additions.
 transactional change. Next, the conditional branch on
 [STRICT and generated columns](09-strict-and-generated-columns.md) refines what
 values a table may accept and which values must be derived rather than supplied.
+Readers ready to return to queries can go directly to [CTEs and window frames](10-ctes-and-window-frames.md).

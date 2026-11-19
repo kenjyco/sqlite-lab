@@ -5,9 +5,8 @@ value. These tiny FTS5 examples make that difference visible and distinguish
 a malformed search expression from a missing module.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI startup, formatting,
-diagnostics and process statuses remain unverified. Read the [full goal](../../goals/036.md),
-[shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [010](../../goals/010.md) and [032](../../goals/032.md).
+diagnostics and process statuses remain unverified. Read the [shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Join cardinality and outer-row filtering](../010/README.md) and [Indexes as access paths and constraints](../032/README.md).
 Review [lesson.py](lesson.py) before execution. No prerequisite database is reused.
 
 ## Predictions — preserved BEFORE execution
@@ -17,7 +16,7 @@ Use an existing reviewed direct Python **>=3.11** executable, standard-library
 `runtime` reports imported metadata only, without opening a connection or
 executing SQL. Run runtime first, then **run and independently verify baseline
 before variation or boundary**. Separate processes store no gate state: this
-ordering is a driver/reviewer obligation, not a persistent marker.
+ordering is a replay requirement, not a persistent marker.
 
 The first statement in every SQL case is exactly:
 
@@ -36,7 +35,7 @@ stops acceptance. Do not load extensions, download, install or substitute toolin
 Each case uses a fresh literal `:memory:` connection, sets
 `isolation_level = None` before SQL, and executes individual statements rather
 than `executescript`. Explicit cursors and the connection close in `finally`,
-including on failure. There are exactly **3 / 4 / 3** original goal statements
+including on failure. There are exactly **3 / 4 / 3** original SQL statements
 in baseline / variation / boundary: no extra SQL, PRAGMAs, aliases or shadow-table
 inspection. Only the supplied fixed ASCII fixtures are used.
 
@@ -92,7 +91,7 @@ this error or unexpected success of boundary statement 3.
 
 Host status **0** means successful checks. **1** means the intended boundary
 statement/host phase, prior successful module creation, and
-`OperationalError / 1 / SQLITE_ERROR` category matched. The independent driver
+`OperationalError / 1 / SQLITE_ERROR` category matched. The independent reviewer
 must verify the actual message means malformed FTS query grammar; generic
 SQLITE_ERROR alone is not acceptance. The program makes no exact diagnostic
 message assertion. **2** means a failed runtime/capability gate, unexpected
@@ -147,7 +146,7 @@ The predictions above are separate from these measured results. Runs used
 Python 3.12.7 linked to SQLite 3.43.2. Runtime and baseline passed before
 variation and boundary were attempted. Runtime, baseline and variation
 returned host status 0 with empty stderr; boundary returned host status 1.
-No repair was needed and no optional facility was parked on this build.
+FTS5 was available on this build.
 
 CREATE of the specified FTS5 table with `unicode61` succeeded in every case.
 Each CREATE and INSERT had description `None` and was not fetched. The complete
@@ -188,7 +187,8 @@ concurrency. No external database, attachment, file function, extension loading,
 network operation or third-party module belongs here. Environment clearing and
 `-I -S -B` trust the reviewed interpreter and standard library; they are not an
 OS sandbox. No durability, recovery, locking or performance claim follows.
-Stop after Goal 036's bounded distinctions and independent review, or park on
-unavailable facilities or unexpected observations.
+Park this branch on unavailable facilities or unexpected observations.
 
 Next: [R*Tree spatial bounds](../037/README.md).
+
+Course chapter · [JSON, FTS5 and R*Tree](../../course/13-json-fts5-and-rtree.md)

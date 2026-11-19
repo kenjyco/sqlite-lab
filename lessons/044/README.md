@@ -1,11 +1,10 @@
-# Goal 044 — ATTACH changes the database boundary
+# ATTACH changes the database boundary
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI startup, formatting, diagnostics and process statuses remain
-unverified. Read the [goal](../../goals/044.md),
-[evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback), and
-prerequisites [010](../../goals/010.md), [017](../../goals/017.md) and
-[031](../../goals/031.md). Review [lesson.py](lesson.py) before execution.
+unverified. Read the [evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback), and
+prerequisites [Join cardinality and outer-row filtering](../010/README.md), [Explicit transactions and statement errors](../017/README.md) and
+[WAL snapshots and checkpoint boundaries](../031/README.md). Review [lesson.py](lesson.py) before execution.
 No prerequisite database or file procedure is reused.
 
 ## Predictions — preserved BEFORE execution
@@ -14,7 +13,7 @@ Require an existing reviewed direct Python **>=3.11** executable, standard-libra
 `sqlite3`, linked SQLite **>=3.43.2**, and ATTACH support. The compatibility target
 is 3.43.2. `runtime` reads imported version metadata only: no connection or SQL.
 Run it first; **run and independently verify baseline before variation or
-boundary**. Separate processes store no gate state; the driver owns ordering.
+boundary**. Separate processes store no gate state; the operator must enforce this order.
 A missing module, version gate or ATTACH capability parks acceptance: do not
 install, load extensions, change settings or substitute a different experiment.
 The metadata selector alone does not prove ATTACH support.
@@ -167,4 +166,7 @@ with the predictions; verify successful DETACH and closure, process termination,
 and no persistent database, sidecar or bytecode artifacts. Do not replace these
 checks with a pass label or a nonzero status. Unexpected observations block
 acceptance. Original CLI behavior remains unverified even after host acceptance.
-**Stop after Goal 044's name scope, memory lifetime and atomicity limitations.**
+
+Continue to [Defensive connection policy and bounded execution](../045/README.md).
+
+Course chapter · [ATTACH and defensive connections](../../course/16-attach-and-defensive-connections.md)

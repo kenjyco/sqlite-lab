@@ -1,11 +1,6 @@
-# Goal 014 — Constraint truth and uniqueness
+# Constraint truth and uniqueness
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 014](../../goals/014.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [013: row identity](../013/README.md) and
-[003: NULL predicates](../003/README.md). No prior code, database or state is reused.
-
-## Concept first
+## Which constraints admit NULL?
 
 `CHECK(x>0)` rejects a false (zero) result: inserting x=0 fails. For x=NULL,
 `x>0` is NULL, and a NULL CHECK result **passes**, unlike WHERE's requirement
@@ -17,6 +12,12 @@ NULL, so its count is 2. Each negative selector owns a fresh fixture: its
 failure cannot be explained by another selector's state.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Schema catalog and row identity](../013/README.md) and
+[NULL and three-valued predicates](../003/README.md). No prior code, database or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -52,7 +53,7 @@ bytecode writes; they are not an OS sandbox.
 
 ## Predictions — preserved before execution
 
-The five SQL selectors correspond exactly to the goal's five SQL blocks. Each
+The five SQL selectors correspond exactly to the original procedure's five SQL blocks. Each
 uses a fresh literal `sqlite3.connect(":memory:")`, sets `isolation_level = None`
 before SQL, executes statements individually and closes in `finally`. No extra
 SQL, probes, state queries or shared fixtures are added.
@@ -85,7 +86,7 @@ Anticipated errors, separately classified (all at the listed statement's
 | not-null / 2 | Missing required value | `IntegrityError` | 1299 | `SQLITE_CONSTRAINT_NOTNULL` | `NOT NULL constraint failed: score.x` |
 | unique / 3 | Duplicate non-NULL value | `IntegrityError` | 2067 | `SQLITE_CONSTRAINT_UNIQUE` | `UNIQUE constraint failed: score.tag` |
 
-Exact message wording is runtime-specific; the driver must compare actual
+Exact message wording is runtime-specific; the reviewer must compare actual
 class/code/name/category and failing SQL, not merely nonzero status. Only these
 INSERT positions are intended failures. Earlier statements are setup; a setup,
 connection/configuration or fetch failure is unexpected and blocks acceptance.
@@ -139,4 +140,8 @@ and closure; park unexpected outcomes. **CLI startup/presentation/diagnostics/
 status and physical durability remain unverified.**
 
 Source: SQLite [CREATE TABLE](https://www.sqlite.org/lang_createtable.html)
-(live documentation; only the goal's fixed syntax is in scope).
+(live documentation; only the lesson's fixed syntax is in scope).
+
+Continue to [Data changes and surviving rows](../015/README.md).
+
+Course chapter · [Schema, identity and constraints](../../course/05-schema-identity-and-constraints.md)

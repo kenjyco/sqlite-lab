@@ -1,11 +1,6 @@
-# Goal 023 — Trigger side effects and rejection
+# Trigger side effects and rejection
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 023](../../goals/023.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [022: views](../022/README.md) and
-[019: conflict actions](../019/README.md). No prior code or state is reused.
-
-## Concept first
+## Which trigger effects survive a rejected statement?
 
 `OLD` and `NEW` refer to the row before and after the proposed UPDATE.
 A successful UPDATE of `gauge` also fires `log_gauge`: its AFTER trigger inserts
@@ -23,6 +18,12 @@ argument is an intentional custom **string-literal contract**, compatible with
 SQLite 3.43.2, not the expression feature introduced in 3.47.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Views as stored queries](../022/README.md) and
+[Conflict actions and rollback scope](../019/README.md). No prior code or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -101,7 +102,7 @@ Only boundary statement 7 at execute with that class/code/name permits
 continuation through statements 8 and 9 on the **same connection**. Later
 success retains host status **1**. Other SQLite errors, including fetch errors,
 stop immediately. Unexpected success of statement 7 stops before SELECT with
-gate status **2**. This guard is not acceptance: the independent driver must
+gate status **2**. This guard is not acceptance: the independent reviewer must
 verify the actual message identifies the custom negative-gauge rejection and
 compare both surviving tables. The RAISE literal is deliberate contract text,
 not incidental engine-generated wording; code/name or status alone is insufficient.
@@ -135,8 +136,7 @@ at `execute (includes prepare)` with `IntegrityError`, code **1811**, name
 Both following SELECTs succeeded on the same connection; host status remained 1.
 The BEFORE guard prevented the update and AFTER logging. Successful statements
 without result sets numbered 7 / 7 / 6. Each complete trigger definition was
-executed once, including its internal semicolons. All predictions matched,
-without source repair.
+executed once, including its internal semicolons. All predictions matched.
 
 Independent review confirmed explicit closure and terminated processes.
 Complete before/after file and hash inventories were identical; no database,
@@ -146,5 +146,9 @@ presentation/diagnostics/status, physical durability, concurrency, timing and
 crash recovery remain unverified.
 
 Source: SQLite [CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html).
-Live documentation may include newer syntax; only the goal's fixed syntax is
+Live documentation may include newer syntax; only the lesson's fixed syntax is
 in scope. Source consulted 2026-11-17.
+
+Continue to [Transactional schema evolution](../024/README.md).
+
+Course chapter · [Views, triggers and schema evolution](../../course/08-views-triggers-and-schema-evolution.md)

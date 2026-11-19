@@ -5,11 +5,10 @@ reader can see that commit before a checkpoint completes. This fixed two-process
 experiment separates snapshot visibility, checkpoint progress and writer contention.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI startup, formatting, diagnostics and
-process statuses remain unverified. Read the [full goal](../../goals/031.md),
-[shared conventions](../../goals/CONVENTIONS.md), prerequisite
-[030](../030/README.md), and every line of [lesson.py](lesson.py) before execution.
+process statuses remain unverified. Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md), prerequisite
+[Rollback-journal locking and transaction modes](../030/README.md), and every line of [lesson.py](lesson.py) before execution.
 The separately authorized host trace checks extended error metadata directly;
-code 517 is **not** inferred from CLI text. Only this goal's new toy files qualify.
+code 517 is **not** inferred from CLI text. Only this lesson's new toy files qualify.
 
 ## Predictions — preserve BEFORE execution
 
@@ -77,13 +76,13 @@ and inherit that cleared environment. Interpreter/standard library are trusted.
 ### Owned-directory gate
 
 Apply the [owned-file protocol](../../goals/CONVENTIONS.md#owned-file-protocol)
-and [030's detailed ancestor/exclusive-use gate](../030/README.md#owned-directory-gate-before-mkdir-or-execution),
+and [the rollback-locking lesson’s ancestor and exclusive-use checks](../030/README.md#owned-directory-gate-before-mkdir-or-execution),
 substituting only `g031` and `snap.db`. Reject pre-existing `.scratch/g031`, even
 empty; no reuse, clearing, renaming or alternative path. Creation history is an
 operator gate: the program can verify emptiness, not prove prior nonexistence.
 Before mkdir, inspect every literal route component/ancestor with individual
 native `ls -ld` checks. Reject symlinks and unexpected ownership; ancestors must
-be root/current-user-owned, and clone root/`.scratch`/goal current-user-owned.
+be root/current-user-owned, and the checkout root, `.scratch` and `.scratch/g031` must belong to the current user.
 No world-write except root-owned sticky ancestors. Review group access and
 exclusive use; never chmod/chown ancestors to pass. Establish supported **local**
 locking and no other users/jobs; network/synchronized mounts are not suitable.
@@ -130,8 +129,7 @@ env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/031/lesson.py 
 printf 'exit=%s\n' "$?"
 ```
 
-This independently copied, narrowly adapted 030 pattern imports no shared lesson
-or framework. Follow the [bounded concurrency protocol](../../goals/CONVENTIONS.md#concurrency-protocol):
+The [general concurrency protocol](../../goals/CONVENTIONS.md#concurrency-protocol) describes the unverified CLI schedule. The fixed Python schedule below requires the
 exact previous acknowledgment before dispatch, <=60 seconds per step, 300-second
 scheduled total with shutdown reserve, finite `select`/`os.read` lines/records.
 No sleeps, races, generic commands or open-ended retries. Children validate their
@@ -143,7 +141,7 @@ Cursors close in `finally`; active transactions roll back and connections close.
 On failure, bounded quit/close/wait drains both children; termination/kill is a
 safety-only fallback, not a crash experiment. Preserve artifacts on failure.
 Any unconfirmed termination blocks cleanup and acceptance; resolve both owned
-PIDs through the driver's authorized containment procedure before proceeding.
+PIDs through the operator's authorized containment procedure before proceeding.
 Shutdown-path source review is not evidence of fault-injection execution.
 
 ### Postflight and conditional targeted cleanup
@@ -192,14 +190,14 @@ not ordinary writer contention. Step 9 is instead primary BUSY with no begun
 transaction because A already owns the single writer slot. WAL does not allow
 two writers. [Transaction modes](https://www.sqlite.org/lang_transaction.html)
 state EXCLUSIVE and IMMEDIATE have the same locking effect in WAL; this is a
-source-backed contrast to 030, **not an extra executable experiment**.
+documented contrast with rollback-journal locking, **not an extra executable experiment**.
 [Checkpoint PRAGMA](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint)
 defines FULL and its busy/log/checkpointed result; automatic checkpoints are
 disabled on both child connections so the two scheduled attempts are explicit.
 
 These official live references may describe newer releases. WAL dates to 3.7.0;
 this lesson gates on >=3.43.2 and supported shared-memory/locking, not a claim
-that every historical build works. Driver must verify version applicability and
+that every historical build works. The operator must verify version applicability and
 source access independently. Clean final reopen proves surviving committed `1`
 across these clean closes only: no physical flush, crash recovery, power-loss,
 network-filesystem, fairness or timing guarantee follows.
@@ -223,7 +221,7 @@ errors were JSON records; stderr contained only bounded file inventories.
 | Steps 6–7 | A ended its old transaction, read `1` in a new one and committed; only then FULL returned `[[0, 1, 1]]` |
 | Steps 8–11 | A reserved the writer; B BEGIN failed with `OperationalError`, code `5`, `SQLITE_BUSY`, message `database is locked`, transaction false; after A rollback B began/rolled back successfully |
 | Shutdown / fresh reopen | Both children closed and exited before the parent independently reopened read-only and read `1`, then closed |
-| Files / cleanup | Live WAL reached 4152 bytes and SHM 32768 bytes; final read-only reopen left main 8192, WAL 0, SHM 32768 bytes. After all handles ended, each exact owned file was removed and the empty goal directory removed; scratch root empty |
+| Files / cleanup | Live WAL reached 4152 bytes and SHM 32768 bytes; final read-only reopen left main 8192, WAL 0, SHM 32768 bytes. After all handles ended, each exact owned file was removed and the empty owned scratch directory removed; scratch root empty |
 
 All cursor columns, rows, exception phases, transaction states and acknowledgments
 matched the independent predictions. Distinct process IDs were verified per run;
@@ -239,6 +237,8 @@ checkpoint/write races or assert that this target includes later SQLite fixes.
 The two checkpoints demonstrate progress separately from visibility: A's new
 read saw committed `1` before the completed checkpoint. Failure shutdown paths
 were source-reviewed, not fault-injected. Original CLI behavior and physical
-crash/power-loss durability remain unverified. Stop at this goal's reviewed cleanup.
+crash/power-loss durability remain unverified. Complete the cleanup checks before leaving this experiment.
 
 Next: [Indexes as access paths and constraints](../032/README.md).
+
+Course chapter · [Persistence, locking and WAL](../../course/11-persistence-locking-and-wal.md)

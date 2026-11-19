@@ -8,17 +8,16 @@ host. Defensive connection design therefore asks several independent questions:
 which syntax is fixed, which actions are permitted, which schema code is trusted,
 how much work may proceed, and who owns the resources after rejection.
 
-Goal 044 builds on joins, transactions and WAL (010, 017, 031). Its observations
+The attachment example builds on joins, transactions and WAL. Its observations
 used Python **3.12.7** / linked SQLite **3.43.2**, with literal memory only.
-Goal 045 joins native lifetimes, integrity/configuration scope and attachment
-(038, 041, 044). It is **documentary**, not executed native callback evidence.
-Extension study (039) is optional depth; parked VACUUM execution is not a gate.
+The defensive policy study joins native lifetimes, integrity/configuration scope and attachment. It is **documentary**, not executed native callback evidence.
+Extension study is optional depth; parked VACUUM execution is not a gate.
 No SQL, API or file experiment was rerun for this chapter; CLI behavior remains
 unverified. SQL fences are exact accepted statements, not standalone runners.
 
 ## Schema qualification identifies the database as well as the table
 
-Goal 044's baseline contains only main:
+The attachment example's baseline contains only main:
 
 ```sql
 CREATE TABLE main.items(id INTEGER PRIMARY KEY,label TEXT);
@@ -101,7 +100,7 @@ join remains familiar.
 
 ## Parameterization fixes values, not permissions
 
-Goal 045 assumes a hypothetical fresh memory fixture
+The defensive policy study assumes a hypothetical fresh memory fixture
 `notes(id INTEGER PRIMARY KEY, body TEXT)` containing `(1,'safe')`. No setup SQL
 or native callback ran. Its baseline statement is exactly
 `SELECT body FROM notes WHERE id=?1;`. Binding integer 1 predicts TEXT safe at
@@ -199,7 +198,7 @@ callback. Finish owned statements and disable/unregister callbacks before freein
 their contexts; do not remove authorization while untrusted work can still run
 or reprepare. Check close: BUSY with outstanding dependents leaves the connection
 alive. A failed open's non-NULL handle can require closure too. All of these are
-source-backed lifetime predictions, not cleanup performed in Goal 045.
+source-backed lifetime predictions, not cleanup performed in the defensive policy study.
 
 Notifications are not substitute authorizers. Update hooks omit some changes,
 including WITHOUT ROWID table changes, so they do not prove a complete audit
@@ -235,19 +234,17 @@ interrupted stepping still owns one. Why would IGNORE on DELETE contradict the
 policy? Why must sum be separately allowed before a progress demonstration is
 meaningful? Explain why a valid binding cannot choose an authorized table.
 
-For Goal 044, follow the full memory procedure and
+For the attachment example, follow the full memory procedure and
 [shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback)
 with an existing reviewed Python 3.11+ / linked SQLite >=3.43.2. Review source,
 run runtime then baseline, and use only fixed selectors, fresh literal memory
 and explicit closure. Never replace the attachment literal with a pathname.
-Goal 045 is documentary reading only under the
+The defensive policy study is documentary reading only under the
 [documentation contract](../goals/CONVENTIONS.md#documentation-contracts);
 no native trace, callback build, security workload or installation is required.
 
-| Study | Complete lesson | Exact executable source, where present | Original specification |
-|---|---|---|---|
-| 044 — memory attachment | [Lesson and replay](../lessons/044/README.md) | [lesson.py](../lessons/044/lesson.py) | [Goal 044](../goals/044.md) |
-| 045 — defensive policy | [Documentary lesson](../lessons/045/README.md) | None; no native trace | [Goal 045](../goals/045.md) |
+- [Memory attachment](../lessons/044/README.md) · [Python source](../lessons/044/lesson.py)
+- [Defensive policy](../lessons/045/README.md) (documentary)
 
 Official background: [ATTACH](https://www.sqlite.org/lang_attach.html),
 [DETACH](https://www.sqlite.org/lang_detach.html),
@@ -263,7 +260,5 @@ Live pages may include later features; the native claims here use the reviewed
 **Takeaway:** one connection has several scopes—names, transactions, native
 resources, host authority and computation. The course ends by keeping them
 separate, just as it began by separating a value, a missing row and an error.
-Return to the [course index](README.md) for a conceptual branch or the
-[goal dependency map](../goals/README.md#tracks-and-dependency-rules) for exact
-prerequisites and complete lessons. Reading all chapters does not turn the
+Return to the [course index](README.md) to choose another branch and its lessons. Reading all chapters does not turn the
 unexecuted CLI/native contracts or parked VACUUM into measured behavior.

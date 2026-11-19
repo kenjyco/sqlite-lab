@@ -1,10 +1,6 @@
-# Goal 015 — Data changes and surviving rows
+# Data changes and surviving rows
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 015](../../goals/015.md), using standard-library `sqlite3`, not the CLI.
-Prerequisite: [014: constraints](../014/README.md). No prior code or state is reused.
-
-## Concept first
+## Which rows survive a rejected change?
 
 `INSERT` stores `(1,4)` and `(2,7)`. The variation's `UPDATE` adds 3 to id=1's
 quantity, then `DELETE` removes id=2, leaving exactly `(1,7)`. Inspect stored
@@ -17,6 +13,11 @@ UPDATE succeeds but matches no id=99; its second surviving result set is also
 not the same outcome. Neither changes this fixture.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisite: [Constraint truth and uniqueness](../014/README.md). No prior code or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -47,7 +48,7 @@ bytecode writes; they are not an OS sandbox.
 ## Predictions — preserved before execution
 
 Baseline, variation and boundary contain exactly **3 / 5 / 6 SQL statements**
-from the goal. Each uses a fresh literal `sqlite3.connect(":memory:")`, sets
+in the original procedure. Each uses a fresh literal `sqlite3.connect(":memory:")`, sets
 `isolation_level = None` before SQL, executes statements individually and closes
 in `finally`. There are no extra SQL probes or change-count substitutes.
 `.bail off` is a CLI instruction, **not SQL**; it is not passed to SQLite here.
@@ -78,12 +79,12 @@ Anticipated boundary diagnostic, separate from the row predictions:
 |---|---|---|---|---|---|
 | 3 / execute (includes prepare) | Required value rejected | `IntegrityError` | 1299 | `SQLITE_CONSTRAINT_NOTNULL` | `NOT NULL constraint failed: stock.n` |
 
-Exact message wording is runtime-specific. The driver must compare actual
+Exact message wording is runtime-specific. The reviewer must compare actual
 phase, SQL, class/code/name/category and message, not merely nonzero status.
 Only this exact statement position and NOT NULL class/code/name permit
 continuation. The host catches that expected error and continues on the **same
 connection** through SELECT, successful no-match UPDATE, SELECT. This explicit
-host policy mirrors the goal's authorized `.bail off` intent; it is not CLI proof.
+host policy mirrors the original CLI procedure's `.bail off` intent; it is not CLI proof.
 Later successes never reset host status **1**. Any earlier/later SQLite error,
 wrong error category or fetch failure stops immediately, with diagnostics.
 If statement 3 unexpectedly succeeds, stop with gate-failure status **2**.
@@ -139,4 +140,8 @@ presentation/diagnostics/status and physical durability remain unverified.**
 Sources: SQLite [INSERT](https://www.sqlite.org/lang_insert.html),
 [UPDATE](https://www.sqlite.org/lang_update.html),
 [DELETE](https://www.sqlite.org/lang_delete.html) (live documentation; only the
-goal's fixed syntax is in scope).
+lesson's fixed syntax is in scope).
+
+Continue to [Rowid allocation and AUTOINCREMENT](../016/README.md).
+
+Course chapter · [Schema, identity and constraints](../../course/05-schema-identity-and-constraints.md)

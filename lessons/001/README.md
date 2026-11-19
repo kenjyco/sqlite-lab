@@ -9,9 +9,9 @@ A misspelled statement fails during preparation instead of producing a row.
 This example runs SQLite through Python's standard-library `sqlite3` binding
 (**HOST-BINDING FALLBACK**). Recorded evidence uses Python **3.12.7** / SQLite
 **3.43.2**. SQLite CLI startup, headers, empty-result presentation, diagnostics
-and exit statuses were not tested; the original [Goal 001](../../goals/001.md)
-CLI contract remains unverified.
+and exit statuses were not tested.
 
+For a guided first run, follow the [operators guide](../../OPERATORS-GUIDE.md#run-the-first-memory-example).
 Read [lesson.py](lesson.py) and follow the
 [shared runtime instructions](../../goals/CONVENTIONS.md#host-binding-fallback)
 to select an existing direct Python 3.11+ executable, set `PYTHON_BIN`, and
@@ -81,3 +81,5 @@ statement and closes in `finally`. The recorded runs left no database, sidecar
 or bytecode artifacts. Closure discards memory state and proves no durability.
 
 Next: [Ordering and filtering two rows](../002/README.md).
+
+Course chapter · [Expressions, NULL and errors](../../course/01-expressions-null-and-errors.md)

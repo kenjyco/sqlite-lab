@@ -1,11 +1,6 @@
-# Goal 025 — STRICT and WITHOUT ROWID table contracts
+# STRICT and WITHOUT ROWID table contracts
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 025](../../goals/025.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [014: constraints](../014/README.md) and
-[007: affinity](../007/README.md). No prior code, database or state is reused.
-
-## Concept first
+## How do STRICT typing and WITHOUT ROWID differ?
 
 Value-type enforcement and row-key organization are independent axes. Ordinary
 `INTEGER` affinity does not reject the text `'x'`. Ordinary `ANY` has numeric
@@ -28,6 +23,12 @@ evidence of a file-size or speed advantage. No benchmark or size claim is made.
 
 ## Runtime and source-review gate
 
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Constraint truth and uniqueness](../014/README.md) and
+[Affinity in comparisons and collations](../007/README.md). No prior code, database or state is reused.
+
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
 `PYTHON_BIN` to an existing direct interpreter executable. Require Python
@@ -35,7 +36,7 @@ isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
 compatibility target is **3.43.2**. STRICT dates from **3.37.0** and WITHOUT ROWID
 from **3.8.2**. These minima are screening information, not actual feature proof.
 
-This goal is **conditional core**, not an optional skip on a capable runtime.
+This lesson is **conditional core**, not an optional skip on a capable runtime.
 The actual support cases below are required; version metadata alone cannot pass
 them. If a capability is genuinely unavailable, park the affected comparison as
 a documentary contract, record the blocker, and do not install or substitute
@@ -131,7 +132,7 @@ the intended W5 attempt. Type-boundary predicts T1 diagnostics and status **1**.
 
 The guard requires the exact selector/statement position, exception class,
 code and name before continuation. No incidental message equality is used.
-The independent driver must separately classify the actual error category,
+The independent reviewer must separately classify the actual error category,
 especially generic `SQLITE_ERROR`: W5 must be missing rowid, T1 unsupported
 datatype, not unrelated syntax or setup errors. Position/metadata labels and
 nonzero status alone do not establish acceptance. Any other SQLite error,
@@ -222,5 +223,9 @@ crash recovery, concurrency, physical size or performance claim follows.
 
 Sources: SQLite [STRICT tables](https://www.sqlite.org/stricttables.html) and
 [WITHOUT ROWID](https://www.sqlite.org/withoutrowid.html). Live references may
-describe newer syntax; only the goal's fixed cases are in scope. Sources
+describe newer syntax; only the lesson's fixed cases are in scope. Sources
 consulted 2026-11-17, including the linked error-code definition.
+
+Continue to [Generated values and schema restrictions](../026/README.md).
+
+Course chapter · [STRICT and generated columns](../../course/09-strict-and-generated-columns.md)

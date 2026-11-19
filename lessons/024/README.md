@@ -1,12 +1,6 @@
-# Goal 024 — Transactional schema evolution
+# Transactional schema evolution
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 024](../../goals/024.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [017: transactions](../017/README.md),
-[022: views](../022/README.md), [020: foreign keys](../020/README.md).
-No prior code, connection or state is reused.
-
-## Concept first
+## What happens to a schema change on rollback?
 
 ALTER TABLE changes a schema/data contract, not just a displayed heading.
 Baseline adds `rank INTEGER NOT NULL DEFAULT 0`: the existing row reads as
@@ -27,6 +21,13 @@ only here: no reconstruction, generalized migration, catalog editing or
 schema contracts matter; this fixture does not add dependency experiments.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Explicit transactions and statement errors](../017/README.md),
+[Views as stored queries](../022/README.md), [Foreign-key activation and deferred enforcement](../020/README.md).
+No prior code, connection or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -109,7 +110,7 @@ is not asserted.
 
 Only that boundary position/class/code/name allows continuation on the **same
 connection**. Statement 4 success retains status 1. Because SQLITE_ERROR is
-generic, the guard is not acceptance: the independent driver must classify the
+generic, the guard is not acceptance: the independent reviewer must classify the
 actual diagnostic as **cannot drop a PRIMARY KEY column**, not an unrelated
 operational or syntax error, and compare surviving state. Other SQLite errors,
 wrong metadata and fetch failures stop immediately. Unexpected success at D3
@@ -145,8 +146,7 @@ at `execute (includes prepare)` with `OperationalError`, code **1**, name
 Independent review confirmed a primary-key restriction, not unsupported syntax.
 The later SELECT succeeded on the same connection with final host status 1.
 Successful statements without result sets numbered 5 / 5 / 2, including the
-baseline's explicit ROLLBACK and variation's COMMIT. All predictions matched;
-no source repair was needed.
+baseline's explicit ROLLBACK and variation's COMMIT. All predictions matched.
 
 Explicit closure and process termination were verified. Complete before/after
 file and hash inventories were identical, with no database, sidecar or bytecode
@@ -158,5 +158,9 @@ physical durability, concurrency, crash recovery and timing remain unverified.
 Sources: SQLite [ALTER TABLE](https://www.sqlite.org/lang_altertable.html)
 (including documented reconstruction) and [PRAGMA](https://www.sqlite.org/pragma.html).
 Sources consulted 2026-11-17. Reconstruction is documentary reasoning only.
-Live references may describe newer syntax; only the goal's fixed 3.43.2 cases
+Live references may describe newer syntax; only the lesson's fixed 3.43.2 cases
 are in scope.
+
+Continue to [STRICT and WITHOUT ROWID table contracts](../025/README.md). You can also return to query composition with [CTEs and bounded recursion](../027/README.md).
+
+Course chapter · [Views, triggers and schema evolution](../../course/08-views-triggers-and-schema-evolution.md)

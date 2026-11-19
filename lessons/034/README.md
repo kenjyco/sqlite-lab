@@ -6,10 +6,9 @@ preparation ends and execution begins, without treating a listing as a trace.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original
 CLI startup, formatting, diagnostics and process statuses remain unverified.
-Read the [full goal](../../goals/034.md),
-[shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [017](../../goals/017.md), [029](../../goals/029.md) and
-[032](../../goals/032.md). Review [lesson.py](lesson.py) before execution.
+Read the [shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Explicit transactions and statement errors](../017/README.md), [Persistence, pages and the pager boundary](../029/README.md) and
+[Indexes as access paths and constraints](../032/README.md). Review [lesson.py](lesson.py) before execution.
 No prerequisite database is reused.
 
 ## Predictions — preserved BEFORE execution
@@ -288,6 +287,8 @@ Cleared environment and `-I -S -B` trust the reviewed interpreter and standard
 library; they are not an OS sandbox. No personal database, extension, external
 attachment, installation, file experiment, concurrency, durability test or
 speed claim belongs here. Original CLI startup/presentation/diagnostics/status
-remain unverified. Stop after Goal 034's bounded distinctions and review.
+remain unverified.
 
-Next: [JSON text and SQL values](../035/README.md).
+Next: [JSON text and SQL values](../035/README.md). To skip the elective modules, continue to [prepared statements](../038/README.md).
+
+Course chapter · [Indexes, query plans and VDBE](../../course/12-indexes-query-plans-and-vdbe.md)

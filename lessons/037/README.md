@@ -6,9 +6,8 @@ and the documented rounding rules are separate from these observed results.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI startup, formatting, diagnostics and process statuses remain
-unverified. Read the [full goal](../../goals/037.md),
-[shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [010](../../goals/010.md) and [032](../../goals/032.md).
+unverified. Read the [shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Join cardinality and outer-row filtering](../010/README.md) and [Indexes as access paths and constraints](../032/README.md).
 Review [lesson.py](lesson.py) before execution. No prerequisite database is reused.
 
 ## Predictions — preserved BEFORE execution
@@ -18,7 +17,7 @@ Use an existing reviewed direct Python **>=3.11** executable, standard-library
 `runtime` reports imported metadata only, without opening a connection or
 executing SQL. Run runtime first, then **run and independently verify baseline
 before variation or boundary**. Separate processes store no gate state; this
-ordering is a driver/reviewer obligation, not a persistent marker.
+ordering is a replay requirement, not a persistent marker.
 
 The first statement in every SQL case is exactly:
 
@@ -30,13 +29,13 @@ Successful CREATE is the actual R*Tree capability gate. R*Tree is conditional,
 commonly enabled with `SQLITE_ENABLE_RTREE` or equivalently registered as a
 built-in module. Neither the version nor a compile-option label alone proves
 availability. No extra probe substitutes for CREATE. Missing support parks this
-elective goal, not an intended boundary success. Any other unexpected failure
+elective lesson, not an intended boundary success. Any other unexpected failure
 also stops acceptance. Do not install software, load extensions or substitute tools.
 
 Each case uses a fresh literal `:memory:` connection, sets
 `isolation_level = None` before SQL, and executes statements individually, not
 with `executescript`. Explicit cursors and the connection close in `finally`,
-including on failure. There are exactly **3 / 4 / 2** original goal statements
+including on failure. There are exactly **3 / 4 / 2** original SQL statements
 in baseline / variation / boundary: no added PRAGMAs, aliases, state queries or
 shadow-table inspection. The supplied fixtures are the only inputs.
 
@@ -80,7 +79,7 @@ Its x lower bound 2 exceeds its x upper bound 1, violating the R*Tree min/max
 constraint. Expect `sqlite3.IntegrityError` with primary SQLite constraint code
 **19**. The program derives the primary code from the actual code's low byte;
 it prints, but does not predeclare, the actual extended code and name. The
-independent driver must record those values and confirm the diagnostic means
+independent reviewer must record those values and confirm the diagnostic means
 invalid min/max bounds, not some unrelated constraint failure. No exact error
 message is asserted.
 
@@ -197,7 +196,8 @@ No external database, attachment, file function, extension loading, network
 operation or third-party module belongs here. Environment clearing and
 `-I -S -B` trust the reviewed interpreter and standard library; they are not an
 OS sandbox. No measured speed, durability, recovery or locking claim follows.
-Stop after Goal 037's bounded distinctions and independent review, or park on
-unavailable facilities or unexpected observations.
+Park this branch on unavailable facilities or unexpected observations.
 
 Next: [Prepared statements and native API lifetime](../038/README.md).
+
+Course chapter · [JSON, FTS5 and R*Tree](../../course/13-json-fts5-and-rtree.md)

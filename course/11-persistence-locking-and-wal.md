@@ -11,17 +11,16 @@ reader sees.
 
 This branch needs [row identity](05-schema-identity-and-constraints.md) and
 [transactions](06-transactions-and-failure-scopes.md), not windows or the
-optional STRICT/generated-column chapter. Goal 029 introduces owned files;
-030 builds rollback-journal contention on that boundary; 031 contrasts WAL.
+optional STRICT/generated-column chapter. Start with clean reopen on an owned file, then compare two-process schedules in rollback-journal and WAL modes.
 All observations below are historical Python **3.12.7** / linked SQLite
 **3.43.2** results on the tested local filesystem. The file-backed experiments
-were **not rerun in this teaching pass**. No CLI or native C/API execution is
+were independently replayed for the original lessons. This chapter draws on those records. No CLI or native C/API execution is
 implied. SQL excerpts are exact source statements, not independent replay
 instructions.
 
 ## Commit, close, reopen: what actually persisted?
 
-Goal 029 owns only `.scratch/g029/state.db` and its enumerated companions.
+The clean reopen example owns only `.scratch/g029/state.db` and its enumerated companions.
 Its first connection requests DELETE journaling and FULL synchronization,
 then reads the settings back:
 
@@ -107,7 +106,7 @@ process-kill recovery or safe handling of an arbitrary existing database.
 
 ## In DELETE mode, reserving a writer does not remove readers
 
-Goal 030 initializes a new `.scratch/g030/locks.db` with:
+The rollback journal example initializes a new `.scratch/g030/locks.db` with:
 
 ```sql
 PRAGMA journal_mode=DELETE;
@@ -160,7 +159,7 @@ Both children close and exit before a fresh parent read-only reopen reads 2.
 
 ## WAL separates a reader's snapshot from later commits
 
-Goal 031 owns new `.scratch/g031/snap.db`, again with counter initially 0.
+The WAL example owns new `.scratch/g031/snap.db`, again with counter initially 0.
 Initialization selects WAL and both child processes independently read back
 `wal`. Each also executes `PRAGMA wal_autocheckpoint=0;`, returning 0, so the
 schedule's two explicit FULL checkpoint attempts determine its checkpoint
@@ -244,12 +243,12 @@ WAL fixes.
 
 Each file lesson has a separate, previously absent owned directory and a tiny
 fixed database. The permitted main files are `state.db`, `locks.db` and
-`snap.db` only in their respective goal directories; allowed companions append
+`snap.db` only in their respective owned scratch directories; allowed companions append
 `-journal`, `-wal` or `-shm`. Source checks do not by themselves prove filesystem
 locality, correct locking or exclusive use. Those require the complete operator
 gates in the lessons before creating anything.
 
-In 029 and 030 only the clean main database remained after closure. In 031,
+In the clean-reopen and rollback-journal cases only the main database remained after closure. In the WAL case,
 after both children exited and the final parent read-only reopen closed, the
 observed files were main 8192 bytes, WAL 0 bytes and SHM 32768 bytes. Even a
 read-only WAL reopen can create allowed companions. Their presence is not
@@ -258,7 +257,7 @@ file alone and call it a backup.
 
 Historical cleanup followed explicit close/wait checks, supplementary holder
 inspection and individual removal of positively identified owned files, then
-removal of the empty goal directory. No live sidecar was removed. Unexpected
+removal of the empty owned scratch directory. No live sidecar was removed. Unexpected
 files, uncertain ownership, unconfirmed process termination or uncertain handles
 block cleanup; they do not justify a sweep. Reading this chapter needs no file
 creation, checkpoint or cleanup action.
@@ -282,11 +281,11 @@ recovery requires understanding which boundary failed, not treating every
 Do not replay isolated SQL from this chapter. Read every source line and follow
 each complete file procedure, including the
 [owned-file protocol](../goals/CONVENTIONS.md#owned-file-protocol) and
-[concurrency protocol](../goals/CONVENTIONS.md#concurrency-protocol).
+[general concurrency protocol for the unverified CLI procedure](../goals/CONVENTIONS.md#concurrency-protocol).
 Use the clone root and an existing reviewed Python 3.11+ executable linked to
 SQLite >=3.43.2; the runtime selector opens no database. File execution requires
 its own authorization, local supported locking, exclusive use, safe ancestors,
-new goal directories, at least 10 MiB free and each file below 1 MiB.
+new owned scratch directories, at least 10 MiB free and each file below 1 MiB.
 Never reuse leftovers or invoke internal A/B roles manually.
 
 The two-process procedures bound each step to at most 60 seconds and the
@@ -294,14 +293,11 @@ scheduled total to 300 seconds with shutdown reserve. All cursors/connections
 close, both children acknowledge closure and are waited for, and the final
 read-only reopen occurs only after both exit. Failure termination paths were
 source-reviewed, not fault-injected. Any uncertain shutdown preserves artifacts
-for investigation. No file-backed experiment was rerun in this teaching pass;
-no crash, native C/API or CLI trace is supplied.
+for investigation. The records cover the scheduled Python processes. Crash behavior and native C/API or CLI traces remain unverified.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 029 — clean persistence and pages | [Lesson](../lessons/029/README.md) | [lesson.py](../lessons/029/lesson.py) | [Goal 029](../goals/029.md) |
-| 030 — two-process DELETE locking | [Lesson](../lessons/030/README.md) | [lesson.py](../lessons/030/lesson.py) | [Goal 030](../goals/030.md) |
-| 031 — two-process WAL boundaries | [Lesson](../lessons/031/README.md) | [lesson.py](../lessons/031/lesson.py) | [Goal 031](../goals/031.md) |
+- [Clean persistence and pages](../lessons/029/README.md) · [Python source](../lessons/029/lesson.py)
+- [Two-process DELETE locking](../lessons/030/README.md) · [Python source](../lessons/030/lesson.py)
+- [Two-process WAL boundaries](../lessons/031/README.md) · [Python source](../lessons/031/lesson.py)
 
 Official background: [file format](https://www.sqlite.org/fileformat2.html),
 [architecture](https://www.sqlite.org/arch.html),

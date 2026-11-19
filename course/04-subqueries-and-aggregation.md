@@ -8,14 +8,14 @@ or summarize all the matches. Those are different operations with different
 rules for zero, one and many input rows.
 
 Keep the previous chapter's cardinality accounting and the first chapter's
-NULL rules close at hand. This chapter connects them through Goals 011–012.
+NULL rules close at hand. Both ideas matter when you ask one question per bin or per group.
 The SQL blocks are exact lesson-source statements, and all recorded results
 are historical observations through Python 3.12.7 / linked SQLite 3.43.2.
 Python `None` represents SQL NULL; CLI formatting and behavior are not verified.
 
 ## Existence asks for a truth value, not a matching value
 
-Goal 011 creates two bins, with two contents rows for bin 1 and none for bin 2:
+The subquery example creates two bins, with two contents rows for bin 1 and none for bin 2:
 
 ```sql
 CREATE TABLE bins(id INTEGER);
@@ -89,7 +89,7 @@ nonzero final status alone is not the evidence for both boundaries.
 
 ## Aggregates answer a question about a group
 
-Goal 012 starts afresh with a different fixture:
+The aggregation example starts afresh with a different fixture:
 
 ```sql
 CREATE TABLE readings(g TEXT,x INTEGER,label TEXT);
@@ -217,10 +217,8 @@ separate stdout/stderr/status capture. Each selector creates its own literal
 There is no inherited state, durable-file proof or CLI verification. This
 chapter did not rerun the historical observations.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 011 — existence and scalar selection | [Lesson](../lessons/011/README.md) | [lesson.py](../lessons/011/lesson.py) | [Goal 011](../goals/011.md) |
-| 012 — groups and aggregates | [Lesson](../lessons/012/README.md) | [lesson.py](../lessons/012/lesson.py) | [Goal 012](../goals/012.md) |
+- [Existence and scalar selection](../lessons/011/README.md) · [Python source](../lessons/011/lesson.py)
+- [Groups and aggregates](../lessons/012/README.md) · [Python source](../lessons/012/lesson.py)
 
 Official background: SQLite [expressions and subqueries](https://www.sqlite.org/lang_expr.html),
 [aggregate functions](https://www.sqlite.org/lang_aggfunc.html) and
@@ -233,5 +231,4 @@ aggregate syntax is not required.
 existence flag, selected scalar or group summary. Next,
 [Schema, identity and constraints](05-schema-identity-and-constraints.md) moves
 from asking questions of toy rows to defining which rows a table may contain
-and how their identities behave. Return to the [course index](README.md) or
-consult the [original prerequisite map](../goals/README.md#tracks-and-dependency-rules).
+and how their identities behave. For another relational branch, continue to [CTEs and window frames](10-ctes-and-window-frames.md).

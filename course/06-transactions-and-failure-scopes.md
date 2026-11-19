@@ -4,7 +4,7 @@
 
 A constraint tells us why a change is invalid. It does not, by itself, tell us
 how much work is undone. A row, a statement and a transaction are different
-units. Goals 017–019 make those scopes observable before we introduce files or
+units. The transaction, savepoint and conflict examples make those scopes observable before we introduce files or
 concurrency. The prerequisites are data changes, then explicit transactions and
 savepoints—not the allocation policy of AUTOINCREMENT.
 
@@ -17,7 +17,7 @@ outside explicit BEGIN. Statements are executed individually, not through
 
 ## Undoing 4 → 8 is a transaction decision
 
-Goal 017's exact baseline is:
+The transaction example's exact baseline is:
 
 ```sql
 CREATE TABLE stock(id INTEGER PRIMARY KEY,n INTEGER NOT NULL);
@@ -61,7 +61,7 @@ specified SQL ROLLBACK.
 
 ## A savepoint is a rollback marker, not another BEGIN
 
-Goal 018 reuses the stock shape in a fresh connection, then performs this exact
+The savepoint example reuses the stock shape in a fresh connection, then performs this exact
 baseline sequence after inserting `(1,4),(2,7)`:
 
 ```sql
@@ -103,7 +103,7 @@ these database-only changes.
 
 ## One error code can accompany three different surviving states
 
-Goal 019 makes the failed statement contain more than one proposed row. Its
+The conflict action example makes the failed statement contain more than one proposed row. Its
 ABORT, FAIL and ROLLBACK cases each start with these exact statements:
 
 ```sql
@@ -141,7 +141,7 @@ row, or use these UNIQUE results as rules for foreign-key violations.
 
 ## Skipping a conflict and replacing a row are different successes
 
-The fourth Goal 019 case has no explicit BEGIN:
+The fourth conflict-action case has no explicit BEGIN:
 
 ```sql
 CREATE TABLE stamps(id INTEGER PRIMARY KEY,code TEXT UNIQUE);
@@ -185,11 +185,9 @@ narrowly implemented in source; arbitrary errors do not receive the same policy.
 Do not replace individual execute calls with a script runner. No SQL was rerun
 for this chapter, and CLI behavior remains unverified.
 
-| Study | Complete lesson and replay | Exact source | Original specification |
-|---|---|---|---|
-| 017 — explicit transaction | [Lesson](../lessons/017/README.md) | [lesson.py](../lessons/017/lesson.py) | [Goal 017](../goals/017.md) |
-| 018 — savepoint scope | [Lesson](../lessons/018/README.md) | [lesson.py](../lessons/018/lesson.py) | [Goal 018](../goals/018.md) |
-| 019 — conflict actions | [Lesson](../lessons/019/README.md) | [lesson.py](../lessons/019/lesson.py) | [Goal 019](../goals/019.md) |
+- [Explicit transaction](../lessons/017/README.md) · [Python source](../lessons/017/lesson.py)
+- [Savepoint scope](../lessons/018/README.md) · [Python source](../lessons/018/lesson.py)
+- [Conflict actions](../lessons/019/README.md) · [Python source](../lessons/019/lesson.py)
 
 Official background: [transactions](https://www.sqlite.org/lang_transaction.html),
 [savepoints](https://www.sqlite.org/lang_savepoint.html) and

@@ -1,11 +1,6 @@
 # Schema catalog and row identity
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 013](../../goals/013.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [006: affinity](../006/README.md) and
-[008: row sources](../008/README.md). No prior code, database or state is imported.
-
-## Concept first
+## When does a primary key name the rowid?
 
 In this ordinary rowid table, `id INTEGER PRIMARY KEY` aliases the hidden
 integer rowid: inserting id 7 gives both names the same identity. The omitted
@@ -25,6 +20,12 @@ boundary, a second identity 7 is rejected; INTEGER PRIMARY KEY does not permit
 two rows with that identity. No surviving-state SQL is added after the error.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Storage classes and column affinity](../006/README.md) and
+[Row sources, distinctness and limiting](../008/README.md). No prior code, database or state is imported.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -136,4 +137,8 @@ status and physical durability remain unverified.**
 
 Sources: SQLite [CREATE TABLE](https://www.sqlite.org/lang_createtable.html)
 and [schema table](https://www.sqlite.org/schematab.html) (live documentation;
-only the goal's fixed syntax is in scope).
+only the lesson's fixed syntax is in scope).
+
+Continue to [Constraint truth and uniqueness](../014/README.md).
+
+Course chapter · [Schema, identity and constraints](../../course/05-schema-identity-and-constraints.md)

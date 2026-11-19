@@ -3,9 +3,8 @@
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 Original CLI behavior remains NOT RUN.
 
-Read the [full specification](../../goals/027.md),
-[conventions and shared interpreter discovery](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisites [011](../../goals/011.md) and [009](../../goals/009.md).
+Read the [conventions and shared interpreter discovery](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisites [Scalar and correlated subqueries](../011/README.md) and [Compound query multiplicity](../009/README.md).
 Review [lesson.py](lesson.py) before authorized execution.
 
 ## How the rows are produced
@@ -103,7 +102,7 @@ Boundary statement 1 failed at `execute (includes prepare)` with
 and diagnostic identify the required prohibition; code 1 alone would not.
 No boundary cursor metadata, rows or fetch phase were reported.
 
-All predictions matched; no source repair was needed. Processes terminated,
+All predictions matched. Processes terminated,
 explicit closure was reviewed, and complete before/after file/hash inventories
 were unchanged, with no database, sidecar or bytecode artifacts.
 The official [WITH documentation](https://www.sqlite.org/lang_with.html),
@@ -136,3 +135,7 @@ Original CLI startup isolation, diagnostics, formatting and exit statuses remain
 unverified. Closing the in-memory connection discards its state; this establishes
 no persistence, durability, concurrency, timing or disk-spill guarantee. No
 files, extensions, private resources or installation are required.
+
+Continue to [Window frames and peers](../028/README.md).
+
+Course chapter · [CTEs and window frames](../../course/10-ctes-and-window-frames.md)

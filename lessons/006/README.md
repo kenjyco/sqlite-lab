@@ -1,10 +1,6 @@
-# Goal 006 — Storage classes and column affinity
+# Storage classes and column affinity
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Companion to [Goal 006](../../goals/006.md), using standard-library `sqlite3`,
-not the SQLite CLI. Prerequisite: [Goal 004](../004/README.md).
-
-## Concept first
+## What happens to a value when a column has affinity?
 
 A value has a storage class: NULL, INTEGER, REAL, TEXT or BLOB; `typeof()`
 reports it. A column's declared type instead determines its affinity, a
@@ -21,6 +17,9 @@ NUMERIC affinity. Both convert `'003'` to integer here. This boundary is
 surprising successful conversion, not a manufactured error.
 
 ## Runtime and review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Arithmetic and explicit conversion](../004/README.md).
 
 From the clone root, follow the shared
 [host-binding discovery and isolation rules](../../goals/CONVENTIONS.md#host-binding-fallback)
@@ -96,4 +95,8 @@ Stop after reviewed comparison and closure; park unexpected outcomes or artifact
 No durability or timing claim follows.
 
 Source: SQLite [datatypes and affinity](https://www.sqlite.org/datatype3.html)
-(live documentation; only the fixed goal syntax is in scope).
+(live documentation; only the fixed lesson syntax is in scope).
+
+Continue to [Affinity in comparisons and collations](../007/README.md).
+
+Course chapter · [Storage, affinity and comparison](../../course/02-storage-affinity-and-comparison.md)

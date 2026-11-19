@@ -1,10 +1,6 @@
-# Goal 017 — Explicit transactions and statement errors
+# Explicit transactions and statement errors
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 017](../../goals/017.md), using standard-library `sqlite3`, not the CLI.
-Prerequisite: [015: data changes](../015/README.md). No prior code or state is reused.
-
-## Concept first
+## Does a statement error end the transaction?
 
 A transaction is the wider unit; an individual statement is not that unit.
 Outside explicit `BEGIN`, SQLite starts implicit transactions as needed and
@@ -23,6 +19,11 @@ This surviving same-connection state is the proof here, not close/reopen,
 file durability, crash recovery or power-loss behavior.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisite: [Data changes and surviving rows](../015/README.md). No prior code or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -53,7 +54,7 @@ writes; they are not an OS sandbox.
 ## Predictions — preserved before execution
 
 Baseline / variation / boundary contain exactly **6 / 6 / 8 SQL statements**
-from the goal. Each SQL case uses a fresh literal `sqlite3.connect(":memory:")`,
+in the original procedure. Each SQL case uses a fresh literal `sqlite3.connect(":memory:")`,
 sets `isolation_level = None` before its first SQL, executes individually and
 closes in `finally`. Only the listed SQL controls BEGIN/COMMIT/ROLLBACK;
 there is no `executescript()`, `connection.commit()` or extra SQL probe.
@@ -98,7 +99,7 @@ class/code/name allow continuation on the **same connection**, through SELECT,
 ROLLBACK, SELECT. Later successes never reset host status **1**. Any other
 SQLite error, wrong category or fetch failure stops immediately with diagnostics;
 an unexpectedly successful boundary statement 5 stops with gate status **2**.
-The driver must compare actual message/category as well as position/class/code/name;
+The reviewer must compare actual message/category as well as position/class/code/name;
 a host label or nonzero status alone is not acceptance.
 
 Runtime, baseline and variation predict empty stderr and status **0**. Boundary
@@ -154,4 +155,8 @@ physical durability remain unverified.**
 
 Sources: SQLite [transactions](https://www.sqlite.org/lang_transaction.html)
 and [conflict handling](https://www.sqlite.org/lang_conflict.html) (live
-references; only the goal's fixed syntax and toy fixture are in scope).
+references; only the lesson's fixed syntax and toy fixture are in scope).
+
+Continue to [Savepoint rollback and release](../018/README.md).
+
+Course chapter · [Transactions and failure scopes](../../course/06-transactions-and-failure-scopes.md)

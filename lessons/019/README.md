@@ -1,11 +1,6 @@
-# Goal 019 — Conflict actions and rollback scope
+# Conflict actions and rollback scope
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 019](../../goals/019.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [017: explicit transactions](../017/README.md) and
-[018: savepoints](../018/README.md). No earlier code or database state is reused.
-
-## Concept first
+## How far does a conflict action reach?
 
 The conflict action chooses the scope of undo in this UNIQUE fixture:
 
@@ -28,6 +23,12 @@ probe. Do not generalize these uniqueness results to foreign-key failures:
 foreign keys do not inherit all these conflict behaviors.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Explicit transactions and statement errors](../017/README.md) and
+[Savepoint rollback and release](../018/README.md). No earlier code or database state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -61,7 +62,7 @@ writes; they are not an OS sandbox.
 ## Predictions — preserved before execution
 
 Baseline / variation / rollback / boundary contain exactly **7 / 7 / 6 / 6 SQL
-statements** from the goal. Each SQL case opens a fresh literal
+statements** in the original procedure. Each SQL case opens a fresh literal
 `sqlite3.connect(":memory:")`, sets `isolation_level = None` before SQL,
 executes individually and closes in `finally`. This disables the binding's
 implicit BEGIN, not SQLite's implicit statement transactions. CREATE and the
@@ -107,7 +108,7 @@ Later successes retain host status **1**. Any other SQLite error, including a
 fetch failure, stops immediately with diagnostics. Unexpected success of an
 expected-error statement 5 stops with gate status **2**, before SELECT or any
 remaining ROLLBACK. Exact error wording is runtime-specific; the independent
-driver must still verify the actual diagnostic identifies the predicted UNIQUE
+reviewer must still verify the actual diagnostic identifies the predicted UNIQUE
 failure. A nonzero status or host label alone is not acceptance.
 
 Runtime and boundary predict status **0** and empty stderr; boundary expects no
@@ -164,4 +165,8 @@ and closure; park unexpected outcomes. **CLI startup/presentation/diagnostics/
 status and physical durability remain unverified.**
 
 Source: SQLite [conflict handling](https://www.sqlite.org/lang_conflict.html);
-only the goal's fixed syntax and toy uniqueness fixture are in scope.
+only the lesson's fixed syntax and toy uniqueness fixture are in scope.
+
+Continue to [Foreign-key activation and deferred enforcement](../020/README.md).
+
+Course chapter · [Transactions and failure scopes](../../course/06-transactions-and-failure-scopes.md)

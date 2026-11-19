@@ -1,11 +1,6 @@
-# Goal 018 — Savepoint rollback and release
+# Savepoint rollback and release
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 018](../../goals/018.md), using standard-library `sqlite3`, not the CLI.
-Prerequisite: [017: explicit transactions](../017/README.md). No earlier code
-or database state is reused.
-
-## Concept first
+## What survives ROLLBACK TO?
 
 A savepoint marks a position inside a transaction. Baseline changes `n` from 4
 to 5 before the savepoint, then to 6 after it. `ROLLBACK TO inner_work` undoes
@@ -26,6 +21,12 @@ not create a nested transaction. Savepoints provide the nested rollback markers.
 This is reasoning from transaction semantics, not an extra nested-BEGIN probe.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisite: [Explicit transactions and statement errors](../017/README.md). No earlier code
+or database state is reused.
 
 From the clone root, use shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -59,7 +60,7 @@ writes; they are not an OS sandbox.
 ## Predictions — preserved before execution
 
 Baseline / variation / boundary contain exactly **11 / 8 / 8 SQL statements**
-from the goal. Each case opens a fresh literal `sqlite3.connect(":memory:")`,
+in the original procedure. Each case opens a fresh literal `sqlite3.connect(":memory:")`,
 sets `isolation_level = None` before SQL, executes statements individually and
 closes in `finally`. This setting disables the binding's implicit BEGIN, not
 SQLite's own implicit transactions. CREATE and the fixture INSERT finish before
@@ -129,7 +130,7 @@ wrappers, labels, tuple/list formatting, streams and process control. Host polic
 is **0** success, **1** caught SQLite error (including this expected boundary),
 **2** usage/import/version gate or unexpected boundary success. These are not
 SQLite CLI statuses. The script does not navigate to other lessons or replace
-the driver's independent comparison with self-asserted result checks.
+the reviewer's independent comparison with self-asserted result checks.
 
 ## Actual evidence and stop
 
@@ -168,5 +169,9 @@ and closure; park unexpected outcomes. **CLI startup/presentation/diagnostics/
 status and physical durability remain unverified.**
 
 Sources: SQLite [savepoints](https://www.sqlite.org/lang_savepoint.html) and
-[transactions](https://www.sqlite.org/lang_transaction.html); only the goal's
+[transactions](https://www.sqlite.org/lang_transaction.html); only the original procedure's
 fixed syntax and toy fixture are in scope.
+
+Continue to [Conflict actions and rollback scope](../019/README.md).
+
+Course chapter · [Transactions and failure scopes](../../course/06-transactions-and-failure-scopes.md)

@@ -5,10 +5,8 @@ predicates and statistics influence access paths; the ordinary query results
 must still be correct. This lesson checks those distinctions on a tiny fixture.
 
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original
-CLI behavior remains unverified. Read the [full goal](../../goals/033.md),
-[shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback),
-and prerequisite [Goal 032](../../goals/032.md) with its
-[accepted lesson](../032/README.md). Review [lesson.py](lesson.py) before
+CLI behavior remains unverified. Read the [shared runtime and evidence conventions](../../goals/CONVENTIONS.md#host-binding-fallback)
+and prerequisite [indexes as access paths and constraints](../032/README.md). Review [lesson.py](lesson.py) before
 execution. No prerequisite database is reused.
 
 ## Predictions — preserved BEFORE execution
@@ -173,7 +171,7 @@ The predictions above are separate from these measured results. All four
 commands were run with the reviewed isolated interpreter:
 Python 3.12.7, linked SQLite 3.43.2. Runtime, baseline and variation returned
 host status 0 with empty stderr. Boundary returned host status 1 with the
-expected diagnostic. No source repair was required.
+expected diagnostic.
 
 Baseline's ordinary sum query returned `[(1,), (2,)]`; variation's returned
 `[(1,), (2,), (4,), (5,)]`, both with `('id',)` labels. Each OFF/ON join
@@ -222,11 +220,12 @@ official references above were consulted on 2026-11-17; the explanations use
 contracts applicable to 3.43.2, not newer PRAGMA optimize behavior.
 
 Stop after the closed-memory/no-artifacts review. No file database, sidecars,
-external files, extensions, installations, concurrency, benchmarking or later
-goal work belongs here. Python formatting and statuses are host presentation;
+external files, extensions, installations, concurrency or benchmarking are part of this example. Python formatting and statuses are host presentation;
 cleared environment and `-I -S -B` trust the reviewed interpreter and standard
 library, not an OS sandbox. Original CLI startup, formatting, diagnostics and
 exit behavior remain unverified. Closed memory establishes no disk-spill,
 performance, durability or crash-recovery guarantee.
 
 Next: [VDBE programs and engine layers](../034/README.md).
+
+Course chapter · [Indexes, query plans and VDBE](../../course/12-indexes-query-plans-and-vdbe.md)

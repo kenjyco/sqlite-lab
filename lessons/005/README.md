@@ -1,10 +1,6 @@
-# Goal 005 — Scalar functions and fixed date inputs
+# Scalar functions and fixed date inputs
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-Companion to [Goal 005](../../goals/005.md), using standard-library `sqlite3`,
-not the SQLite CLI. Prerequisite: [Goal 004](../004/README.md).
-
-## Concept first
+## How do scalar functions interpret their inputs?
 
 Scalar functions transform values: `length('map')` counts three characters;
 `substr('planet',2,3)` uses a **1-based** start and returns `'lan'`.
@@ -16,6 +12,9 @@ The input `not-a-date` returns SQL NULL (Python `None`), unlike a missing functi
 which causes a preparation error rather than returning a value.
 
 ## Runtime and review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Arithmetic and explicit conversion](../004/README.md).
 
 From the standalone clone root, follow the shared
 [host-binding discovery and isolation rules](../../goals/CONVENTIONS.md#host-binding-fallback)
@@ -109,4 +108,8 @@ claim follows. **CLI startup, presentation, diagnostics and status remain pendin
 
 Sources: SQLite [core functions](https://www.sqlite.org/lang_corefunc.html) and
 [date/time functions](https://www.sqlite.org/lang_datefunc.html) (live docs;
-only the fixed goal syntax is in scope).
+only the fixed lesson syntax is in scope).
+
+Continue to [Storage classes and column affinity](../006/README.md).
+
+Course chapter · [Expressions, NULL and errors](../../course/01-expressions-null-and-errors.md)

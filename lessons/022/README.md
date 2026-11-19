@@ -1,11 +1,6 @@
-# Goal 022 — Views as stored queries
+# Views as stored queries
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion to
-[Goal 022](../../goals/022.md), using standard-library `sqlite3`, not the CLI.
-Prerequisites: [011: subqueries](../011/README.md) and
-[015: data changes](../015/README.md). No prior code, connection or state is reused.
-
-## Concept first
+## What does a view read after its base table changes?
 
 A view stores a query, not snapshot result rows. Baseline reads `(1, 'ochre')`
 through `palette`. Updating the base table makes the **same view** return
@@ -15,6 +10,12 @@ rejects the view UPDATE, then reads the unchanged base row `(1, 'ochre')` on the
 same connection.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
+Prerequisites: [Scalar and correlated subqueries](../011/README.md) and
+[Data changes and surviving rows](../015/README.md). No prior code, connection or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
@@ -111,7 +112,7 @@ name `SQLITE_ERROR`, message `cannot modify palette because it is a view`.
 Independent review classified the actual diagnostic as a view-write rejection;
 code 1 alone would not establish that. Statement 5 succeeded on the same
 connection while the final host status remained 1. Successful statements without
-result sets numbered 3 / 4 / 3. All predictions matched, without source repair.
+result sets numbered 3 / 4 / 3. All predictions matched.
 
 Explicit `finally` closure and process termination were verified. Complete
 before/after file and hash inventories were identical; no database, sidecar or
@@ -121,4 +122,8 @@ statuses, physical durability, concurrency, timing and crash recovery remain
 unverified.
 
 Source: SQLite [CREATE VIEW](https://www.sqlite.org/lang_createview.html)
-(consulted 2026-11-17; only the goal's fixed syntax is in scope).
+(consulted 2026-11-17; only the lesson's fixed syntax is in scope).
+
+Continue to [Trigger side effects and rejection](../023/README.md).
+
+Course chapter · [Views, triggers and schema evolution](../../course/08-views-triggers-and-schema-evolution.md)

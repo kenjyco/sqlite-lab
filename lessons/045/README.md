@@ -5,12 +5,11 @@ different parts of connection policy. This documentary study combines their
 contracts while keeping their limits and resource lifetimes explicit.
 
 **DOCUMENTARY — independently reviewed and accepted on 2026-11-17.**
-The required source-backed contract is accepted; optional native execution is **NOT RUN**.
-Read the [full goal](../../goals/045.md),
-[evidence conventions](../../goals/CONVENTIONS.md), and accepted prerequisites
-[038: native lifetimes](../038/README.md),
-[041: configuration scope and readback](../041/README.md), and
-[044: attachment boundaries](../044/README.md).
+The call and state tables describe documented behavior. Optional native execution is **NOT RUN**.
+Read the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts) and prerequisites
+[Prepared statement and native API lifetime](../038/README.md),
+[Integrity checks and PRAGMA scope](../041/README.md), and
+[ATTACH changes the database boundary](../044/README.md).
 
 Target: **SQLite 3.43.2**. Nothing here executes SQL, opens a database, installs
 callbacks, probes native headers, compiles code or loads extensions. All fixture,
@@ -212,7 +211,7 @@ allocation and all preceding gates passed. Each branch uses no explicit BEGIN.
 
 ### Ownership and failure drain
 
-Follow [038's ownership contract](../038/README.md), not merely its success path:
+Follow [the prepared-statement ownership contract](../038/README.md), not merely its success path:
 
 - Initialize statement outputs to NULL. On a failed prepare the output statement
   is NULL; on success it is owned until finalized exactly once. Do not step a
@@ -297,3 +296,5 @@ This lesson ends at the documentary contract. Any optional native trace needs
 a separately bounded procedure using an existing reviewed toolchain and explicit
 runtime evidence. Return to the [topic guide](../../README.md#find-a-topic) to
 choose another area to study.
+
+Course chapter · [ATTACH and defensive connections](../../course/16-attach-and-defensive-connections.md)

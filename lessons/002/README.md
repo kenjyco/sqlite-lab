@@ -16,8 +16,7 @@ Prerequisite: [One SQLite expression and its result](../001/README.md).
 This example runs SQLite through Python's standard-library `sqlite3` binding
 (**HOST-BINDING FALLBACK**). Recorded evidence uses Python **3.12.7** / SQLite
 **3.43.2**. SQLite CLI startup, headers, empty-result presentation, diagnostics
-and exit statuses were not tested; the original [Goal 002](../../goals/002.md)
-CLI contract remains unverified.
+and exit statuses were not tested.
 
 Read [lesson.py](lesson.py) and follow the
 [shared runtime instructions](../../goals/CONVENTIONS.md#host-binding-fallback)
@@ -118,3 +117,5 @@ Each selector starts with a fresh literal `:memory:` connection and fixed setup;
 and no file cleanup or durability claim follows.
 
 Next: [NULL and three-valued predicates](../003/README.md).
+
+Course chapter · [Expressions, NULL and errors](../../course/01-expressions-null-and-errors.md)

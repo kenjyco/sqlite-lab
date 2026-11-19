@@ -1,11 +1,6 @@
-# Goal 026 — Generated values and schema restrictions
+# Generated values and schema restrictions
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Standalone companion
-to [Goal 026](../../goals/026.md), using Python standard-library `sqlite3`, not
-the CLI. Prerequisites: [014: constraints](../014/README.md) and
-[015: data changes](../015/README.md). No prior code, database or state is reused.
-
-## Concept first
+## What determines a generated column's value?
 
 Write the source column `n`, not the generated column `doubled`. Its expression
 `n*2` determines the generated value: the baseline reads `(3,6)`, then changing
@@ -37,6 +32,11 @@ one may be added): this is documentary evidence only, with no ALTER SQL test.
 The official page is live and may describe syntax newer than the target.
 
 ## Runtime and source-review gate
+
+**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+
+The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisites: [Constraint truth and uniqueness](../014/README.md) and
+[Data changes and surviving rows](../015/README.md). No prior code, database or state is reused.
 
 From the clone root, follow shared [host-binding discovery and
 isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to discover a direct,
@@ -77,7 +77,7 @@ writes; they are not an OS sandbox. Commands reproduce the cases; measured obser
 ## Predictions — preserved before execution
 
 The four SQL selectors contain exactly **5 / 4 / 2 / 1 statements**, respectively,
-matching the goal. Each opens one fresh literal `sqlite3.connect(":memory:")`,
+matching the original procedure. Each opens one fresh literal `sqlite3.connect(":memory:")`,
 sets `isolation_level = None` before SQL, executes statements individually and
 closes explicitly in `finally`. There is no `executescript`, extra SQL, capability
 probe, post-error state query or shared fixture.
@@ -107,7 +107,7 @@ Anticipated diagnostics at `execute (includes prepare)`:
 | write-boundary / 2 | Direct generated-column INSERT rejected | `OperationalError` | 1 | `SQLITE_ERROR` | `cannot INSERT into generated column "doubled"` |
 | definition-boundary / 1 | Nondeterministic schema expression rejected | `OperationalError` | 1 | `SQLITE_ERROR` | `non-deterministic functions prohibited in generated columns` |
 
-Incidental message wording is **not a gate**. The driver must independently
+Incidental message wording is **not a gate**. The reviewer must independently
 compare the actual phase, SQL, class/code/name and semantic diagnostic category.
 The two errors share metadata: matching `OperationalError` / 1 / `SQLITE_ERROR`
 alone cannot distinguish their reasons. The script labels matching boundary
@@ -153,7 +153,7 @@ variation had empty stderr. Successful statements without result sets numbered
 
 Independent review classified those distinct categories, beyond their shared
 code. Both stopped at the expected statement with no fetched result. All
-predictions matched; no source repair was needed. Actual behavior establishes
+predictions matched. Actual behavior establishes
 this build's generated-column support. Explicit closure and process termination
 were verified, and complete file/hash inventories remained identical, with no
 database, sidecar or bytecode artifacts.
@@ -176,3 +176,7 @@ recomputation, write boundary, definition boundary and documentary storage
 distinctions are explained and reviewed. Park on a failed gate, unexpected
 value/error, file, resource growth or permission denial; do not add probes,
 install tools or manufacture results. Original CLI contracts remain **NOT RUN**.
+
+Continue to [CTEs and bounded recursion](../027/README.md).
+
+Course chapter · [STRICT and generated columns](../../course/09-strict-and-generated-columns.md)
