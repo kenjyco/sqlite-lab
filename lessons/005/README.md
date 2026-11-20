@@ -16,9 +16,9 @@ which causes a preparation error rather than returning a value.
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Arithmetic and explicit conversion](../004/README.md).
 
-From the standalone clone root, follow the shared
-[host-binding discovery and isolation rules](../../goals/CONVENTIONS.md#host-binding-fallback)
-for the existing reviewed `PYTHON_BIN`. Require Python **>=3.11**, standard-library
+From the standalone clone root, [select the interpreter](../../OPERATORS-GUIDE.md#select-and-check-an-existing-interpreter)
+for `PYTHON_BIN` and follow the guide to
+[replay this lesson’s fixed memory cases](../../OPERATORS-GUIDE.md#replay-a-fixed-memory-case). Require Python **>=3.11**, standard-library
 `sqlite3`, and linked SQLite **>=3.43.2**. Review the exact [source](lesson.py)
 before SQL; preserve these predictions first. Run the import-only `runtime`
 selector before SQL. No connection is opened by `runtime`.

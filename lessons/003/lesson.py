@@ -1,4 +1,4 @@
-"""Goal 003: HOST-BINDING FALLBACK; one fixed case per fresh invocation."""
+"""NULL and three-valued predicates: HOST-BINDING FALLBACK; one fixed case per fresh invocation."""
 
 import sys
 

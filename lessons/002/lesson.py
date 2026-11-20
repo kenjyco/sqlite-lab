@@ -1,4 +1,4 @@
-"""Goal 002: HOST-BINDING FALLBACK; one fresh fixed case per invocation."""
+"""Ordering and filtering two rows: HOST-BINDING FALLBACK; one fresh fixed case per invocation."""
 
 import sys
 

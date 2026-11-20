@@ -1,4 +1,4 @@
-"""Goal 004: HOST-BINDING FALLBACK; one fixed case per fresh invocation."""
+"""Arithmetic and explicit conversion: HOST-BINDING FALLBACK; one fixed case per fresh invocation."""
 
 import sys
 

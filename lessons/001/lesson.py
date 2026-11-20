@@ -1,4 +1,4 @@
-"""Goal 001: HOST-BINDING FALLBACK; run one fixed case per invocation."""
+"""One SQLite expression and its result: HOST-BINDING FALLBACK; run one fixed case per invocation."""
 
 import sqlite3
 import sys

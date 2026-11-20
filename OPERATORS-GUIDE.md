@@ -75,10 +75,40 @@ Keep the invocation intact. `env -i` clears inherited environment, then sets the
 small PATH and locale shown; Python `-I` isolates import search, `-S` omits site
 initialization and `-B` suppresses bytecode writes. These are startup controls,
 **not an OS sandbox**: the interpreter and standard library remain trusted code.
-See the [shared procedure](goals/CONVENTIONS.md#host-binding-fallback) and
+See [Replay a fixed memory case](#replay-a-fixed-memory-case) and the
 [Python 3.12 command-line documentation](https://docs.python.org/3.12/using/cmdline.html).
 No pip package, virtual environment or repository install is needed for these
 standard-library examples.
+
+## Replay a fixed memory case
+
+Lessons 001–005 use the same startup and comparison procedure. After
+[selecting the interpreter](#select-and-check-an-existing-interpreter), read
+the exact source for the lesson you are following. Use its own commands from
+the repository root, starting with its metadata-only `runtime` selector.
+Check its version and build requirements before SQL. If a required feature
+is unavailable, stop the affected case.
+
+Run only the documented selectors and their fixed SQL, one process per case.
+Each SQL selector opens a fresh literal `:memory:` connection and closes it in
+`finally`. Keep the statements separate. Where a lesson sets
+`isolation_level = None`, its SQL controls transaction boundaries. With the
+binding's implicit transaction handling, a write can trigger a `BEGIN`.
+Substituting `executescript()` can change those boundaries.
+
+Use a shell without `set -e` and record stdout, stderr and the immediate status
+separately. Compare the actual columns and rows with the lesson's predictions.
+A row containing `None` holds SQL NULL at that position. An empty list means
+zero rows. For an expected failure, check which statement failed, its phase,
+error class, code, name and message category, and any rows that should survive.
+Status 1 alone cannot establish the intended error.
+
+Keep the supplied toy inputs, one connection and at most 100 rows. Do not
+expand a fixture or introduce clock-dependent or random inputs. Exclude personal databases, external
+data files, extensions, network calls, package installation and ad hoc probes.
+Stop on a failed gate, an unexpected result or an unexpected artifact.
+File-backed work, native CLI and API procedures have separate gates. VACUUM
+execution remains parked.
 
 ## Platform routes and their limits
 

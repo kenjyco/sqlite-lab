@@ -1,4 +1,4 @@
-"""Goal 005: HOST-BINDING FALLBACK; fixed scalar functions and date inputs."""
+"""Scalar functions and fixed date inputs: HOST-BINDING FALLBACK; fixed scalar functions and date inputs."""
 
 import sys
 

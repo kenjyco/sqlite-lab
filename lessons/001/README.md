@@ -12,10 +12,10 @@ This example runs SQLite through Python's standard-library `sqlite3` binding
 and exit statuses were not tested.
 
 For a guided first run, follow the [operators guide](../../OPERATORS-GUIDE.md#run-the-first-memory-example).
-Read [lesson.py](lesson.py) and follow the
-[shared runtime instructions](../../goals/CONVENTIONS.md#host-binding-fallback)
-to select an existing direct Python 3.11+ executable, set `PYTHON_BIN`, and
-require linked SQLite >=3.43.2. No installation is included. In a POSIX shell,
+Read [lesson.py](lesson.py) and use the guide to
+[replay this lesson’s fixed memory cases](../../OPERATORS-GUIDE.md#replay-a-fixed-memory-case).
+[Select an existing direct Python 3.11+ executable](../../OPERATORS-GUIDE.md#select-and-check-an-existing-interpreter),
+set `PYTHON_BIN`, and require linked SQLite >=3.43.2. No installation is included. In a POSIX shell,
 first run the import-only gate, which opens no database:
 
 ```sh

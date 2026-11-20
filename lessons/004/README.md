@@ -19,9 +19,9 @@ These are SQLite-specific semantics, not a generic portability promise.
 **HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
 The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [NULL and three-valued predicates](../003/README.md).
 
-From the standalone clone root, follow the shared
-[host-binding discovery and startup rules](../../goals/CONVENTIONS.md#host-binding-fallback)
-to select the existing reviewed `PYTHON_BIN`. Require Python **>=3.11**,
+From the standalone clone root, [select the interpreter](../../OPERATORS-GUIDE.md#select-and-check-an-existing-interpreter)
+for `PYTHON_BIN` and follow the guide to
+[replay this lesson’s fixed memory cases](../../OPERATORS-GUIDE.md#replay-a-fixed-memory-case). Require Python **>=3.11**,
 standard-library `sqlite3`, and linked SQLite **>=3.43.2**.
 Review the exact [source](lesson.py) before any SQL.
 Preserve the predictions below before execution. Run the connection-free

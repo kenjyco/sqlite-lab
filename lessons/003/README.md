@@ -23,9 +23,10 @@ name-resolution error from `SELECT missing_column;`.
 The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Two rows, projection, filtering and order](../002/README.md). Each case is
 standalone; no earlier lesson's code or database is reused.
 
-Work from the standalone clone root. Follow the shared
-[host-binding discovery and isolation policy](../../goals/CONVENTIONS.md#host-binding-fallback)
-to bind `PYTHON_BIN` to a reviewed existing absolute interpreter executable.
+Work from the standalone clone root. Follow the guide to
+[select the interpreter](../../OPERATORS-GUIDE.md#select-and-check-an-existing-interpreter) and
+[replay this lesson’s fixed memory cases](../../OPERATORS-GUIDE.md#replay-a-fixed-memory-case).
+Bind `PYTHON_BIN` to a reviewed existing absolute interpreter executable.
 Require Python **>=3.11**, standard-library `sqlite3`, and linked SQLite
 **>=3.43.2**. No installation or silent runtime substitution. Review the exact
 [lesson source](lesson.py) before execution; preserve the predictions below first.
