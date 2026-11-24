@@ -2,11 +2,27 @@
 
 [Course index](README.md) · [How the shell was started](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
-At the `sqlite>` prompt, enter one SQL statement. The semicolon finishes it.
+SQLite is the database engine. The `sqlite3` shell is the program you use to talk to it. In this recording, the prompt `sqlite>` means the shell is ready. You type a SQL statement after the prompt to give the engine an instruction. A semicolon ends the statement. [The shell and the SQLite library](https://www.sqlite.org/cli.html#sqlite_command_line_program_versus_the_sqlite_library)
+
+`SELECT` asks SQLite for values. An *expression* represents or computes a value. A *literal* is a value written directly in SQL, such as a number. SQLite can evaluate it without a table. `AS` gives a column in the result a name. [How a simple SELECT works](https://www.sqlite.org/lang_select.html#simple_select_processing)
+
+The shell chooses how to display the result. In the recording it draws a box, with column names across the top and a line of values for each data row below. Read each observation with three questions in mind. [Shell output formats](https://www.sqlite.org/cli.html#output_formats)
+
+1. Did the statement succeed?
+2. If it succeeded, how many rows came back? Count only the data rows.
+3. What values are in those rows?
+
+## Try a literal
+
+**SQL input**
 
 ```sql
 SELECT 1 AS answer;
 ```
+
+**Predict.** What heading will the shell display? How many data rows do you expect, and what value will you see?
+
+**Recorded observation**
 
 ```text
 ┌────────┐
@@ -16,15 +32,19 @@ SELECT 1 AS answer;
 └────────┘
 ```
 
-Read the box from the top down. **Did the statement succeed? How many rows did it return? What values are inside those rows?** Here the heading is `answer` and the only data row contains `1`. The boxes and diagnostics in this session come from the native SQLite 3.49.2 shell on Linux/ARM64. You can follow the whole session on this page.
+**Interpretation.** The statement succeeded. SQLite evaluated the literal once and returned one row containing `1`. The heading `answer` names the result column for this query. No table was created.
 
-## One expression, one row, one name
+## Change the literal
 
-Change the first number and keep everything else the same. Which part of the display should change?
+**SQL input**
 
 ```sql
 SELECT 2 AS answer;
 ```
+
+**Predict.** Compare the column name, the row count and the value with your first result. Which will change and which will stay the same?
+
+**Recorded observation**
 
 ```text
 ┌────────┐
@@ -34,7 +54,13 @@ SELECT 2 AS answer;
 └────────┘
 ```
 
-`SELECT` evaluates the expression, even without a table. `AS answer` names the result column. Changing the literal changed its value and kept the name and row count.
+### One expression, one row, one name
+
+**Interpretation.** The second statement also succeeded. The column is still named `answer` and there is still one row. Changing the literal changed only the value, from `1` to `2`.
+
+These are the two statements in [the Lesson 001 SQL file](../lessons/001/01-select-literals.sql). In the recorded teaching session, both were entered at the prompt of the Linux/ARM64 SQLite 3.49.2 shell, in safe mode on a fresh in-memory database (`:memory:`). The next examples continue at that same prompt.
+
+## A missing value or a missing row?
 
 What if the expression itself has a missing value?
 
@@ -50,22 +76,24 @@ SELECT NULL AS answer;
 └────────┘
 ```
 
-There is still one row. The shell was configured to print the word `NULL` inside its cell. Now put the unknown value in a condition.
+The statement succeeded and returned one row. Its value is SQL NULL, which represents a missing or unknown value. The shell was configured to print `NULL` in that cell. What happens if you use NULL to decide whether to keep the row?
 
 ```sql
 SELECT 8 WHERE NULL;
 ```
 
-`WHERE` keeps a row only when its condition is true. Here zero rows qualify. Watch where the next prompt appears in this terminal excerpt.
+`WHERE` keeps a row only when its condition is true. Watch where the next prompt appears.
 
 ```text
 sqlite> SELECT 8 WHERE NULL;
 sqlite>
 ```
 
+The statement succeeded. Its condition was unknown, so zero rows qualified. There is no cell to display.
+
 ### Make an error and recover
 
-Misspell `SELECT` by one letter.
+At the prompt, the learner entered a typo by hand. `SELEC` is missing the final `T`. Both this entry and the correction below were manual steps outside the numbered file.
 
 ```sql
 SELEC 1 AS answer;
@@ -77,7 +105,7 @@ Parse error: near "SELEC": syntax error
   ^--- error here
 ```
 
-The caret points at the word SQLite could not parse. The shell returned to the prompt. Enter the corrected statement in the same session.
+The statement failed. The caret points to the word SQLite could not parse. The message explains the failure, so there are no result rows to count. At the next prompt the learner typed the correction.
 
 ```sql
 SELECT 1 AS answer;
@@ -91,7 +119,7 @@ SELECT 1 AS answer;
 └────────┘
 ```
 
-A name can fail even when the statement has valid SQL syntax. Try a column name that has no source.
+The corrected statement succeeded on the same connection and returned one row containing `1`. A name can also fail even when the statement has valid SQL syntax. Try a column name that has no source.
 
 ```sql
 SELECT missing_column;
@@ -168,7 +196,7 @@ SELECT date('2020-02-28','+2 days') AS day;
 
 The second increment crosses into March. SQLite's `date()` produces text. Dates have no separate SQLite storage class. Other builds can omit date functions.
 
-Exit with the shell command `.quit` on its own line. The recorded shell exited with status 1 after the two deliberate errors. Its successful queries after each error are visible above. The status describes the whole process.
+The shell command `.quit` ended this teaching session. Its exit status was 1 because the shell had encountered the two deliberate errors. That status describes the whole process. The corrected query and the queries after the missing-column error still succeeded.
 
 ## A row source separates projection, selection and order
 
@@ -214,11 +242,11 @@ Classify each statement before looking back. Which returns zero rows, which retu
 - `SELECT 1/0, CAST('x' AS INTEGER);`
 - `SELECT missing_column;`
 
-Explain why changing `5/2` to `5/2.0` changes the value and its storage class. What would changing only the alias do?
+Explain why changing `5/2` to `5/2.0` changes the value and its storage class. What would change if you kept the expression and changed only the name after `AS`?
 
 ## Replay and deeper reading
 
-Run the numbered file in full on its specified connection. If you make the marked typo in Lesson 001, correct it at the returned prompt. For Lesson 002 enter setup once, then rerun its ordered SELECT after the attempted NULL insert. Close before starting the next lesson or repeating the fixture.
+For the memory-based lessons linked below, begin each independent file-practice lesson on a fresh `:memory:` connection. Loading a numbered file with the shell command `.read` requires the separately qualified, confined non-safe startup. The safe teaching session above used typed SQL. In Lesson 001 load the file in full, then enter the typo and correction by hand. Close the connection. In Lesson 002 load setup once, then the queries. After the rejected insert, repeat the ordered SELECT on that same connection.
 
 - [One expression and its result](../lessons/001/README.md) · [01-select-literals.sql](../lessons/001/01-select-literals.sql)
 - [Ordering and filtering two rows](../lessons/002/README.md) · [setup.sql](../lessons/002/setup.sql) · [01-order-and-filter.sql](../lessons/002/01-order-and-filter.sql)
@@ -227,8 +255,8 @@ Run the numbered file in full on its specified connection. If you make the marke
 - [Numbers and conversion](../lessons/004/README.md) · [01-arithmetic-and-overflow.sql](../lessons/004/01-arithmetic-and-overflow.sql)
 - [Scalar functions and availability](../lessons/005/README.md) · [01-scalar-functions-and-errors.sql](../lessons/005/01-scalar-functions-and-errors.sql)
 
-The Linux pilot also ran the exact successful SQL bytes in batch. The original 001 variation evaluated `1 + 1`; the native teaching variation uses literal `2`. See the [native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+The Linux pilot also ran the exact successful SQL bytes in batch. The original Goal 001 variation uses `1 + 1`. The numbered source uses literal `2`. The original Goals 001–002 checks for separate batch invocations remain open, as does ordinary macOS replay. See the [native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
 
-SQLite documents [expressions](https://www.sqlite.org/lang_expr.html), [SELECT](https://www.sqlite.org/lang_select.html), [core functions](https://www.sqlite.org/lang_corefunc.html) and [date functions](https://www.sqlite.org/lang_datefunc.html).
+SQLite documents [expressions](https://www.sqlite.org/lang_expr.html), [core functions](https://www.sqlite.org/lang_corefunc.html) and [date functions](https://www.sqlite.org/lang_datefunc.html).
 
 Continue to [Chapter 02, Storage, affinity and comparison](02-storage-affinity-and-comparison.md), to see how the kind of a value interacts with a column declaration.
