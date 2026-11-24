@@ -8,12 +8,9 @@ host. Defensive connection design therefore asks several independent questions:
 which syntax is fixed, which actions are permitted, which schema code is trusted,
 how much work may proceed, and who owns the resources after rejection.
 
-The attachment example builds on joins, transactions and WAL. Its observations
-used Python **3.12.7** / linked SQLite **3.43.2**, with literal memory only.
-The defensive policy study joins native lifetimes, integrity/configuration scope and attachment. It is **documentary**, not executed native callback evidence.
-Extension study is optional depth; parked VACUUM execution is not a gate.
-No SQL, API or file experiment was rerun for this chapter; CLI behavior remains
-unverified. SQL fences are exact accepted statements, not standalone runners.
+The native Lesson 044 variation joins `main.items` and `aux.items`, then rolls back updates to both. The same two labels return. After DETACH, selecting from aux fails, and `PRAGMA database_list` on that connection shows only main. The reviewed Linux/ARM64 SQLite 3.49.2 safe mode denies ATTACH, so the exact literal-memory operation uses the separately confined non-safe route. The defensive policy study is documentary and builds on native lifetimes, integrity and attachment.
+
+Where shown below, Python 3.12.7 / SQLite 3.43.2 observations record the earlier binding's rows, codes or policies. The native and documentary lessons give their own evidence.
 
 ## Schema qualification identifies the database as well as the table
 
@@ -75,9 +72,10 @@ DETACH DATABASE aux;
 SELECT id FROM aux.items;
 ```
 
-The first three statements succeed. The last fails at host execute including
-prepare and initial step with `OperationalError`, **1 / SQLITE_ERROR**, message
-`no such table: aux.items`. No metadata, fetch or later SQL follows. A successful
+The first three statements succeed. The historical binding reported
+`OperationalError`, **1 / SQLITE_ERROR**, with `no such table: aux.items` on the
+last statement. The native exercise continues in the same numbered file with
+`PRAGMA database_list;` to confirm that aux is absent. A successful
 DETACH removes the namespace and discards this attached memory database.
 Reattaching new memory would not restore the old table: that is a documentary
 lifetime deduction, not another executed case. Final connection closure discards
@@ -219,6 +217,13 @@ after the outer call returns. No hook was installed or observed here.
 | Progress/length limits | Bound selected computation/input dimensions, not total CPU, memory, I/O or time |
 | Host/OS controls | Govern external resources independently; SQL callbacks do not supply an OS sandbox |
 
+Keep extension loading disabled for all SQL input in this policy. A
+separate native-loading design would need explicit authorization for the
+trusted library and entrypoint, an isolated environment and a reviewed
+API-only permission gate that keeps SQL `load_extension` unavailable.
+SELECT-only validation cannot supply that gate.
+[Extension trust and ownership](../lessons/039/README.md) · [Defensive policy](../lessons/045/README.md)
+
 An allowed native function or virtual table is still a host trust decision and
 may have external side effects. A SELECT-only surface, read-only file, mutex
 mode or deterministic flag cannot certify safety on its own. This documentary
@@ -234,16 +239,9 @@ interrupted stepping still owns one. Why would IGNORE on DELETE contradict the
 policy? Why must sum be separately allowed before a progress demonstration is
 meaningful? Explain why a valid binding cannot choose an authorized table.
 
-For the attachment example, follow the full memory procedure and
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback)
-with an existing reviewed Python 3.11+ / linked SQLite >=3.43.2. Review source,
-run runtime then baseline, and use only fixed selectors, fresh literal memory
-and explicit closure. Never replace the attachment literal with a pathname.
-The defensive policy study is documentary reading only under the
-[documentation contract](../goals/CONVENTIONS.md#documentation-contracts);
-no native trace, callback build, security workload or installation is required.
+Use a fresh qualified literal `:memory:` session for each attachment branch. Follow the [Lesson 044 isolation gate](../lessons/044/README.md#open-a-fresh-memory-connection-for-each-branch) before the specific `ATTACH DATABASE ':memory:' AS aux;` statement. Keep loader permission off and the non-safe session confined to the trusted runtime, synthetic startup and history and the exact read-only fixture and numbered files when using `.read`. If the gate fails, read the observations. At the post-DETACH diagnostic, stay on the same connection for the database-list readback. Read Lesson 045 to trace the separate authorization, schema trust and resource budgets without invoking a loader or callback.
 
-- [Memory attachment](../lessons/044/README.md) · [Python source](../lessons/044/lesson.py)
+- [Memory attachment](../lessons/044/README.md) · [setup.sql](../lessons/044/setup.sql) · [01-read-main.sql](../lessons/044/01-read-main.sql) · [02-rollback-across-schemas.sql](../lessons/044/02-rollback-across-schemas.sql) · [03-read-after-detach.sql](../lessons/044/03-read-after-detach.sql)
 - [Defensive policy](../lessons/045/README.md) (documentary)
 
 Official background: [ATTACH](https://www.sqlite.org/lang_attach.html),
@@ -260,5 +258,4 @@ Live pages may include later features; the native claims here use the reviewed
 **Takeaway:** one connection has several scopes—names, transactions, native
 resources, host authority and computation. The course ends by keeping them
 separate, just as it began by separating a value, a missing row and an error.
-Return to the [course index](README.md) to choose another branch and its lessons. Reading all chapters does not turn the
-unexecuted CLI/native contracts or parked VACUUM into measured behavior.
+Return to the [course index](README.md) to choose another branch and its lessons.

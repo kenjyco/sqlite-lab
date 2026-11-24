@@ -8,12 +8,9 @@ units. The transaction, savepoint and conflict examples make those scopes observ
 concurrency. The prerequisites are data changes, then explicit transactions and
 savepoints—not the allocation policy of AUTOINCREMENT.
 
-All recorded results here are historical Python 3.12.7 / SQLite 3.43.2 binding
-observations. SQL excerpts quote exact source statements; they are not standalone
-runners. The programs set `isolation_level = None` before SQL so that Python does
-not insert an implicit BEGIN. SQLite still uses its own implicit transactions
-outside explicit BEGIN. Statements are executed individually, not through
-`executescript()`, whose host-managed boundaries would change the experiment.
+The native conflict exercise places stamp 1 before BEGIN, stamp 2 in an earlier statement and stamp 3 in the failing statement. ABORT leaves IDs 1 and 2, FAIL leaves 1, 2 and 3, and ROLLBACK leaves only 1. The survivor SELECT on the same connection tells you which scope the error affected.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## Undoing 4 → 8 is a transaction decision
 
@@ -176,18 +173,13 @@ before choosing recovery, rather than issuing ROLLBACK blindly after every error
 
 ## Replay and sources
 
-Use each complete lesson procedure and the
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-Require an existing reviewed Python 3.11+ / linked SQLite >=3.43.2 and run its
-connection-free runtime gate first. Fixed selectors own separate literal
-`:memory:` connections and close explicitly. Expected-error continuation is
-narrowly implemented in source; arbitrary errors do not receive the same policy.
-Do not replace individual execute calls with a script runner. No SQL was rerun
-for this chapter, and CLI behavior remains unverified.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Explicit transaction](../lessons/017/README.md) · [Python source](../lessons/017/lesson.py)
-- [Savepoint scope](../lessons/018/README.md) · [Python source](../lessons/018/lesson.py)
-- [Conflict actions](../lessons/019/README.md) · [Python source](../lessons/019/lesson.py)
+Load a new fixture for each policy in Lesson 019. Follow the branch's final ROLLBACK for ABORT and FAIL. The ROLLBACK policy already ended its transaction, so its survivor read completes that branch.
+
+- [Explicit transaction](../lessons/017/README.md) · [setup.sql](../lessons/017/setup.sql) · [01-rollback.sql](../lessons/017/01-rollback.sql) · [02-commit.sql](../lessons/017/02-commit.sql) · [03-error-and-recovery.sql](../lessons/017/03-error-and-recovery.sql)
+- [Savepoint scope](../lessons/018/README.md) · [setup.sql](../lessons/018/setup.sql) · [01-rollback-to-savepoint.sql](../lessons/018/01-rollback-to-savepoint.sql) · [02-release-then-rollback.sql](../lessons/018/02-release-then-rollback.sql) · [03-released-savepoint-error.sql](../lessons/018/03-released-savepoint-error.sql)
+- [Conflict actions](../lessons/019/README.md) · [setup.sql](../lessons/019/setup.sql) · [01-abort-conflict.sql](../lessons/019/01-abort-conflict.sql) · [02-fail-conflict.sql](../lessons/019/02-fail-conflict.sql) · [03-rollback-conflict.sql](../lessons/019/03-rollback-conflict.sql) · [04-ignore-and-replace.sql](../lessons/019/04-ignore-and-replace.sql)
 
 Official background: [transactions](https://www.sqlite.org/lang_transaction.html),
 [savepoints](https://www.sqlite.org/lang_savepoint.html) and

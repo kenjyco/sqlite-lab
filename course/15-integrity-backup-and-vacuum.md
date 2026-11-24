@@ -12,11 +12,9 @@ Integrity study joins foreign keys and persistence. Backup additionally needs WA
 Maintenance reasoning joins persistence, integrity and transactions, but **its execution remains PARKED**. It is not a prerequisite
 for the next chapter.
 
-The integrity and backup examples have historical Python **3.12.7** / linked SQLite **3.43.2**
-observations; the VACUUM study has **partial documentary coverage only**, without SQL
-or native execution. The file observations come from the original lesson runs. CLI startup, `.backup`, presentation and exit behavior remain unverified.
-SQL excerpts below are exact source statements or identified subsets of cases,
-not standalone procedures. Python result notation is host presentation.
+In the native Linux/ARM64 SQLite 3.49.2 integrity exercise, `integrity_check` reports `ok` even when `foreign_key_check` reports an orphan. In the owned-file backup exercise a separate reopen sees `(1,oak)` in the copy. Adding `(2,elm)` to the source leaves the copy at `(1,oak)`. The failed backup to an absent directory leaves both files intact. The VACUUM lesson is a reviewed documentary study with execution parked.
+
+Where shown below, Python 3.12.7 / SQLite 3.43.2 observations record the earlier binding's rows, codes or policies. The native and documentary lessons give their own evidence.
 
 ## Integrity and foreign-key validity are independent questions
 
@@ -104,19 +102,17 @@ CREATE TABLE tokens(id INTEGER PRIMARY KEY,label TEXT);
 INSERT INTO tokens VALUES(1,'oak');
 ```
 
-The assignment returns `[('delete',)]`. Separate source and destination
-connections, with no active transaction or cursor, then use the exact host call:
+In the native route, read back DELETE mode and use Lesson 042's exact
+destination with the qualified CLI `.backup` command. The reviewed 3.49.2
+shell opens the destination, initializes backup, and steps in batches of
+up to 100 pages while the step result is OK. BUSY or LOCKED ends that loop.
+It calls finish and uses terminal DONE for success. A caller implementing
+the C API directly would check finish separately.
 
-```python
-source.backup(destination, pages=1, progress=progress, sleep=0)
-```
-
-This is one source-line excerpt; the progress function and resource handling
-must be read in the full program. It transfers through SQLite, not a raw copy
-of a potentially live main file. The callback records status/remaining/total;
-actual records were **(0, 1, 2)** then **(101, 0, 2)**, followed by normal return.
-Zero is OK with more work; 101 is DONE. The counts are measured values, not
-constants required on every runtime.
+The earlier Python binding used one-page steps and recorded the progress
+triples **(0, 1, 2)** and **(101, 0, 2)** under status, remaining and total.
+Those are historical callback observations. The shell exposes its own
+command result and a subsequent independent test of the destination.
 
 Both connections close before a new read-only copy connection executes:
 
@@ -133,10 +129,10 @@ crash recovery or a guarantee of production backup safety.
 
 ## Finite progress and finishing are part of success
 
-The reviewed Python procedure allows only OK/DONE progress statuses, stops
-immediately on BUSY/LOCKED, uses sleep=0 and permits at most **256** callbacks;
-callback 256 must be DONE or it raises before another step. This is not an
-unbounded retry recipe. Both connections close in finally paths.
+The historical Python procedure allowed only OK/DONE progress statuses.
+It stopped on BUSY or LOCKED, used `sleep=0` and permitted at most 256
+callbacks. Callback 256 had to report DONE or the procedure raised
+before another step. Both connections closed on the finalization paths.
 
 The native documentary mapping is backup-init → step → finish: acquire a
 backup handle for distinct source/destination connections, transfer pages,
@@ -165,14 +161,16 @@ of an independent snapshot, not a missed synchronization event. Session
 changesets from the preceding chapter answer a different logical-change question;
 neither mechanism automatically supplies replication.
 
-The destination boundary attempts to open `missing/copy.db` under the owned
-scratch directory while `missing` is absent. It reports `OperationalError`,
-**14 / SQLITE_CANTOPEN**, `unable to open database file`. **Backup is never
-called.** The failure is destination-open, not backup-step. Subsequent fresh
-read-only opens return the same source/copy rows as the variation; hashes remain
-unchanged and missing stays absent. Status 1 means that caught failure **plus**
-completed preservation checks, not that both files were lost or that the backup
-API itself failed mid-transfer. Baseline and variation have status 0.
+In the native route, the shell reports that it cannot open the exact
+missing destination and exits nonzero. The path is absent and the
+selected shell stops before backup initialization. The failed attempt
+leaves both closed file hashes and row sets unchanged. A separate
+read-only process checks the copy again and exits successfully.
+
+The historical binding instead reported `OperationalError`,
+**14 / SQLITE_CANTOPEN**, with `unable to open database file`. Its
+boundary process exited 1 after the diagnostic and preservation checks.
+Baseline and variation exited 0.
 
 Only two ordinary 8192-byte main files remained at closed transitions in this
 recorded DELETE-mode experiment. After confirmed closure/process completion
@@ -238,17 +236,10 @@ nothing about backup-step interruption? Why do unchanged copy rows after source
 insertion establish independence but not crash durability? Finally, why can an
 empty temporary directory after maintenance not prove confinement?
 
-For the integrity example, use its full memory procedure and the
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-For the backup example, read every source line and the **complete file procedure**, including
-new unused owned paths, safe ancestors, exclusive local-filesystem use, at least
-10 MiB free, files below 1 MiB, ordered selectors, independent copy reopen,
-closure and conditional exact cleanup. Do not replay isolated excerpts or use
-personal databases. The file results come from the original backup run.
-The VACUUM study is reading only; no runtime replay is supplied by this chapter.
+For Lesson 041, open a fresh qualified literal `:memory:` session for each branch and compare structural and relationship results. For Lesson 042, read the fixture, numbered files and the full [file procedure](../lessons/042/README.md), including qualified `.backup`, unused owned paths, preflight, independent read-only reopen and exact cleanup. Run each whole file on its scheduled connection and close each handle at its stated boundary. After the bad destination diagnostic, repeat the two readbacks to check what survived. Lesson 043 remains a reading route.
 
-- [Checks and readback](../lessons/041/README.md) · [Python source](../lessons/041/lesson.py)
-- [Bounded backup](../lessons/042/README.md) · [Python source](../lessons/042/lesson.py)
+- [Checks and readback](../lessons/041/README.md) · [01-check-valid-relationship.sql](../lessons/041/01-check-valid-relationship.sql) · [02-detect-orphan.sql](../lessons/041/02-detect-orphan.sql) · [03-misspelled-pragma.sql](../lessons/041/03-misspelled-pragma.sql)
+- [Bounded backup](../lessons/042/README.md) · [setup.sql](../lessons/042/setup.sql) · [01-read-tokens.sql](../lessons/042/01-read-tokens.sql) · [02-check-copy-integrity.sql](../lessons/042/02-check-copy-integrity.sql) · [03-add-elm-to-source.sql](../lessons/042/03-add-elm-to-source.sql)
 - [Parked rewrite](../lessons/043/README.md) (documentary, execution parked)
 
 Official background: [PRAGMA](https://www.sqlite.org/pragma.html),

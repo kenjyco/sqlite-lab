@@ -12,11 +12,10 @@ reader sees.
 This branch needs [row identity](05-schema-identity-and-constraints.md) and
 [transactions](06-transactions-and-failure-scopes.md), not windows or the
 optional STRICT/generated-column chapter. Start with clean reopen on an owned file, then compare two-process schedules in rollback-journal and WAL modes.
-All observations below are historical Python **3.12.7** / linked SQLite
-**3.43.2** results on the tested local filesystem. The file-backed experiments
-were independently replayed for the original lessons. This chapter draws on those records. No CLI or native C/API execution is
-implied. SQL excerpts are exact source statements, not independent replay
-instructions.
+
+The owned-file native runs on Linux/ARM64 SQLite 3.49.2 use real distinct processes for locking and WAL. In Lesson 031 A reads 0 even after B commits 1, then reads 1 after ending its old transaction. The two FULL checkpoints return `1|1|0` and `0|1|1` under `busy|log|checkpointed`. The first row describes incomplete checkpoint progress. The later stale write and writer contention each print `database is locked (5)`. Their timing distinguishes them.
+
+Where shown below, Python 3.12.7 / SQLite 3.43.2 observations record the earlier binding's rows, codes or policies. The native and documentary lessons give their own evidence.
 
 ## Commit, close, reopen: what actually persisted?
 
@@ -114,7 +113,7 @@ CREATE TABLE counter(n INTEGER);
 INSERT INTO counter VALUES(0);
 ```
 
-The initializer closes before **two distinct Python processes**, A and B,
+The initializer closes before **two distinct processes in the historical binding run**, A and B,
 each open one connection. Both read back `delete`; each uses `timeout=0` and
 explicit SQL transaction control. This is cross-process evidence, not two
 cursors sharing one connection. The fixed schedule waits for each acknowledged
@@ -139,14 +138,14 @@ DEFERRED BEGIN alone does not establish a read snapshot; the SELECT is the
 important additional operation. The small UPDATE can succeed while A reads,
 yet B cannot complete the required commit locking transition until that reader
 ends. **Failed COMMIT is not rollback.** Retrying the UPDATE would not be the
-same recovery operation as the source's single scheduled COMMIT retry.
+same recovery operation as the single COMMIT retry in the two-connection schedule.
 The example is not a general retry loop or a fairness guarantee.
 
 SQLite's rollback-locking contract describes SHARED readers, one RESERVED
 future writer compatible with readers, a transient PENDING state preventing
 new readers while existing ones drain, and EXCLUSIVE access excluding other
-locks. This mechanism explains the schedule; the program does not inspect OS
-lock bytes or directly measure PENDING. The tiny fixture avoids relying on
+locks. The historical Python run observed BUSY and the surviving rows. The OS
+lock bytes and the PENDING transition come from the locking protocol. The tiny fixture avoids relying on
 cache-spill behavior; unexpected earlier contention would stop the procedure.
 
 The last contrast is stronger locking: A's `BEGIN EXCLUSIVE;` blocks B's
@@ -278,26 +277,11 @@ recovery requires understanding which boundary failed, not treating every
 
 ## Replay and sources
 
-Do not replay isolated SQL from this chapter. Read every source line and follow
-each complete file procedure, including the
-[owned-file protocol](../goals/CONVENTIONS.md#owned-file-protocol) and
-[general concurrency protocol for the unverified CLI procedure](../goals/CONVENTIONS.md#concurrency-protocol).
-Use the clone root and an existing reviewed Python 3.11+ executable linked to
-SQLite >=3.43.2; the runtime selector opens no database. File execution requires
-its own authorization, local supported locking, exclusive use, safe ancestors,
-new owned scratch directories, at least 10 MiB free and each file below 1 MiB.
-Never reuse leftovers or invoke internal A/B roles manually.
+Use the complete [guide to file lessons](../OPERATORS-GUIDE.md#treat-file-lessons-as-a-separate-operation) and each linked lesson's exact schedule. Start from an unused owned directory on supported local storage, verify the named files and close every process before independent readback and exact cleanup. Lessons 030 and 031 use two acknowledged sessions, zero busy timeout, at most 60 seconds per step and 300 seconds total with shutdown reserve. Advance only at the documented readback and acknowledgment. When timing, file identity or closure is uncertain, stop the schedule, close the owned handles where possible and preserve the artifacts. The experiments establish clean reopen and the observed locking schedule.
 
-The two-process procedures bound each step to at most 60 seconds and the
-scheduled total to 300 seconds with shutdown reserve. All cursors/connections
-close, both children acknowledge closure and are waited for, and the final
-read-only reopen occurs only after both exit. Failure termination paths were
-source-reviewed, not fault-injected. Any uncertain shutdown preserves artifacts
-for investigation. The records cover the scheduled Python processes. Crash behavior and native C/API or CLI traces remain unverified.
-
-- [Clean persistence and pages](../lessons/029/README.md) · [Python source](../lessons/029/lesson.py)
-- [Two-process DELETE locking](../lessons/030/README.md) · [Python source](../lessons/030/lesson.py)
-- [Two-process WAL boundaries](../lessons/031/README.md) · [Python source](../lessons/031/lesson.py)
+- [Clean persistence and pages](../lessons/029/README.md) · [setup.sql](../lessons/029/setup.sql) · [01-commit-marker.sql](../lessons/029/01-commit-marker.sql) · [02-read-committed-marker.sql](../lessons/029/02-read-committed-marker.sql) · [03-rollback-second-marker.sql](../lessons/029/03-rollback-second-marker.sql) · [04-inspect-pages.sql](../lessons/029/04-inspect-pages.sql) · [05-final-read.sql](../lessons/029/05-final-read.sql)
+- [Two-process DELETE locking](../lessons/030/README.md) · [setup.sql](../lessons/030/setup.sql) · [01-check-journal-mode.sql](../lessons/030/01-check-journal-mode.sql) · [02-reserve-writer.sql](../lessons/030/02-reserve-writer.sql) · [03-release-transaction.sql](../lessons/030/03-release-transaction.sql) · [04-commit-first-update.sql](../lessons/030/04-commit-first-update.sql) · [05-hold-read-lock.sql](../lessons/030/05-hold-read-lock.sql) · [06-update-under-reader.sql](../lessons/030/06-update-under-reader.sql) · [07-retry-commit.sql](../lessons/030/07-retry-commit.sql) · [08-hold-exclusive-lock.sql](../lessons/030/08-hold-exclusive-lock.sql) · [09-read-counter.sql](../lessons/030/09-read-counter.sql)
+- [Two-process WAL boundaries](../lessons/031/README.md) · [setup.sql](../lessons/031/setup.sql) · [01-check-wal-settings.sql](../lessons/031/01-check-wal-settings.sql) · [02-open-snapshot.sql](../lessons/031/02-open-snapshot.sql) · [03-commit-new-value.sql](../lessons/031/03-commit-new-value.sql) · [04-read-counter.sql](../lessons/031/04-read-counter.sql) · [05-full-checkpoint.sql](../lessons/031/05-full-checkpoint.sql) · [06-refresh-snapshot.sql](../lessons/031/06-refresh-snapshot.sql) · [07-reserve-writer.sql](../lessons/031/07-reserve-writer.sql) · [08-release-writer.sql](../lessons/031/08-release-writer.sql) · [09-confirm-writer-release.sql](../lessons/031/09-confirm-writer-release.sql)
 
 Official background: [file format](https://www.sqlite.org/fileformat2.html),
 [architecture](https://www.sqlite.org/arch.html),
@@ -308,7 +292,7 @@ Official background: [file format](https://www.sqlite.org/fileformat2.html),
 [isolation](https://www.sqlite.org/isolation.html) and
 [checkpoint PRAGMA](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint).
 These live sources may discuss newer versions. The explanations here remain
-bounded to target-compatible contracts and the recorded 3.43.2 schedule, not
+bounded to target-compatible contracts and the captured 3.43.2 and 3.49.2 schedules. They establish no
 network-filesystem compatibility, physical flush honesty, crash survival,
 lock fairness or timing guarantees.
 

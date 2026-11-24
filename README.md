@@ -11,6 +11,21 @@ cloud account or shared sample database is required. The examples teach
 SQLite's SQL dialect. CLI dot commands, Python presentation and C API resource
 lifetimes are separate layers.
 
+## Start with one result
+
+Begin at the prompt in [Chapter 01, Expressions, NULL and errors](course/01-expressions-null-and-errors.md). Enter `SELECT 1 AS answer;`, read the boxed result, then predict what changes when you replace 1 with 2. The chapter shows the actual Linux/ARM64 SQLite 3.49.2 session. You can read the results without installing software. The [operators guide describes the shell and its settings](OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+
+### Inspect SQL, then practice
+
+Open the two statements in [Lesson 001 SQL](lessons/001/01-select-literals.sql) and follow
+[Lesson 001](lessons/001/README.md): predict one named row, change one literal,
+then try a separate typo and correction. Continue to
+[Lesson 002](lessons/002/README.md), its [setup](lessons/002/setup.sql) and
+[queries](lessons/002/01-order-and-filter.sql) to predict two, one and zero rows and inspect
+what survives a rejected insertion.
+
+Run each numbered file in full on the connection named by its lesson. Start the first file in a fresh native sqlite3 session with the literal database argument `:memory:` after qualifying its startup. Read the expected outcomes on the page if a qualified shell is unavailable. [Native startup and input routes](OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
 For connected explanations of why the examples behave as they do, read
 [Understanding SQLite](course/README.md). It links exact lessons and sources,
 keeps optional branches optional, and distinguishes measured behavior from
@@ -19,41 +34,9 @@ unexecuted native contracts and parked maintenance.
 For runtime selection, platform setup and safe replay, use the
 [operators guide](OPERATORS-GUIDE.md).
 
-## Start with one result
-
-Read [One SQLite expression and its result](lessons/001/README.md) and its
-[source](lessons/001/lesson.py). The baseline is `SELECT 1 AS answer;`:
-one column named `answer`, one row containing `1`.
-
-To replay, use an existing **Python 3.11+** executable with standard-library
-`sqlite3` linked to **SQLite 3.43.2 or later**, in a POSIX shell. Follow the
-[shared interpreter discovery and isolation instructions](goals/CONVENTIONS.md#host-binding-fallback)
-to set `PYTHON_BIN` to the reviewed direct interpreter. No installation is
-included. From this repository's root, first check the runtime:
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py runtime
-printf 'exit=%s\n' "$?"
-```
-
-This reports Python and linked SQLite versions without opening a database.
-A missing module or failed version gate stops replay. After source review and
-within your execution scope, run the first memory-only case:
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py baseline
-printf 'exit=%s\n' "$?"
-```
-
-On the recorded Python 3.12.7 / SQLite 3.43.2 runtime, stdout was
-`HOST-BINDING FALLBACK`, `columns: ('answer',)`, then `rows: [(1,)]`;
-stderr was empty and the host exit status was 0. The connection closes before
-exit and leaves no database file. Continue with the lesson's changed expression
-and deliberate syntax error, then [ordering and filtering two rows](lessons/002/README.md).
-
 ## Find a topic
 
-Choose a topic below or follow the [course reading order](course/README.md). Each lesson starts with its own toy state.
+Choose a topic below, follow the [course reading order](course/README.md), or find a specific number in the [complete lesson index](goals/README.md#goal-index). Each lesson starts with its own toy state.
 
 | Study area | Entry points |
 |---|---|
@@ -67,19 +50,18 @@ Choose a topic below or follow the [course reading order](course/README.md). Eac
 
 ## What the evidence establishes
 
-- **Python host-binding observations:** lessons 001–037, 041–042 and 044 were
-  independently verified on Python 3.12.7 / SQLite 3.43.2. Their output is Python
-  presentation. Apple's SQLite CLI startup, formatting, diagnostics and process
-  statuses remain unverified; a binding's version does not identify the CLI.
-- **Documentary studies:** lessons 038–040 and 045 contain source-backed API,
-  VFS and security contracts. Their call/state tables are reasoning from
-  sources, not executed C traces.
-- **Parked execution:** lesson 043 explains VACUUM's rewrite and maintenance
-  contract. No VACUUM experiment ran: actual vendor-runtime temporary-file
-  containment remains unverified. Its predictions are not measured results.
+- **40 runnable lessons, 113 numbered SQL files and 23 fixtures.** The whole files were exercised on Linux/ARM64 SQLite 3.49.2. The original 001–002 per-invocation batch contracts have separate evidence criteria. Ordinary macOS shell startup and replay remain unverified.
+- **Five documentary lessons.** 038–040 and 045 explain API lifetimes,
+  extension dispatch, VFS and defensive policy from source. 043 covers
+  maintenance with **VACUUM execution parked** at the temporary-file
+  containment gate. These studies report source contracts and predictions.
+- **Earlier host evidence.** The original 40 runnable examples used
+  Python 3.12.7 linked to SQLite 3.43.2. Chapters preserve that
+  evidence where it explains a result, diagnostic or binding behavior.
+  SQLite 3.43.2 remains the compatibility target. The native lessons
+  record the distinct shell results, capabilities and statuses.
 
-Read the [execution and evidence conventions](goals/CONVENTIONS.md) before
-replaying. Memory examples do not prove durability. File lessons require their
-complete owned-file, lock/wait and cleanup procedures; never substitute a
-personal database or remove live journal/WAL/SHM files. Optional features have
-individual version and build gates. Query plans do not promise performance.
+Use each lesson's version and build gate. File lessons require complete
+owned-file, lock/wait and cleanup procedures. Clean reopen establishes
+which rows survived those closes. Planner output describes a selected
+strategy. [Execution and evidence conventions](goals/CONVENTIONS.md)

@@ -1,6 +1,6 @@
 # 04 — Subqueries and aggregation
 
-[Course index](README.md) · Previous: [Rows, sets and joins](03-rows-sets-and-joins.md)
+[Course index](README.md) · Previous: [Rows, sets and joins](03-rows-sets-and-joins.md) · Next: [Schema, identity and constraints](05-schema-identity-and-constraints.md)
 
 A join exposes matching pairs. Often that is more information than the question
 requires. Perhaps you need to know whether any match exists, select one value,
@@ -9,9 +9,10 @@ rules for zero, one and many input rows.
 
 Keep the previous chapter's cardinality accounting and the first chapter's
 NULL rules close at hand. Both ideas matter when you ask one question per bin or per group.
-The SQL blocks are exact lesson-source statements, and all recorded results
-are historical observations through Python 3.12.7 / linked SQLite 3.43.2.
-Python `None` represents SQL NULL; CLI formatting and behavior are not verified.
+
+In the native exercises, bin 2 gets an existence flag of 0 and a scalar result of NULL. An ungrouped aggregate over no input still emits one row, with count 0 and sum NULL. Predict the output unit before running each case.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## Existence asks for a truth value, not a matching value
 
@@ -208,17 +209,12 @@ experiment is needed.
 
 ## Replay and further study
 
-Use the complete procedures below and the shared
-[host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback), not
-isolated query fragments. They specify reviewed existing Python 3.11+ / linked
-SQLite >=3.43.2, the connection-free runtime gate, exact fixed selectors and
-separate stdout/stderr/status capture. Each selector creates its own literal
-`:memory:` connection and fixture, then closes explicitly on success or error.
-There is no inherited state, durable-file proof or CLI verification. This
-chapter did not rerun the historical observations.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Existence and scalar selection](../lessons/011/README.md) · [Python source](../lessons/011/lesson.py)
-- [Groups and aggregates](../lessons/012/README.md) · [Python source](../lessons/012/lesson.py)
+Use the two fixtures separately. After the two-column scalar and aggregate-placement errors, rerun the indicated valid query to confirm that the connection is still usable.
+
+- [Existence and scalar selection](../lessons/011/README.md) · [setup.sql](../lessons/011/setup.sql) · [01-scalar-subquery-shapes.sql](../lessons/011/01-scalar-subquery-shapes.sql)
+- [Groups and aggregates](../lessons/012/README.md) · [setup.sql](../lessons/012/setup.sql) · [01-groups-and-aggregate-scope.sql](../lessons/012/01-groups-and-aggregate-scope.sql)
 
 Official background: SQLite [expressions and subqueries](https://www.sqlite.org/lang_expr.html),
 [aggregate functions](https://www.sqlite.org/lang_aggfunc.html) and

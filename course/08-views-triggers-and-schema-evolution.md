@@ -9,10 +9,11 @@ scope, and ALTER TABLE participates in transaction state.
 
 Views need subqueries and data changes;
 triggers additionally need conflict actions; schema evolution brings transactions,
-views and foreign keys together. UPSERT is not a prerequisite. All recorded
-results below are historical Python 3.12.7 / linked SQLite 3.43.2 observations.
-SQL blocks are exact source excerpts, not full replay instructions; list/tuple
-formatting is Python presentation, not evidence about the CLI.
+views and foreign keys together. UPSERT is not a prerequisite.
+
+In the native trigger exercise, a successful gauge UPDATE records `(1,2,3)` in the log. The rejected negative UPDATE leaves gauge `(1,2)` and zero log rows. Read both after the diagnostic to see the statement's scope.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## A view stores a question, not yesterday's answer
 
@@ -63,7 +64,7 @@ END;
 ```
 
 Each complete CREATE TRIGGER is one statement, including its internal semicolons.
-The programs do not split the body into unrelated execute calls. OLD and NEW
+The historical Python run passed each complete definition to one execute call. OLD and NEW
 refer to the old and proposed new row, not to two independently queried tables.
 
 The baseline then executes:
@@ -177,19 +178,13 @@ state that remains after a boundary.
 
 ## Replay and sources
 
-Use the complete procedures and
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-They require reviewed existing Python 3.11+ / linked SQLite >=3.43.2, the runtime
-gate, fixed independent selectors and separate stdout/stderr/status capture.
-Each case owns a fresh literal `:memory:` connection and closes explicitly;
-transaction control remains the listed SQL, not host script-runner behavior.
-Expected-error cases retain host status 1 through their later state queries.
-No SQL was rerun for this chapter. CLI and file-durability behavior remain
-unverified.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Views](../lessons/022/README.md) · [Python source](../lessons/022/lesson.py)
-- [Triggers](../lessons/023/README.md) · [Python source](../lessons/023/lesson.py)
-- [Schema evolution](../lessons/024/README.md) · [Python source](../lessons/024/lesson.py)
+Keep each schema change on its branch's connection. Lesson 024 verifies DROP COLUMN syntax in its own probe before attempting the rejected primary-key drop.
+
+- [Views](../lessons/022/README.md) · [setup.sql](../lessons/022/setup.sql) · [01-read-view.sql](../lessons/022/01-read-view.sql) · [02-update-base-table.sql](../lessons/022/02-update-base-table.sql) · [03-rejected-view-update.sql](../lessons/022/03-rejected-view-update.sql)
+- [Triggers](../lessons/023/README.md) · [setup.sql](../lessons/023/setup.sql) · [01-log-update-to-three.sql](../lessons/023/01-log-update-to-three.sql) · [02-log-update-to-four.sql](../lessons/023/02-log-update-to-four.sql) · [03-reject-negative-gauge.sql](../lessons/023/03-reject-negative-gauge.sql)
+- [Schema evolution](../lessons/024/README.md) · [setup.sql](../lessons/024/setup.sql) · [01-rollback-added-column.sql](../lessons/024/01-rollback-added-column.sql) · [02-commit-column-rename.sql](../lessons/024/02-commit-column-rename.sql) · [03-drop-nonkey-column.sql](../lessons/024/03-drop-nonkey-column.sql) · [04-reject-primary-key-drop.sql](../lessons/024/04-reject-primary-key-drop.sql)
 
 Official background: [CREATE VIEW](https://www.sqlite.org/lang_createview.html),
 [CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html),

@@ -12,14 +12,10 @@ access machinery is useful.
 This is an **optional capability branch**. JSON needs subqueries, NULL and
 storage classes. FTS5 and R*Tree need joins and index
 concepts. None gates essential prepared-statement or storage study.
-All three capabilities were observed available on the tested Python **3.12.7**
-binding linked to SQLite **3.43.2**; that does not establish availability on
-another build. No extension was loaded or installed.
 
-SQL fences below quote exact lesson statements, sometimes selected portions of
-a case, not standalone replay programs. Results are historical Python lists and
-tuples: `None` represents SQL NULL and `[]` zero rows. No case was rerun here;
-CLI behavior remains unverified.
+The Linux/ARM64 SQLite 3.49.2 build accepted JSON, FTS5 and R*Tree. In the native fixtures compare a JSON missing-path NULL, zero rows from FTS equality and an R*Tree constraint diagnostic. Start each module at its capability check.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## JSON representation and SQL value are not interchangeable
 
@@ -181,20 +177,13 @@ exact integer coordinates tell us nothing measured about rounding tolerances?
 
 ## Replay and sources
 
-Read complete source and follow each lesson's procedure with the
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-Use an existing reviewed Python 3.11+ / linked SQLite >=3.43.2, run the
-connection-free runtime selector first, then verify baseline before variation
-or boundary. Each fixed case owns and explicitly closes fresh literal memory
-state; no prerequisite database is reused. Missing capabilities park only their
-branches, without installation or extension loading. Success has host status 0;
-the three deliberate rejection cases have status 1. These are host policies,
-not CLI statuses or sufficient evidence without inspecting diagnostic meaning.
-No durability, disk-spill, performance or host sandbox guarantee follows.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [JSON values](../lessons/035/README.md) · [Python source](../lessons/035/lesson.py)
-- [FTS5 tokens](../lessons/036/README.md) · [Python source](../lessons/036/lesson.py)
-- [Spatial bounds](../lessons/037/README.md) · [Python source](../lessons/037/lesson.py)
+Gate JSON on the literal function probe, and FTS5 and R*Tree on the successful virtual-table declaration in each branch. If a module is missing, continue by reading. After malformed JSON or MATCH input, retry the specific valid query. After rejected bounds, check that the table count is zero.
+
+- [JSON values](../lessons/035/README.md) · [01-json-values-and-malformed-input.sql](../lessons/035/01-json-values-and-malformed-input.sql)
+- [FTS5 tokens](../lessons/036/README.md) · [setup.sql](../lessons/036/setup.sql) · [01-match-green.sql](../lessons/036/01-match-green.sql) · [02-match-versus-equality.sql](../lessons/036/02-match-versus-equality.sql) · [03-malformed-match.sql](../lessons/036/03-malformed-match.sql)
+- [Spatial bounds](../lessons/037/README.md) · [setup.sql](../lessons/037/setup.sql) · [01-point-containment.sql](../lessons/037/01-point-containment.sql) · [02-move-box.sql](../lessons/037/02-move-box.sql) · [03-reject-reversed-bounds.sql](../lessons/037/03-reject-reversed-bounds.sql)
 
 Official background: [JSON](https://www.sqlite.org/json1.html),
 [FTS5](https://www.sqlite.org/fts5.html) and

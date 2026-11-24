@@ -9,10 +9,9 @@ primary key and automatic identity—actually impose different contracts. Keep
 [NULL truth](01-expressions-null-and-errors.md) in mind as we separate them.
 The examples use only simple row sources.
 
-The observations below are historical Python 3.12.7 / linked SQLite 3.43.2
-results. `None` is Python's representation of SQL NULL; lists and tuples are
-host presentation, not CLI output. SQL blocks quote exact lesson statements,
-not complete replay programs. Each lesson case starts with fresh memory state.
+In the native exercises a duplicate integer key leaves ID 7 in place, and an AUTOINCREMENT fixture keeps IDs 1 and 3 after deleting 2. Compare both with the failed UPDATE and successful zero-match UPDATE that leave the same inventory.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## Identity is more specific than affinity
 
@@ -178,18 +177,14 @@ row state. The next chapter adds a fifth question: **which unit can be undone?**
 
 ## Replay and sources
 
-Follow the complete lesson procedures, not concatenated chapter excerpts, and
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-They require reviewed existing Python 3.11+ / linked SQLite >=3.43.2, the runtime
-gate, fixed independent selectors and separate result/error/status capture.
-Each SQL case owns a fresh literal `:memory:` connection, disables Python's
-implicit BEGIN and explicitly closes. No file persistence or CLI behavior is
-established. These observations were not rerun for this chapter.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Identity and catalog](../lessons/013/README.md) · [Python source](../lessons/013/lesson.py)
-- [Constraint truth](../lessons/014/README.md) · [Python source](../lessons/014/lesson.py)
-- [Surviving DML state](../lessons/015/README.md) · [Python source](../lessons/015/lesson.py)
-- [Allocation](../lessons/016/README.md) · [Python source](../lessons/016/lesson.py)
+Read the catalog or surviving rows after a failed declaration or write. Lesson 015 uses the stock fixture, while Lesson 016's allocation branches declare their own tables.
+
+- [Identity and catalog](../lessons/013/README.md) · [01-integer-primary-key.sql](../lessons/013/01-integer-primary-key.sql) · [02-primary-key-affinity.sql](../lessons/013/02-primary-key-affinity.sql) · [03-duplicate-rowid.sql](../lessons/013/03-duplicate-rowid.sql)
+- [Constraint truth](../lessons/014/README.md) · [01-check-and-unique.sql](../lessons/014/01-check-and-unique.sql) · [02-null-constraints.sql](../lessons/014/02-null-constraints.sql) · [03-false-check.sql](../lessons/014/03-false-check.sql) · [04-not-null.sql](../lessons/014/04-not-null.sql) · [05-duplicate-tag.sql](../lessons/014/05-duplicate-tag.sql)
+- [Surviving DML state](../lessons/015/README.md) · [setup.sql](../lessons/015/setup.sql) · [01-read-stock.sql](../lessons/015/01-read-stock.sql) · [02-update-and-delete.sql](../lessons/015/02-update-and-delete.sql) · [03-rejected-and-unmatched-update.sql](../lessons/015/03-rejected-and-unmatched-update.sql)
+- [Allocation](../lessons/016/README.md) · [01-reuse-largest-rowid.sql](../lessons/016/01-reuse-largest-rowid.sql) · [02-autoincrement-sequence.sql](../lessons/016/02-autoincrement-sequence.sql) · [03-invalid-autoincrement-key.sql](../lessons/016/03-invalid-autoincrement-key.sql)
 
 Official background: [CREATE TABLE](https://www.sqlite.org/lang_createtable.html),
 [schema catalog](https://www.sqlite.org/schematab.html),

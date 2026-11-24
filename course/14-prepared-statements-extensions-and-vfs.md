@@ -9,7 +9,7 @@ does not require implementing a wrapper or writing C: track who owns each
 resource, what operation changes its state, and what the caller must check.
 
 This chapter is **documentary throughout**. The three studies supply source-backed
-contracts targeting SQLite **3.43.2**, not executed C traces. No native calls,
+contracts targeting SQLite **3.43.2**. No native calls,
 callbacks, extension loads, custom VFS, threads or fault tests ran. Numeric codes
 below are predicted SQLite return codes, not observed process statuses.
 The linked version-matched `sqlite.h.in` is header input, not an installed
@@ -19,6 +19,8 @@ Prepared-statement reasoning needs results, surviving DML state and
 transactions. Extension study is elective and additionally
 needs VDBE orientation. VFS study joins WAL, engine layers and native
 lifetimes; extension execution and Chapter 13 are not prerequisites.
+
+Read the canonical documentary [Goal 038](../goals/038.md), [Goal 039](../goals/039.md) and [Goal 040](../goals/040.md) alongside these resource and responsibility tables.
 
 ## Preparation creates a program; binding supplies values
 
@@ -32,6 +34,13 @@ The prepared statement study's exact baseline is API notation, **not a complete 
 | `sqlite3_step(stmt)` | ROW (100); column 0 is TEXT `O'Reilly`, readable while this row is current |
 | `sqlite3_step(stmt)` | DONE (101); exhausted, not an error; previous row pointer no longer usable |
 | `sqlite3_reset(stmt)` | OK after this successful execution; ready to run again, with TEXT binding retained |
+
+`SQLITE_TRANSIENT` leaves the original input buffer with the caller and
+gives SQLite its own copy. `SQLITE_STATIC` requires the caller to keep
+the buffer valid until the parameter is rebound or the statement is
+finalized. With an application-supplied destructor, SQLite calls it
+when done with the input, including a failed bind except when the input
+pointer is NULL or the length is negative.
 
 The apostrophe is data supplied to a parameter slot, not a quote to insert into
 SQL source. Binding does not rewrite the prepared SQL grammar. It also does not
@@ -122,10 +131,12 @@ Other extension points cross the same SQL/host boundary in different ways:
 | Loadable extension | Permission, library resolution and a compatible initialization entrypoint cross into native code. A registered SQL name does not prove dynamic loading occurred or is enabled. |
 | Session/changeset | Captures eligible logical changes, not schema and all unchanged data. It is neither a whole-database backup nor an automatic replication/conflict policy. Build support is conditional and untested here. |
 
-The session contract concerns eligible ordinary tables with declared primary
-keys; tables without them are ignored and rows with NULL primary-key components
-are not recorded. A changeset needs its own transport and conflict decisions.
-Documentary API availability does not establish installed session support.
+By default, session capture considers attached ordinary tables with a
+declared primary key and skips rows with NULL key components. The tagged
+3.43.2 session API also has an opt-in `SQLITE_SESSION_OBJCONFIG_ROWID` mode
+for tables without a declared key, configured before the first table
+attachment. A changeset needs its own transport and conflict decisions.
+Session support depends on the build. [3.43.2 session header](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/ext/session/sqlite3session.h)
 
 “Allow loading because input is SELECT-only” is therefore the wrong boundary.
 SELECT can invoke functions, collations and modules with filesystem effects;
@@ -150,9 +161,10 @@ can occur. The registration APIs have deliberately asymmetric failure rules:
   remain valid while used. Virtual-table cursors and instances have separate
   `xClose`, `xDisconnect` and `xDestroy` responsibilities.
 - An allocated loader error message uses `sqlite3_free`, not an invented manual
-  library unload step. A session object must be deleted before its connection
-  closes; generated changeset buffers and optional iterators have separate
-  release and input-buffer lifetime obligations.
+  library unload step. Delete a session before closing its connection. Finalize
+  a caller-created changeset iterator while its input buffer is live, then
+  release the generated buffer with `sqlite3_free`. SQLite owns the iterator
+  borrowed by an apply conflict callback.
 
 This is why a single generic “free everything after execute” rule is unsafe.
 Finish statements, release dependent resources according to their particular
@@ -216,7 +228,7 @@ Read the full documentary tables and the
 [documentation conventions](../goals/CONVENTIONS.md#documentation-contracts).
 There are no replay commands or native build requirements here. Optional native
 traces need their own bounded procedure, matching headers and loaded-library
-identity, not a Python stand-in. SQLite's existing prepare/bind/step and storage
+identity. SQLite's existing prepare/bind/step and storage
 interfaces are the native mechanisms; no new wrapper or custom VFS is needed
 to understand their contracts.
 

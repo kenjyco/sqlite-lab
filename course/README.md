@@ -8,18 +8,17 @@ No database-server, ORM or separate SQL curriculum is required.
 
 ## Read or replay the first example
 
-Start with [Expressions, NULL and errors](01-expressions-null-and-errors.md).
-Read [One SQLite expression and its result](../lessons/001/README.md) alongside
-[its Python source](../lessons/001/lesson.py). For `SELECT 1 AS answer;`, expect
-one column named `answer` and one row containing `1`. You can follow the
-rest of the course by reading the recorded observations.
+Start with the native prompt in [Expressions, NULL and errors](01-expressions-null-and-errors.md). Predict the result of changing a number, compare a NULL cell with zero rows, and recover from a typo. The actual Linux/ARM64 SQLite 3.49.2 displays are on the page. For the launch conditions and dot commands, see [Start at the SQLite prompt](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
 
-To replay, work from the repository root (the directory containing `lessons/`).
-Follow the operators guide to [select a reviewed interpreter and run the
-metadata-only runtime check](../OPERATORS-GUIDE.md#select-and-check-an-existing-interpreter).
-Use Python 3.11+ with standard-library `sqlite3` linked to SQLite 3.43.2 or later
-and the guide's POSIX shell environment. Once the gate passes,
-[compare the baseline, variation and malformed statement](../OPERATORS-GUIDE.md#run-the-first-memory-example).
+Inspect [Lesson 001 SQL](../lessons/001/01-select-literals.sql), then follow
+[native practice 001](../lessons/001/README.md) →
+[002](../lessons/002/README.md). Lesson 002 separates its
+[setup](../lessons/002/setup.sql) from its [queries](../lessons/002/01-order-and-filter.sql).
+Predict before checking each statement. Open a fresh literal `:memory:`
+session for each branch, load its fixture once where specified, and run each numbered file in full. In the opening pilots the typo or rejected insert and recovery follow the successful file.
+The Linux pilot verified the exact successful source bytes in batch and
+002's interactive file loads. Read the [startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+to qualify your own shell, or follow the recorded results on the page.
 
 ## Values and relational reasoning
 
@@ -106,47 +105,28 @@ policy study. From the planner chapter you may go directly to [native interfaces
 
 ## Read evidence before replaying
 
-The executable examples use historical observations through Python **3.12.7** with
-standard-library `sqlite3` linked to SQLite **3.43.2**. SQL results and errors
-come from SQLite; lists, tuples, `None`, stream labels and process statuses are
-host presentation. In particular, SQL NULL inside a row is displayed as `None`,
-whereas `[]` means zero fetched rows. The CLI's startup, formatting, diagnostics
-and exit behavior remain unverified.
+The [complete lesson index](../goals/README.md#goal-index) gives all 45
+routes. Forty have numbered SQL experiments. The native runs used
+Linux/ARM64 SQLite 3.49.2 and exercised the scoped inputs, diagnostics
+and state checks. This includes teaching and batch-source evidence in
+001–002 and 38 verified runnable lessons in 003–045. The opening pilot's
+evidence covers its recorded inputs. Ordinary macOS shell startup and
+replay remain unverified.
 
-Reading requires no execution. For replay, review the exact lesson source and
-follow its complete procedure plus the shared
-[runtime and isolation instructions](../goals/CONVENTIONS.md#host-binding-fallback).
-Use an existing reviewed Python 3.11+ executable linked to SQLite >=3.43.2; no
-installation is supplied. The memory cases use fresh literal `:memory:`
-connections and explicit closure; file cases instead use their complete owned-file
-procedures. SQL excerpts in
-chapters are not standalone runners, and one lesson never inherits another
-lesson's database. The file observations come from the original lesson runs.
+Historical Python 3.12.7 / SQLite 3.43.2 observations in the chapters
+preserve binding details such as `None` for SQL NULL, `[]` for zero
+fetched rows and extended error metadata. Use the native lesson for
+the shell's actual output and diagnostic. The 3.43.2 compatibility
+target and a feature's version minimum still require build checks.
 
-The complete 16-chapter course preserves three evidence classes:
+Lessons 038–040 and 045 are reviewed source contracts. Track statement
+and callback ownership, VFS responsibilities and authorization without
+running native code. Lesson 043 is a reviewed documentary maintenance
+study. VACUUM execution remains parked at the temporary-file containment
+gate.
 
-- **Executable host-binding observations:** 40 lessons, 001–037, 041–042 and
-  044. Conditional JSON/FTS5/R*Tree availability was observed only on the tested
-  linked build. File-backed and two-process observations (029–031, 042) establish
-  their bounded local clean-persistence, locking/snapshot and backup results,
-  not crash survival or arbitrary filesystem safety. Plans and VDBE listings
-  are distinct from executed query results and promise no speedup.
-- **Documentary native contracts:** 038–040 and 045. Prepared statements,
-  callbacks, VFS and defensive-policy tables reason from sources; no C/API,
-  custom VFS or security-sandbox trace ran. Header input is not installed-header
-  or loaded-runtime capability evidence.
-- **Partial documentary maintenance coverage:** 043. **VACUUM execution remains
-  parked** because actual vendor-runtime temporary-file selection/global state
-  and VFS containment were not established. No VACUUM fixture or rewrite ran.
-
-All original CLI-specific contracts remain unverified; Python results do not
-establish shell startup isolation, formatting, diagnostics or process statuses.
-File and concurrency lessons need their own complete
-ownership, wait and cleanup protocols, not the memory examples' procedure.
-See the [evidence overview](../README.md#what-the-evidence-establishes) and
-[shared conventions](../goals/CONVENTIONS.md) for those distinctions.
-
-Official SQLite links in chapters are live documents that can describe newer
-versions. Their presence does not establish a new experiment or universal
-capability: the available explanations use the fixed source syntax and the
-recorded 3.43.2 observations, with any reasoning beyond them labeled as such.
+Read memory examples directly and follow their fixture and connection
+boundaries. File and concurrency lessons require the complete owned-file
+protocol, ordered process schedule and cleanup rules. The bounded runs
+establish clean persistence and the observed state transitions. Consult
+the [operator gates](../OPERATORS-GUIDE.md) and [evidence conventions](../goals/CONVENTIONS.md).

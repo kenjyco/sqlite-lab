@@ -1,6 +1,14 @@
 # SQLite learner starting point
 
-This repository contains **45 numbered SQLite goal specifications**. Goals 001–037, 041–042 and 044 have independently verified **HOST-BINDING FALLBACK** lessons through Python, linked from the [goal index](../goals/README.md). CLI-specific criteria remain unverified. Goals 038–040 and 045 have independently reviewed **DOCUMENTARY** native API, architecture and defensive-policy contracts; optional executable traces are not run. Goal 043 has a reviewed documentary maintenance fallback; VACUUM execution is **parked** because actual temporary-file containment is unverified. The bounded implementation sequence ends at Goal 045; these evidence classes do not establish full CLI or runtime verification of all 45 goals. Begin with the [learner introduction](../README.md), [goal index](../goals/README.md), [evidence conventions](../goals/CONVENTIONS.md) and [repository guidance](../AGENTS.md). These links stay within this independent repository.
+Begin with the [learner introduction](../README.md), the
+[16-chapter course](../course/README.md), and the
+[45 numbered lessons and prerequisites](../goals/README.md#goal-index).
+The native route uses `sqlite3` and inspectable SQL. Forty lessons are
+runnable and five are documentary. Native results were observed on
+Linux/ARM64 SQLite 3.49.2. The course retains historical Python 3.12.7 /
+SQLite 3.43.2 observations and uses 3.43.2 as its compatibility target.
+VACUUM execution in Lesson 043 is parked. See the [evidence conventions](../goals/CONVENTIONS.md)
+and [repository guidance](../AGENTS.md).
 
 ## Mental model
 
@@ -8,6 +16,12 @@ SQLite is a SQL engine *inside* an application process; `sqlite3` is a command-l
 
 ## Learning workflow
 
-Follow each specification's listed prerequisites; the numbered index is a reading order, not a requirement to finish every earlier goal. The opening pilot covered [Goal 001](../goals/001.md) followed by [Goal 002](../goals/002.md); their replay still requires the startup and execution gates. Accepted lessons and observations are now linked from the goal index. The [16-chapter SQLite course](../course/README.md) connects their concepts and explains the observed and documentary evidence boundaries. An example should teach a concept even when its toy labels/data change. Keep predictions separate from measured behavior, and apply each goal's safe runtime, version/build gates, controlled variation, negative case and cleanup without assuming an outside workspace or a particular person's computer.
-
-Development plans, worker logs, approval decisions and full private QA records are **not learner prerequisites**. This repo must remain useful when cloned by itself. Specifications alone do not authorize execution or establish runtime acceptance.
+Begin a fresh qualified literal `:memory:` session with
+[Lesson 001](../lessons/001/README.md) and its [01-select-literals.sql](../lessons/001/01-select-literals.sql).
+Predict the query, try the manual typo and correct it at the same prompt.
+Start another session for [Lesson 002](../lessons/002/README.md), its
+[setup](../lessons/002/setup.sql) and [queries](../lessons/002/01-order-and-filter.sql).
+Use the [startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+Follow each lesson's prerequisites, fixture and safe reset boundaries.
+Keep predictions, actual native results and documentary deductions distinct.
+Use the canonical goals for each numbered file, its execution boundary and expected evidence.

@@ -10,12 +10,11 @@ To reason correctly, keep three layers separate:
 1. A **value's storage class** says what kind of value it is now.
 2. A column's **declared type** determines its **affinity**, a conversion
    preference applied in specified contexts.
-3. A **collation** supplies text-comparison rules; it is not a numeric converter.
+3. A **collation** supplies text-comparison rules.
 
-Confusing these layers causes mistakes in both data entry and filtering. The storage and comparison examples show their interaction using ordinary, non-STRICT tables. All recorded
-results below used Python 3.12.7 / linked SQLite 3.43.2, not the CLI. SQL blocks
-are exact source statements, and displayed tuple/list values are Python's
-presentation of SQLite results.
+In the native storage exercise, the same text `'003'` becomes integer 3 in one column and stays text in another. Then compare `n='3'` and `+n='3'` to see what affinity an expression brings to a predicate.
+
+Historical tuples and binding diagnostics in the explanations come from Python 3.12.7 linked to SQLite 3.43.2. Use the numbered lesson files for the verified Linux/ARM64 SQLite 3.49.2 routes.
 
 ## A storage class belongs to the value
 
@@ -31,8 +30,7 @@ The `x'33'` literal is a blob containing a byte, not text merely because that
 byte could encode a character. `typeof()` reports lowercase text names; the
 string `'null'` in this result is not itself SQL NULL.
 
-Now inspect conversion as values enter a table. This is the rest of the exact
-baseline:
+Now inspect conversion as values enter a table. The stored-affinity file starts on a fresh connection after this fixture is loaded:
 
 ```sql
 CREATE TABLE jars(id INTEGER, n INTEGER, t TEXT, b BLOB);
@@ -176,17 +174,12 @@ equivalent mechanisms.
 
 ## Replay and sources
 
-The complete procedures below include fixed setup, runtime gates, selectors,
-error capture and closure. Follow the shared
-[host-binding instructions](../goals/CONVENTIONS.md#host-binding-fallback)
-with an existing reviewed Python 3.11+ executable linked to SQLite >=3.43.2;
-review source before any authorized execution. Every SQL selector owns a fresh
-literal `:memory:` connection and closes it explicitly. Neither the displayed
-excerpts nor an earlier lesson supplies a persistent database. No new replay
-was performed for this chapter; CLI behavior remains unverified.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Storage and affinity](../lessons/006/README.md) · [Python source](../lessons/006/lesson.py)
-- [Comparison and collation](../lessons/007/README.md) · [Python source](../lessons/007/lesson.py)
+Lesson 006 uses an empty connection for literals, one fresh jars fixture for both stored-affinity reads, and a third empty connection for the unusual declarations. In Lesson 007, compare the collation error with the valid comparison that follows inside the file.
+
+- [Storage and affinity](../lessons/006/README.md) · [setup.sql](../lessons/006/setup.sql) · [01-literal-storage-classes.sql](../lessons/006/01-literal-storage-classes.sql) · [02-stored-affinities.sql](../lessons/006/02-stored-affinities.sql) · [03-type-name-affinity.sql](../lessons/006/03-type-name-affinity.sql)
+- [Comparison and collation](../lessons/007/README.md) · [01-comparisons-and-collations.sql](../lessons/007/01-comparisons-and-collations.sql)
 
 Official background: [SQLite datatypes, affinity and collations](https://www.sqlite.org/datatype3.html)
 and [missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq).

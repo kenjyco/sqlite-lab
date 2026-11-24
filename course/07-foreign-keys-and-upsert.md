@@ -11,9 +11,11 @@ Foreign-key enforcement builds on constraints and transactions.
 UPSERT builds on conflict actions and uses **conditional syntax, optional
 to the essential path**: UPSERT needs SQLite 3.24.0+, RETURNING 3.35.0+, and the
 chosen build must support the behavior. Neither is a prerequisite for later
-file/planner/API core study. The historical examples below used Python 3.12.7 /
-linked SQLite 3.43.2. SQL blocks are exact source excerpts, not standalone replay
-programs; Python lists/tuples and `None` are host presentation.
+file/planner/API core study.
+
+Native readback shows that an immediate foreign-key error leaves zero child rows. A failed deferred COMMIT leaves one pending child until ROLLBACK. In the UPSERT exercise check both the RETURNING row and the independent SELECT.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## A declaration is not connection configuration
 
@@ -127,7 +129,7 @@ SELECT k,n FROM tally ORDER BY k;
 
 The INSERT's returned rows were `[('red', 1)]`; the independent SELECT's stored
 rows were also `[('red', 1)]`. A statement being DML no longer implies it has no
-result set. The program fully drains RETURNING before issuing later SQL.
+result set. The historical Python run fetched all RETURNING rows before issuing the SELECT.
 
 In the variation, the same CREATE is followed by:
 
@@ -182,17 +184,12 @@ or disable constraints to make an invalid fixture appear successful.
 
 ## Replay and sources
 
-Follow complete lesson procedures and
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback):
-existing reviewed Python 3.11+ / linked SQLite >=3.43.2, runtime gate, fixed
-selectors, independent stdout/stderr/status capture and explicit closure.
-Each case owns a fresh literal `:memory:` connection; no database carries forward.
-The foreign key example stops if its required readback is not `[(1,)]`. A genuinely unavailable
-conditional capability parks that branch without installing tools or blocking
-the core. No historical case was rerun here; CLI behavior remains unverified.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [FK activation and timing](../lessons/020/README.md) · [Python source](../lessons/020/lesson.py)
-- [UPSERT and RETURNING](../lessons/021/README.md) · [Python source](../lessons/021/lesson.py)
+Read back `PRAGMA foreign_keys` as 1 before running each relationship branch. The deferred repair and rollback checks belong on the connection where the transaction began. Use the UPSERT syntax only when the build supports it.
+
+- [FK activation and timing](../lessons/020/README.md) · [01-valid-parent.sql](../lessons/020/01-valid-parent.sql) · [02-immediate-orphan.sql](../lessons/020/02-immediate-orphan.sql) · [03-failed-deferred-commit.sql](../lessons/020/03-failed-deferred-commit.sql) · [04-repair-deferred-key.sql](../lessons/020/04-repair-deferred-key.sql)
+- [UPSERT and RETURNING](../lessons/021/README.md) · [setup.sql](../lessons/021/setup.sql) · [01-insert-returning.sql](../lessons/021/01-insert-returning.sql) · [02-upsert-returning.sql](../lessons/021/02-upsert-returning.sql) · [03-do-nothing-constraint.sql](../lessons/021/03-do-nothing-constraint.sql)
 
 Official background: [foreign keys](https://www.sqlite.org/foreignkeys.html),
 [foreign_keys PRAGMA](https://www.sqlite.org/pragma.html#pragma_foreign_keys),

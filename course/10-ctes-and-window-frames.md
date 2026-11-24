@@ -14,10 +14,9 @@ queries. Windows need aggregation and row sources. The conditional table options
 Readers may come directly from [Chapter 04](04-subqueries-and-aggregation.md),
 with the [compound-query discussion](03-rows-sets-and-joins.md) in mind.
 
-All recorded results are historical Python 3.12.7 / linked SQLite 3.43.2
-observations. SQL blocks quote exact lesson statements; they are reading
-excerpts, not complete runners. Python list/tuple notation is host presentation,
-not verified CLI output. No SQL was rerun for this chapter.
+In the native recursion exercise the current row controls whether a successor is emitted. In the window exercise the two rows with `k=1` both see sum 3 under RANGE and share rank 1. Trace the window order separately from the final output order.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## A CTE names a row source for one statement
 
@@ -176,19 +175,12 @@ nothing about identical physical execution?
 
 ## Replay and sources
 
-Use the complete lesson procedures and
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-They require reviewed existing Python 3.11+ / linked SQLite >=3.43.2, a
-connection-free runtime gate, fixed selectors and separate stdout/stderr/status
-capture. Each case owns a fresh literal `:memory:` connection and closes it.
-CTEs date from 3.8.3 and basic windows from 3.25.0, but the lesson gate is the
-stricter compatibility target, not a universal build-capability promise.
-Expected boundary cases stop without fetching; their host status is 1,
-whereas successful cases have status 0. No CLI, file durability or timing
-claim follows from these memory results.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [CTE scope and bounded recursion](../lessons/027/README.md) · [Python source](../lessons/027/lesson.py)
-- [Frames, peers and placement](../lessons/028/README.md) · [Python source](../lessons/028/lesson.py)
+In Lesson 028 both successful window queries share one fixture. The window file follows its deliberate WHERE error with the ordered input readback. Close to start a new run. Lesson 027 builds its CTE rows within the statement.
+
+- [CTE scope and bounded recursion](../lessons/027/README.md) · [01-bounded-recursion.sql](../lessons/027/01-bounded-recursion.sql)
+- [Frames, peers and placement](../lessons/028/README.md) · [setup.sql](../lessons/028/setup.sql) · [01-window-frames-and-placement.sql](../lessons/028/01-window-frames-and-placement.sql)
 
 Official background: [WITH](https://www.sqlite.org/lang_with.html) and
 [window functions](https://www.sqlite.org/windowfunctions.html). These live

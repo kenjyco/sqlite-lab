@@ -11,9 +11,10 @@ each output row came from.
 The previous chapters established predicates and explicit ordering. Here we
 combine those ideas with row sources. The derivations describe logical SQL
 semantics, not a promise about the engine's physical evaluation or join order.
-All measured rows below are historical Python 3.12.7 / linked SQLite 3.43.2
-observations from the three row-building examples. SQL blocks contain exact source statements;
-Python's `None` represents SQL NULL, and `[]` represents zero fetched rows.
+
+Try the native left join with `flag=1` first in ON, then in WHERE. The first gives `(1,1)` and `(2,NULL)`. The second keeps only `(1,1)`. Account for blue as an unmatched row before applying the outer filter.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## Rows are not automatically a mathematical set
 
@@ -177,18 +178,13 @@ join plan or an incidental set-operation implementation.
 
 ## Replay and source trail
 
-Follow these complete lesson procedures rather than concatenating chapter
-excerpts. The [shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback)
-cover reviewed existing Python 3.11+ / linked SQLite >=3.43.2, runtime gates,
-isolated startup and separate error/status capture. Every fixed SQL selector
-opens and explicitly closes a fresh literal `:memory:` connection; the join example
-creates its own fixture. No previous lesson's state is required. CLI behavior
-and physical durability are not established, and no new replay was performed
-for this chapter.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Row sources and slicing](../lessons/008/README.md) · [Python source](../lessons/008/lesson.py)
-- [Compound multiplicity](../lessons/009/README.md) · [Python source](../lessons/009/lesson.py)
-- [Joins and predicates](../lessons/010/README.md) · [Python source](../lessons/010/lesson.py)
+First compare VALUES, UNION and UNION ALL. In Lesson 010 load the join fixture and recover from the ambiguous `id` by qualifying the two inputs.
+
+- [Row sources and slicing](../lessons/008/README.md) · [01-row-order-and-alias-scope.sql](../lessons/008/01-row-order-and-alias-scope.sql)
+- [Compound multiplicity](../lessons/009/README.md) · [01-compound-query-shapes.sql](../lessons/009/01-compound-query-shapes.sql)
+- [Joins and predicates](../lessons/010/README.md) · [setup.sql](../lessons/010/setup.sql) · [01-join-predicates.sql](../lessons/010/01-join-predicates.sql)
 
 Official background: SQLite [SELECT](https://www.sqlite.org/lang_select.html)
 explains simple and compound results, joins and ordering. It is a live document,

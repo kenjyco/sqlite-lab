@@ -1,6 +1,6 @@
 # 12 — Indexes, query plans and VDBE
 
-[Course index](README.md) · Previous: [Persistence, locking and WAL](11-persistence-locking-and-wal.md)
+[Course index](README.md) · Previous: [Persistence, locking and WAL](11-persistence-locking-and-wal.md) · Next: [JSON, FTS5 and R*Tree](13-json-fts5-and-rtree.md)
 
 SQL specifies which rows to return or change. An index offers an access path;
 the planner chooses an implementation; the virtual machine runs a generated
@@ -14,11 +14,9 @@ branch is an additional prerequisite for these memory examples. Detailed engine
 source study is elective; distinguishing a program listing from execution is
 core reasoning.
 
-All recorded observations below used Python 3.12.7 / linked SQLite 3.43.2.
-SQL blocks quote exact source statements or explicitly identified subsets of a
-procedure, not standalone replay programs. Lists, tuples and `None` are Python
-presentation; CLI behavior remains unverified. No lesson was rerun for this
-chapter.
+The native Linux/ARM64 SQLite 3.49.2 plans and program listings are build-specific. First predict the ordinary query result, then use `.explain off` to inspect raw plan or opcode rows. Compare what the engine planned with what the successful query actually returned.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## Start with the answer, before asking how SQLite finds it
 
@@ -310,21 +308,13 @@ performance conclusion from these tiny fixtures.
 
 ## Replay and sources
 
-Follow complete lesson procedures and
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback),
-using reviewed existing Python 3.11+ / linked SQLite >=3.43.2 and the runtime
-gate first. Fixed cases use fresh literal `:memory:` connections, individual
-execute calls and explicit cursor/connection closure. The index example continues only
-from its specified UNIQUE rejection to its survivor SELECT; the planner and bytecode examples stop
-at their boundaries. Boundary host status is 1, successful cases 0. No file
-experiment, benchmark, CLI or native C trace was rerun or added here.
-Partial indexes date from 3.8.0, expression indexes from 3.9.0; actual build
-support and statistics/control readbacks still matter. Park unavailable
-facilities without installing or manufacturing output.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Access paths and constraints](../lessons/032/README.md) · [Python source](../lessons/032/lesson.py)
-- [Eligibility, statistics and controls](../lessons/033/README.md) · [Python source](../lessons/033/lesson.py)
-- [VDBE and engine layers](../lessons/034/README.md) · [Python source](../lessons/034/lesson.py)
+Lesson 032 returned the same ordered red rows `(red,1)`, `(red,2)` for the scan plus sorting, the simple-index search plus sorting, and the covering `chips_color_n` search. Lesson 033 chose searches using `points_expr` and `points_live` for matching predicates and scans for the reversed expression and the predicate missing `active=1`. Both join settings gave the same six pairs. Lesson 034 listed `Add` and `ResultRow` for arithmetic, `SeekGE` for the lookup and `OpenWrite` for the proposed update. The ordinary post-EXPLAIN read still returned 7.
+
+- [Access paths and constraints](../lessons/032/README.md) · [setup.sql](../lessons/032/setup.sql) · [01-scan-and-sort.sql](../lessons/032/01-scan-and-sort.sql) · [02-compare-indexes.sql](../lessons/032/02-compare-indexes.sql) · [03-unique-index-conflict.sql](../lessons/032/03-unique-index-conflict.sql)
+- [Eligibility, statistics and controls](../lessons/033/README.md) · [setup.sql](../lessons/033/setup.sql) · [01-index-eligibility.sql](../lessons/033/01-index-eligibility.sql) · [02-statistics-and-automatic-indexes.sql](../lessons/033/02-statistics-and-automatic-indexes.sql) · [03-reject-nondeterministic-index.sql](../lessons/033/03-reject-nondeterministic-index.sql)
+- [VDBE and engine layers](../lessons/034/README.md) · [01-explain-arithmetic.sql](../lessons/034/01-explain-arithmetic.sql) · [02-explain-lookup-and-update.sql](../lessons/034/02-explain-lookup-and-update.sql) · [03-explain-unresolved-name.sql](../lessons/034/03-explain-unresolved-name.sql)
 
 Official background: [query planner](https://www.sqlite.org/queryplanner.html),
 [EQP](https://www.sqlite.org/eqp.html),

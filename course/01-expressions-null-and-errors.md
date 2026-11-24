@@ -1,238 +1,234 @@
 # 01 — Expressions, NULL and errors
 
-[Course index](README.md) · Next: [Storage, affinity and comparison](02-storage-affinity-and-comparison.md)
+[Course index](README.md) · [How the shell was started](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
-Before a database has tables, SQLite can evaluate an expression. That small
-starting point lets us separate three questions that remain important in much
-larger queries: **Did the statement succeed? How many rows did it return? What
-values are inside those rows?** A missing value, a missing row and a failed
-statement are different answers.
-
-The observations here come from the linked lessons, run through Python 3.12.7's
-standard-library `sqlite3` binding linked to SQLite 3.43.2. Python prints rows as
-lists of tuples and represents returned SQL NULL with `None`. SQLite, not Python,
-evaluates these SQL expressions. CLI startup, formatting, diagnostics and exit
-behavior remain unverified. The SQL blocks below are exact statements from the
-lesson sources; they are reading excerpts, not a replacement replay procedure.
-
-## One expression, one row, one name
-
-The expression example begins with:
+At the `sqlite>` prompt, enter one SQL statement. The semicolon finishes it.
 
 ```sql
 SELECT 1 AS answer;
 ```
 
-The recorded cursor columns were `('answer',)` and its fetched rows `[(1,)]`.
-The outer list contains one row; that row's tuple contains one integer. `AS`
-gives the output column a name. It does not create a table or save the value.
-Without a FROM clause, this SELECT can still produce a row of expressions.
-
-The controlled variation changes the expression, not the shape of the result:
-
-```sql
-SELECT 1 + 1 AS answer;
+```text
+┌────────┐
+│ answer │
+├────────┤
+│ 1      │
+└────────┘
 ```
 
-It returned `[(2,)]` under the same column name. In contrast, the malformed
-`SELEC 1 AS answer;` failed with `OperationalError`, code 1 / `SQLITE_ERROR`,
-and the observed message `near "SELEC": syntax error`. There were no cursor
-columns or fetched rows for that statement. SQLite could not prepare the
-statement; it did not successfully evaluate an expression to NULL.
+Read the box from the top down. **Did the statement succeed? How many rows did it return? What values are inside those rows?** Here the heading is `answer` and the only data row contains `1`. The boxes and diagnostics in this session come from the native SQLite 3.49.2 shell on Linux/ARM64. You can follow the whole session on this page.
 
-The lesson's Python program chooses process status 0 for success and 1 for a
-caught SQLite error, after closing the connection. These statuses are host
-policy, not SQLite SQL values. Python's `execute` includes preparation and
-execution: its error location is not a trace of separate internal engine stages.
+## One expression, one row, one name
+
+Change the first number and keep everything else the same. Which part of the display should change?
+
+```sql
+SELECT 2 AS answer;
+```
+
+```text
+┌────────┐
+│ answer │
+├────────┤
+│ 2      │
+└────────┘
+```
+
+`SELECT` evaluates the expression, even without a table. `AS answer` names the result column. Changing the literal changed its value and kept the name and row count.
+
+What if the expression itself has a missing value?
+
+```sql
+SELECT NULL AS answer;
+```
+
+```text
+┌────────┐
+│ answer │
+├────────┤
+│ NULL   │
+└────────┘
+```
+
+There is still one row. The shell was configured to print the word `NULL` inside its cell. Now put the unknown value in a condition.
+
+```sql
+SELECT 8 WHERE NULL;
+```
+
+`WHERE` keeps a row only when its condition is true. Here zero rows qualify. Watch where the next prompt appears in this terminal excerpt.
+
+```text
+sqlite> SELECT 8 WHERE NULL;
+sqlite>
+```
+
+### Make an error and recover
+
+Misspell `SELECT` by one letter.
+
+```sql
+SELEC 1 AS answer;
+```
+
+```text
+Parse error: near "SELEC": syntax error
+  SELEC 1 AS answer;
+  ^--- error here
+```
+
+The caret points at the word SQLite could not parse. The shell returned to the prompt. Enter the corrected statement in the same session.
+
+```sql
+SELECT 1 AS answer;
+```
+
+```text
+┌────────┐
+│ answer │
+├────────┤
+│ 1      │
+└────────┘
+```
+
+A name can fail even when the statement has valid SQL syntax. Try a column name that has no source.
+
+```sql
+SELECT missing_column;
+```
+
+```text
+Parse error: no such column: missing_column
+  SELECT missing_column;
+         ^--- error here
+```
+
+SQLite could parse the statement but could not resolve the name. Compare the diagnostic with the successful NULL cell and the silent, successful empty result above.
+
+## Numbers have kinds, and conversion is not validation
+
+Predict both columns. The first expression divides two integers. The second asks SQLite for the storage class of that result.
+
+```sql
+SELECT 5/2 AS quotient,
+       typeof(5/2) AS kind;
+```
+
+```text
+┌──────────┬─────────┐
+│ quotient │  kind   │
+├──────────┼─────────┤
+│ 2        │ integer │
+└──────────┴─────────┘
+```
+
+The comma leaves another expression to come. After the first line the shell showed `   ...>` and waited for the rest of the statement. Enter only the SQL in the block. With integer operands the quotient truncates toward zero. Now change the divisor in both expressions.
+
+```sql
+SELECT 5/2.0 AS quotient, typeof(5/2.0) AS kind;
+```
+
+```text
+┌──────────┬──────┐
+│ quotient │ kind │
+├──────────┼──────┤
+│ 2.5      │ real │
+└──────────┴──────┘
+```
+
+The real operand `2.0` changes the arithmetic itself. The two values in the row tell us both the new quotient and its kind.
+
+## Functions transform values; availability is a separate question
+
+What day follows February 28 in a leap year? This build includes the date functions. Use a fixed date so the answer is independent of the day you read this.
+
+```sql
+SELECT date('2020-02-28','+1 day') AS day;
+```
+
+```text
+┌────────────┐
+│    day     │
+├────────────┤
+│ 2020-02-29 │
+└────────────┘
+```
+
+```sql
+SELECT date('2020-02-28','+2 days') AS day;
+```
+
+```text
+┌────────────┐
+│    day     │
+├────────────┤
+│ 2020-03-01 │
+└────────────┘
+```
+
+The second increment crosses into March. SQLite's `date()` produces text. Dates have no separate SQLite storage class. Other builds can omit date functions.
+
+Exit with the shell command `.quit` on its own line. The recorded shell exited with status 1 after the two deliberate errors. Its successful queries after each error are visible above. The status describes the whole process.
 
 ## A row source separates projection, selection and order
 
-The projection example introduces a tiny table so that choosing rows and choosing columns
-become visibly different operations. Its exact setup is:
+Open a fresh literal `:memory:` connection for Lesson 002. The verified Linux/ARM64 SQLite 3.49.2 session loaded its fixture once, returned to the prompt, and showed two rows, one row, then a direct return to the prompt for zero rows. A separate interactive path entered the setup and recovered from a rejected insert on the same connection.
+
+Create `sample` and insert two rows, `beta` first and `alpha` second. The [setup source](../lessons/002/setup.sql) does both. The three queries are in [01-order-and-filter.sql](../lessons/002/01-order-and-filter.sql). Which label will `ORDER BY n` put first?
 
 ```sql
 CREATE TABLE sample(n INTEGER NOT NULL, label TEXT NOT NULL);
 INSERT INTO sample VALUES (2,'beta'),(1,'alpha');
 ```
 
-Read `SELECT label` as a projection: it asks for the label column, not the whole
-stored row. Read WHERE as a row-selection condition. ORDER BY specifies the
-output order independently of which columns are projected:
-
-| Exact source query after setup | Recorded fetched rows |
+| SQL entered at the native prompt | Values under the heading `label` |
 |---|---|
-| `SELECT label FROM sample ORDER BY n;` | `[('alpha',), ('beta',)]` |
-| `SELECT label FROM sample WHERE n > 1 ORDER BY n;` | `[('beta',)]` |
-| `SELECT label FROM sample WHERE n > 2 ORDER BY n;` | `[]` |
+| `SELECT label FROM sample ORDER BY n;` | Two rows, alpha then beta |
+| `SELECT label FROM sample WHERE n > 1 ORDER BY n;` | One row, beta |
+| `SELECT label FROM sample WHERE n > 2 ORDER BY n;` | Zero rows |
 
-Although beta was inserted first, `ORDER BY n` puts alpha first. Insertion
-sequence is not a substitute for ORDER BY. The third query succeeds and still
-has a column named `label`, but has no data rows. It has not produced a NULL
-label.
+`SELECT label` chooses the output column (projection). `WHERE` chooses the rows. `ORDER BY n` puts alpha first, although beta was inserted first. A result can retain its column name when no rows qualify.
 
-The negative case attempts `INSERT INTO sample VALUES (NULL,'bad');`.
-Explicit NOT NULL is a rule on accepted data, so this is rejected with
-`IntegrityError`, extended code 1299 / `SQLITE_CONSTRAINT_NOTNULL`. The source
-then runs the baseline ordered SELECT **in the same connection** and observes
-both original labels, with no bad row. Checking surviving state tells us more
-than a nonzero status alone. This does not establish persistence or a general
-transaction-recovery rule; the connection is memory-only.
+The native manual exercise then tried `INSERT INTO sample VALUES (NULL,'bad');`. The explicit NOT NULL constraint on `n` rejected the row. A subsequent ordered read on the same memory connection still returned alpha and beta. That read checks what survived the failed statement.
 
 ## NULL changes predicates, not just display
 
-SQL NULL stands for missing or unknown information. Equality cannot establish
-that two unknown values are equal. The NULL predicate example makes the difference between an
-unknown comparison and an explicit NULL test concrete:
+In the Lesson 003 native exercise, `NULL=NULL` returned NULL because the equality is unknown. `NULL IS NULL` returned 1 because it asks explicitly whether the value is NULL. SQLite also returned NULL for `1 AND NULL` and 0 for `0 AND NULL`. A conjunction with a known false operand must be false. With a true operand, its answer still depends on the unknown one.
 
-```sql
-SELECT NULL=NULL, NULL IS NULL, 1 AND NULL, 0 AND NULL;
-SELECT 2 NOT IN (1,NULL), coalesce(NULL,7), CASE WHEN NULL THEN 1 ELSE 9 END;
-```
+The expression `2 NOT IN (1,NULL)` returned NULL. SQLite can establish that 2 differs from 1, but the comparison with the other list member is unknown. Using `2 NOT IN (1,3)` returned 1. In `CASE WHEN NULL THEN 1 ELSE 9 END`, the condition is never true, so the answer was 9. Lesson 003 also observed `coalesce(NULL,7)` returning 7, the first non-NULL argument.
 
-The first statement returned `[(None, 1, None, 0)]`; the second returned
-`[(None, 7, 9)]`. Here integer 1 and 0 are SQLite's true and false predicate
-results; `None` represents SQL NULL, often called UNKNOWN when discussing truth.
+### Three more boundaries from the companions
 
-Why can false AND unknown be false while true AND unknown remains unknown?
-For the conjunction to be true, both operands must be true. A known false
-operand rules that out; a known true operand leaves the answer dependent on
-the unknown one. This is SQL three-valued reasoning, not Python truth testing.
+Lesson 004 covers conversion and arithmetic. Lesson 005 covers scalar functions. Their native exercises distinguish a successful SQL NULL from evaluation errors and missing-function preparation errors. The historical Python 3.12.7 / SQLite 3.43.2 binding exposed those errors through a call that combined preparation and the initial step.
 
-Similarly, 2 differs from the known list member 1, but comparison to the NULL
-list member is unknown. The whole `2 NOT IN (1,NULL)` is therefore unknown,
-not true. The variation `SELECT 2 NOT IN (1,3);` returned `[(1,)]`.
-The other variation, `SELECT 1=1, 1 IS NULL, 1 AND 1, 0 AND 1;`, returned
-`[(1, 0, 1, 0)]`. Replacing unknown inputs with known values lets each predicate
-resolve without changing SQL's truth rules.
-
-WHERE retains only rows for which its predicate is true; false and unknown
-both fail to retain a row. Likewise, CASE WHEN takes its THEN branch only for
-a true condition. That explains the observed 9 in the CASE expression, while
-`coalesce(NULL,7)` explicitly supplies the first non-NULL value, 7.
-
-The boundary compares two source statements:
-
-```sql
-SELECT 8 WHERE NULL;
-SELECT missing_column;
-```
-
-The first succeeded with column `8` and rows `[]`. The second failed name
-resolution with code 1 / `SQLITE_ERROR` and `no such column: missing_column`.
-Unknown **data** is permitted; an unresolved SQL name is not a missing-data
-value.
-
-## Numbers have kinds, and conversion is not validation
-
-Even before column declarations matter, the kinds of expression operands
-matter. The arithmetic example pairs a value with `typeof()` so we can inspect both:
-
-```sql
-SELECT 5/2, typeof(5/2), CAST('12x' AS INTEGER);
-```
-
-Recorded rows: `[(2, 'integer', 12)]`. With integer operands, division truncates
-toward zero. The CAST result is more surprising: SQLite's integer conversion
-uses the numeric prefix of this text. It is a conversion rule, not evidence
-that the whole string was a valid integer representation.
-
-The variation is:
-
-```sql
-SELECT 5/2.0, typeof(5/2.0), typeof(9223372036854775807+1);
-```
-
-It returned `[(2.5, 'real', 'real')]`. A real operand changes division to real
-arithmetic. Addition overflowing the signed 64-bit integer range promotes to
-real here. Only the overflowing result's **type** was selected; no exact printed
-real value was measured by this query, and promotion is not a promise of exact
-large-integer precision.
-
-The boundary keeps successful unusual values separate from an actual error:
-
-```sql
-SELECT 1/0, CAST('x' AS INTEGER);
-SELECT abs(-9223372036854775808);
-```
-
-The first returned `[(None, 0)]`: division by zero gives SQL NULL, while the text
-with no integer prefix converts to 0. The second failed with code 1 /
-`SQLITE_ERROR` and `integer overflow`. The positive magnitude of the minimum
-signed 64-bit integer does not fit an integer result for `abs`. Do not generalize
-addition's real promotion into a rule that every integer operation promotes.
-
-## Functions transform values; availability is a separate question
-
-The scalar function example extends expressions without introducing another row source:
-
-```sql
-SELECT length('map'), substr('planet',2,3), lower('ABC');
-SELECT date('2020-02-28','+1 day'), typeof(date('2020-02-28'));
-```
-
-The recorded rows were `[(3, 'lan', 'abc')]`, then
-`[('2020-02-29', 'text')]`. Substring positions are 1-based: starting at the
-second character and taking three gives `lan`. Built-in `lower` handles the
-ASCII letters in this example; it is not a promise of general Unicode case
-conversion.
-
-The date statement crosses a leap-day boundary using fixed input rather than
-the current clock. The variation
-`SELECT date('2020-02-28','+2 days'), strftime('%Y','2020-02-28');`
-returned `[('2020-03-01', '2020')]`. Notice both the text year and the reported
-text type of `date`: date functions do not establish a separate date storage
-class.
-
-Finally, `SELECT date('not-a-date');` returned `[(None,)]`, one row containing
-SQL NULL. `SELECT missing_scalar(1);` then failed with code 1 / `SQLITE_ERROR`
-and `no such function: missing_scalar`. This particular invalid date input is
-accepted and converted to NULL; an unavailable function prevents evaluation.
-Date/time support was present on the recorded build but may be omitted from
-other builds. A missing `date` function would be a capability gap, not the
-intended `missing_scalar` boundary.
+- **Conversion.** `CAST('12x' AS INTEGER)` returned 12. SQLite consumed the numeric prefix. `CAST('x' AS INTEGER)` returned 0. Both conversions succeeded, so a successful cast alone cannot validate the original text.
+- **Arithmetic.** `1/0` returned NULL. Adding one to the largest signed 64-bit integer gave a result whose `typeof()` was `real`. The companion inspected only its kind. Promotion to real can lose precision for large integers. By contrast, `abs(-9223372036854775808)` raised an integer-overflow error because the positive magnitude exceeds the integer range.
+- **Functions.** `length('map')`, `substr('planet',2,3)` and `lower('ABC')` returned 3, `lan` and `abc`. The substring starts at position 2 when counting from 1. The case conversion here covers ASCII. The date function returned NULL for `date('not-a-date')`. An unknown function name in `missing_scalar(1)` caused a preparation error.
 
 ## Check your model against the source
 
-Without running additional SQL, classify these already recorded cases:
+Classify each statement before looking back. Which returns zero rows, which returns one row containing NULL, which returns a row containing both NULL and zero, and which fails?
 
 - `SELECT 8 WHERE NULL;`
 - `SELECT date('not-a-date');`
 - `SELECT 1/0, CAST('x' AS INTEGER);`
 - `SELECT missing_column;`
 
-The distinctions to find are zero rows, one NULL-containing row, a row containing
-both NULL and integer zero, and a failed statement with no result. Inspect the
-lesson sources' `fetchall()` and exception paths to check that classification.
-Then explain why changing `5/2` to `5/2.0` changes a value's kind, whereas changing
-`AS answer` would only rename a column (the latter is reasoning, not another
-recorded experiment).
+Explain why changing `5/2` to `5/2.0` changes the value and its storage class. What would changing only the alias do?
 
 ## Replay and deeper reading
 
-Use the complete lesson procedures below, together with the shared
-[host-binding runtime and isolation instructions](../goals/CONVENTIONS.md#host-binding-fallback)
-and [resource limits](../goals/CONVENTIONS.md#resource-and-trust-limits).
-They require a reviewed existing Python 3.11+ executable and linked SQLite
->=3.43.2, source review, a connection-free runtime gate and separate fixed
-selectors. Each SQL invocation closes a fresh literal `:memory:` connection;
-no state carries between lessons. The excerpts above do not replace setup,
-error capture or closure. These observations are historical, not new replays.
+Run the numbered file in full on its specified connection. If you make the marked typo in Lesson 001, correct it at the returned prompt. For Lesson 002 enter setup once, then rerun its ordered SELECT after the attempted NULL insert. Close before starting the next lesson or repeating the fixture.
 
-- [Expression and preparation](../lessons/001/README.md) · [Python source](../lessons/001/lesson.py)
-- [Projection and filtering](../lessons/002/README.md) · [Python source](../lessons/002/lesson.py)
-- [Three-valued predicates](../lessons/003/README.md) · [Python source](../lessons/003/lesson.py)
-- [Arithmetic and conversion](../lessons/004/README.md) · [Python source](../lessons/004/lesson.py)
-- [Scalar functions](../lessons/005/README.md) · [Python source](../lessons/005/lesson.py)
+- [One expression and its result](../lessons/001/README.md) · [01-select-literals.sql](../lessons/001/01-select-literals.sql)
+- [Ordering and filtering two rows](../lessons/002/README.md) · [setup.sql](../lessons/002/setup.sql) · [01-order-and-filter.sql](../lessons/002/01-order-and-filter.sql)
 
-Official background: SQLite's [expressions](https://www.sqlite.org/lang_expr.html),
-[SELECT](https://www.sqlite.org/lang_select.html),
-[core functions](https://www.sqlite.org/lang_corefunc.html) and
-[date/time functions](https://www.sqlite.org/lang_datefunc.html). These are live
-pages and may describe functionality newer than 3.43.2; the fixed syntax and
-observations discussed here are limited to the lesson sources and that recorded
-runtime, not every function or format now listed there.
+- [NULL and three-valued logic](../lessons/003/README.md) · [01-null-predicates.sql](../lessons/003/01-null-predicates.sql)
+- [Numbers and conversion](../lessons/004/README.md) · [01-arithmetic-and-overflow.sql](../lessons/004/01-arithmetic-and-overflow.sql)
+- [Scalar functions and availability](../lessons/005/README.md) · [01-scalar-functions-and-errors.sql](../lessons/005/01-scalar-functions-and-errors.sql)
 
-**Takeaway:** first count rows, then inspect values and their kinds, and keep
-errors separate from both. Next, [storage and affinity](02-storage-affinity-and-comparison.md)
-explain why declaring a column INTEGER does not simply make every value an
-integer—and why comparisons can depend on more than the displayed operands.
+The Linux pilot also ran the exact successful SQL bytes in batch. The original 001 variation evaluated `1 + 1`; the native teaching variation uses literal `2`. See the [native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+
+SQLite documents [expressions](https://www.sqlite.org/lang_expr.html), [SELECT](https://www.sqlite.org/lang_select.html), [core functions](https://www.sqlite.org/lang_corefunc.html) and [date functions](https://www.sqlite.org/lang_datefunc.html).
+
+Continue to [Chapter 02, Storage, affinity and comparison](02-storage-affinity-and-comparison.md), to see how the kind of a value interacts with a column declaration.

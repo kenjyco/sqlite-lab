@@ -1,6 +1,6 @@
 # 09 — STRICT and generated columns
 
-[Course index](README.md) · Previous: [Views, triggers and schema evolution](08-views-triggers-and-schema-evolution.md)
+[Course index](README.md) · Previous: [Views, triggers and schema evolution](08-views-triggers-and-schema-evolution.md) · Next: [CTEs and window frames](10-ctes-and-window-frames.md)
 
 Ordinary affinity converts some values without forbidding other storage classes.
 A rowid identifies a row without necessarily being the declared primary key.
@@ -15,9 +15,9 @@ WITHOUT ROWID from 3.8.2, generated columns from 3.31.0. Availability was observ
 on the linked 3.43.2 build, not promised for every runtime. Park an unsupported
 feature without installing it or making it a gate for unrelated core work.
 
-Recorded results below are historical Python 3.12.7 / linked SQLite 3.43.2
-observations. SQL blocks quote exact lesson statements, not complete runners.
-Python lists, tuples and `None` are host presentation; CLI behavior is unverified.
+In the native STRICT exercise, `'3'` becomes an integer while STRICT ANY preserves `'003'` as text. In the generated-column exercise, VIRTUAL and STORED both produce doubled value 8 for input 4. Use the declarations to tell when the computation happens.
+
+The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
 
 ## STRICT still converts losslessly
 
@@ -196,18 +196,12 @@ the correct 6 still violate the generated-column write contract?
 
 ## Replay and sources
 
-Follow complete lesson procedures and
-[shared host-binding conventions](../goals/CONVENTIONS.md#host-binding-fallback).
-Require reviewed existing Python 3.11+ / linked SQLite >=3.43.2, run the runtime
-gate first, and preserve separate stdout/stderr/status evidence for fixed
-selectors. Each case owns a fresh literal `:memory:` connection with explicit
-closure. The table organization example continues only through specified expected errors; the generated column example's
-two boundary cases stop at rejection without post-error state queries.
-No cases were rerun here. Memory results prove neither file persistence nor
-performance, and no native C/API or CLI execution is implied.
+Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
 
-- [Specialized table contracts](../lessons/025/README.md) · [Python source](../lessons/025/lesson.py)
-- [Generated values](../lessons/026/README.md) · [Python source](../lessons/026/lesson.py)
+Each specialized declaration has its own gate and fresh session. After the rejected write or declaration, inspect the rows or catalog indicated in the lesson. If a feature is absent, read its results and continue with the core route.
+
+- [Specialized table contracts](../lessons/025/README.md) · [01-ordinary-affinity.sql](../lessons/025/01-ordinary-affinity.sql) · [02-strict-coercion.sql](../lessons/025/02-strict-coercion.sql) · [03-without-rowid-key.sql](../lessons/025/03-without-rowid-key.sql) · [04-invalid-strict-type.sql](../lessons/025/04-invalid-strict-type.sql)
+- [Generated values](../lessons/026/README.md) · [01-virtual-generated-column.sql](../lessons/026/01-virtual-generated-column.sql) · [02-stored-generated-column.sql](../lessons/026/02-stored-generated-column.sql) · [03-reject-generated-write.sql](../lessons/026/03-reject-generated-write.sql) · [04-reject-nondeterministic-column.sql](../lessons/026/04-reject-nondeterministic-column.sql)
 
 Official background: [STRICT tables](https://www.sqlite.org/stricttables.html),
 [WITHOUT ROWID](https://www.sqlite.org/withoutrowid.html),

@@ -1,265 +1,136 @@
 # Operating the SQLite course
 
-Use this guide to choose a runtime, replay the existing examples and interpret
-their results. Start from the standalone repository root, the directory containing
-this file and `lessons/`. The [course](course/README.md) explains the concepts.
-Each runnable lesson links its source, predictions and procedure. Documentary
-lessons identify what was established from sources.
+Start at the standalone clone root, the directory containing this file and
+`lessons/`. Each runnable lesson supplies numbered SQL experiments, a fixture where
+needed, and a procedure. The [course](course/README.md) connects the
+concepts. Documentary lessons can be read directly.
+
+## Start at the SQLite prompt
+
+[Chapter 01](course/01-expressions-null-and-errors.md) follows one native shell from its first prompt to exit. Read it directly if you want to try predicting results. The session used Alpine Linux/ARM64, package `sqlite-3.49.2-r1`, with the SQLite 3.49.2 engine. Lesson 002 also has verified interactive setup and query file loads and separate batch input. An ordinary macOS shell launch, including its editor and history behavior, remains unverified.
+
+**How the recorded session started.** The selected executable was `/usr/bin/sqlite3` (SHA-256 `8b74dcda9e8fd95f59644448d95678efdb3622557a4b6f7e2998c234978442ad`). In an isolated environment with an empty working directory, the launch was `/usr/bin/sqlite3 -safe -init /dev/null :memory:`. The final argument selects a new in-memory database. The shell read the empty init file. Its editor and history still used separate, synthetic files. The process could reach neither personal files nor the network. These conditions qualified that particular launch. Changing HOME or copying the command into a personal shell does not establish them.
+
+**Before a new launch.** Identify the direct executable, OS/architecture, vendor
+provenance, digest, shell build and linked engine. Independently qualify its
+startup in an existing bounded disposable environment before SQL, even before
+help/version requests: reconcile default rc lookup and explicit empty-init
+handling, account-home fallback, HOME/XDG, editor, history and temporary paths.
+Use a private owned cwd and synthetic paths; deny personal homes/databases,
+credentials, network, child commands and writes to learner sources. Review
+argv, loader environment and inherited descriptors. Observe benign input,
+prompt return, quit and actual child closure; check permitted effects and
+exclusions. Qualify a new build with its own startup evidence. If the
+boundary or startup behavior is unresolved, read the recorded session.
+
+**Input routes after qualification.** Every memory session must select literal,
+unadorned `:memory:`—not a filename or path ending in that text. Its database
+belongs to one connection and disappears on close; separate processes share
+no fixture. Qualify each distinct interactive/batch and safe/non-safe startup.
+
+| Route | Use and evidence boundary |
+|---|---|
+| **A · Type or paste reviewed SQL** | Use a qualified interactive launch and enter the manual prompt exercises specified by the lesson after its numbered file returns. |
+| **B · Interactive local `.read`** | Use the literal .read commands in the lesson, in order, on the named connection. SQLite 3.49.2 refuses `.read` in safe mode. This route requires a separate qualified **non-safe-mode** launch with stronger outer access limits; never disable protections mid-session or use a nonce. |
+| **C · Batch stdin** | Feed the entire numbered file after any required whole fixture to one fresh, separately qualified process. Use the prescribed bail and display settings. Check byte delivery, keep stdout and stderr separate, and record the waited status or signal at EOF. |
+
+For B, work from the repository root only in a qualified view exposing the exact
+reviewed inputs as immutable regular files with trusted ancestors, no symlinks
+or substitutions and read-only access. Check exact bytes before and after.
+Permit only the exact literal operands named by the lesson, such as
+`lessons/002/setup.sql` and `lessons/002/01-order-and-filter.sql`. Exclude pipe-prefixed
+input, nested reads, other dot commands in files, extension loading, file
+functions, external attachments and unreviewed SQL. Confine access to the
+trusted runtime, required terminal paths and reviewed inputs. For Lesson
+044, safe mode on the reviewed build also denies ATTACH. Qualify a separate
+non-safe launch for its exact literal-memory attachment.
+[CLI input and safe mode](https://www.sqlite.org/cli.html) · [Lesson 044 isolation gate](lessons/044/README.md#open-a-fresh-memory-connection-for-each-branch)
+
+**Display at the prompt.** At the `sqlite>` prompt, the following
+**shell dot commands** selected the display. A new qualified interactive replay
+needs these settings and their readback checked on its identified build. Enter
+each on its own line. The shell showed the selected settings at `.show`. The
+final line allowed input to continue after a SQL error.
+
+```text
+.mode box
+.headers on
+.nullvalue NULL
+.show
+.bail off
+```
+
+**SQL** ends with a semicolon. For example, `SELECT NULL AS answer;` displayed a box with one cell marked `NULL`. The next statement, `SELECT 8 WHERE NULL;`, returned straight to the prompt. The misspelled `SELEC 1 AS answer;` produced a syntax diagnostic. Entering `SELECT 1 AS answer;` at the next prompt displayed 1 under `answer`. The chapter pairs each input with its screen output.
+
+To leave the shell, enter `.quit` on its own line. The teaching process exited with status 1 after its deliberate errors. The process check found the shell and its observer closed. The working and temporary directories were empty, and the interactive history had been saved in the designated synthetic location. For current SQL-native source practice, see [Run the first memory example](#run-the-first-memory-example). To repeat, wait for exit, open a new qualified literal `:memory:` connection and begin again. No file-backed database is needed.
 
 ## Choose reading or execution
 
-Reading needs only a Markdown viewer. Replay needs Python **>=3.11**, its
-standard-library `sqlite3` module, a **linked SQLite runtime >=3.43.2**, and a
-POSIX shell and command environment supporting `env -i`. Python's version and
-SQLite's library version are separate facts. A version gate screens a runtime;
-it does not certify every feature, platform or filesystem.
-
-Evidence labels in this guide mean:
-
-| Label | What it establishes |
-|---|---|
-| **Locally verified** | Observed on one macOS 14.5 arm64 host, with Python 3.12.7 / SQLite 3.43.2 and local APFS storage. The eight memory selectors shown below were checked on 2026-11-17. |
-| **Officially documented, unexecuted** | The cited distributor documents the route; no installation or replay through that route was performed for this guide. |
-| **Conditional** | Runtime selection, imports, versions, feature support and the individual lesson's resource gates still have to pass on that host. |
-| **Unverified** | No course execution evidence establishes the route or behavior. Reading remains available. |
-
-The course has 40 historically verified Python host-binding lessons
-(001–037, 041–042, 044), four documentary lessons (038–040, 045) and one partial
-documentary lesson with execution parked (043). Historical file results concern
-that one host; the guide's new replay covers only 001 and 028. No cross-platform
-support claim follows from either set of observations.
-
-The native SQLite CLI is a separate, **startup-unverified and unnecessary**
-program for this replay. No server, service, C compiler, matching native headers,
-extension loading or custom VFS is required to read the completed course.
-Documentary API tables are not executable C programs. See the
-[evidence overview](README.md#what-the-evidence-establishes).
-
-## Select and check an existing interpreter
-
-First discover what your shell would select:
-
-```sh
-command -v python3
-```
-
-Inspect that result before executing it. An alias, shell function, version-manager
-shim or wrapper is not the interpreter. Resolve it using its installation records
-to a trusted existing executable, inspecting any symlink chain and its final
-target; stop if the target is uncertain. Do not assign a shim automatically to
-`PYTHON_BIN`. The variable below is an ordinary shell variable, not a supplied
-helper. **Replace this placeholder only after choosing the real executable:**
-
-```sh
-PYTHON_BIN='/absolute/path/to/reviewed/python3'
-```
-
-Read [the expression source](lessons/001/lesson.py) and
-[complete instructions](lessons/001/README.md). From the repository root, run
-its metadata-only selector first:
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py runtime
-printf 'exit=%s\n' "$?"
-```
-
-Require status 0, empty stderr, Python >=3.11 and linked SQLite >=3.43.2.
-The locally checked output reported Python 3.12.7 and `linked SQLite: 3.43.2`.
-This selector imports metadata without opening a database or executing SQL.
-Stop on import or version failure. Installing a standalone SQLite CLI does not
-establish that an existing Python binding now uses a different library:
-[`sqlite3.sqlite_version`](https://docs.python.org/3.12/library/sqlite3.html#sqlite3.sqlite_version)
-reports the runtime library actually used by that binding.
-
-Keep the invocation intact. `env -i` clears inherited environment, then sets the
-small PATH and locale shown; Python `-I` isolates import search, `-S` omits site
-initialization and `-B` suppresses bytecode writes. These are startup controls,
-**not an OS sandbox**: the interpreter and standard library remain trusted code.
-See [Replay a fixed memory case](#replay-a-fixed-memory-case) and the
-[Python 3.12 command-line documentation](https://docs.python.org/3.12/using/cmdline.html).
-No pip package, virtual environment or repository install is needed for these
-standard-library examples.
+You can read the predictions and results without starting a shell. The
+[goal index](goals/README.md#goal-index) links all 45 lessons. To execute a
+memory case, identify an installed command with `command -v sqlite3`,
+resolve the reviewed direct executable, and use `SQLITE_BIN` for its
+absolute path. Qualify startup before invoking it, then confirm the
+build and version. The compatibility target is SQLite 3.43.2. Use
+the actual capability probe in the lesson. An unavailable optional
+feature can be read while independent branches continue.
+[Runtime and startup gate](goals/CONVENTIONS.md#runtime-and-startup-gate)
 
 ## Replay a fixed memory case
 
-Lessons 001–005 use the same startup and comparison procedure. After
-[selecting the interpreter](#select-and-check-an-existing-interpreter), read
-the exact source for the lesson you are following. Use its own commands from
-the repository root, starting with its metadata-only `runtime` selector.
-Check its version and build requirements before SQL. If a required feature
-is unavailable, stop the affected case.
+From the clone root, inspect the numbered file and any fixture in the lesson. After qualifying startup and confinement, launch `"$SQLITE_BIN" -init /dev/null :memory:`. At this non-safe prompt, use the literal `.read` commands shown there. Inspect the fixture result before loading the teaching file. Check the expected output, including every intentional error and the readback that follows it. Use `.quit` and wait before starting a fresh branch.
 
-Run only the documented selectors and their fixed SQL, one process per case.
-Each SQL selector opens a fresh literal `:memory:` connection and closes it in
-`finally`. Keep the statements separate. Where a lesson sets
-`isolation_level = None`, its SQL controls transaction boundaries. With the
-binding's implicit transaction handling, a write can trigger a `BEGIN`.
-Substituting `executescript()` can change those boundaries.
+For an expected-error file use `.bail off` and launch without `-bail`. A returned prompt confirms that the file finished. A nonzero waited status records a diagnostic even when subsequent statements succeeded. In 008, `.echo on` makes the final LIMIT 0 visible despite its empty result. The four manual prompt exercises run after their successful files.
 
-Use a shell without `set -e` and record stdout, stderr and the immediate status
-separately. Compare the actual columns and rows with the lesson's predictions.
-A row containing `None` holds SQL NULL at that position. An empty list means
-zero rows. For an expected failure, check which statement failed, its phase,
-error class, code, name and message category, and any rows that should survive.
-Status 1 alone cannot establish the intended error.
+For qualified batch replay of a memory file, deliver its complete bytes at stdin after any required fixture, on the same connection. Enable continuation for an expected error. Capture stdout, stderr, EOF and waited status separately. Check each recovery row. Use the interactive same-handle setting gate in 020/041 and the qualified handle schedules in the four file-backed lessons.
 
-Keep the supplied toy inputs, one connection and at most 100 rows. Do not
-expand a fixture or introduce clock-dependent or random inputs. Exclude personal databases, external
-data files, extensions, network calls, package installation and ad hoc probes.
-Stop on a failed gate, an unexpected result or an unexpected artifact.
-File-backed work, native CLI and API procedures have separate gates. VACUUM
-execution remains parked.
+In the qualified POSIX batch route, Lesson 001 uses its full SQL file:
 
-## Platform routes and their limits
+```sh
+"$SQLITE_BIN" -safe -init /dev/null -batch -bail -box -header -nullvalue NULL :memory: < lessons/001/01-select-literals.sql
+```
 
-Try the existing-interpreter procedure first on every POSIX host. The optional
-installation commands here are **officially documented, unexecuted** alternatives
-for someone who separately chooses to provision a runtime. They were checked
-against official sources, not run. They assume that the named package manager
-already exists and is appropriate for that OS release. Review its proposed
-changes; installation is not an automatic response to a failed lesson gate.
-After any separately chosen setup, resolve the direct interpreter and run the
-same `runtime` selector. Package listings are not linked-runtime measurements.
-
-| Platform / route | Evidence and actionable selection or setup | Course status |
-|---|---|---|
-| macOS, existing Python | Discover with `command -v python3`, resolve its actual executable and use the metadata gate above. The local 3.12.7 build is one observed installation, not evidence for every macOS Python. | **Locally verified** only for the recorded host; other installations **conditional**. |
-| macOS, Homebrew | With Homebrew already installed, the official [Python 3.12 formula](https://formulae.brew.sh/formula/python@3.12) documents `brew install python@3.12`, a dependency on `sqlite`, and `python3.12` under the Homebrew prefix's `bin`. Locate that versioned executable in the actual prefix and review its target; unversioned `python3` may select something else. | **Officially documented, unexecuted; conditional** on the formula's current OS/architecture support and the actual linked runtime. No Homebrew installation is assumed. |
-| macOS, MacPorts | Independently, the official [python312 port](https://ports.macports.org/port/python312/) documents `sudo port install python312` and `port contents python312`. Use the latter's installed-file listing to locate the versioned executable and inspect its target. The [Python 3.12 Portfile](https://raw.githubusercontent.com/macports/macports-ports/master/lang/python312/Portfile) declares a `sqlite3` library dependency. | **Officially documented, unexecuted; conditional** on the installed port and linked-runtime gate. MacPorts is not interchangeable with Homebrew. |
-| macOS, python.org | Follow the official [Mac installation instructions](https://docs.python.org/3.12/using/mac.html): choose a supported Python 3 installer, then resolve its framework executable, including any `/usr/local/bin` symlink. The [3.12.7 release page](https://www.python.org/downloads/release/python-3127/) documents a universal2 installer; it identifies a historical release, not the provenance of the locally tested build or a recommendation to pin an old patch. | Installer route **officially documented, unexecuted**. Its linked SQLite version is **unverified here**; confirm it after selection. Preserve Apple-managed Python files. |
-| Debian 13 (trixie) | Official package records list [python3 in the 3.13 series](https://packages.debian.org/trixie/python3) and [libsqlite3-0 in the 3.46.1 series](https://packages.debian.org/trixie/libsqlite3-0). If separately provisioning this release, `sudo apt install python3` uses the documented [APT install operation](https://manpages.debian.org/trixie/apt/apt.8.en.html). Select the resulting interpreter through discovery and target inspection. | **Officially documented, unexecuted; conditional**. Debian 12's [3.40.1 library listing](https://packages.debian.org/bookworm/libsqlite3-0) is below this course's gate; do not lower the gate or mix releases to pass. |
-| Ubuntu 24.04 LTS (noble) | Official records list [python3.12](https://packages.ubuntu.com/noble/python3.12) and [libsqlite3-0 in the 3.45.1 series](https://packages.ubuntu.com/noble/libsqlite3-0). The [APT package-management procedure](https://ubuntu.com/server/docs/how-to/software/package-management/) supports `sudo apt install python3.12` when separately provisioning this release. Resolve the installed `python3.12`, then use it as `PYTHON_BIN`. | **Officially documented, unexecuted; conditional**. Other Ubuntu releases need their own package/version check. |
-| Fedora | The [Fedora Python guide](https://developer.fedoraproject.org/tech/languages/python/python-installation.html) describes preinstalled Python. Use existing `python3` discovery and the course gate. The [version-specific interpreter guide](https://developer.fedoraproject.org/tech/languages/python/multiple-pythons.html) identifies system Python 3.14 on Fedora 43 and 3.13 on 41/42; [sqlite-libs listings](https://packages.fedoraproject.org/pkgs/sqlite/sqlite-libs/) distinguish library packages by release. | Selection route **officially documented, unexecuted; conditional**. Those listings do not prove which library your Python loaded. No generic Fedora installation or upgrade is needed for this guide. |
-| Arch Linux, x86_64 | Official [Python package metadata](https://archlinux.org/packages/core/x86_64/python/) lists `sqlite` as an optional database-integration dependency; [SQLite metadata](https://archlinux.org/packages/core/x86_64/sqlite/) lists the library package. On an already maintained, synchronized Arch installation, the [pacman install operation](https://man.archlinux.org/man/pacman.8.en) supports `sudo pacman -S python sqlite` if separately provisioning. Review both packages, then resolve the interpreter and check it. | **Officially documented, unexecuted; conditional**. Rolling versions and optional dependencies preclude a fixed-version promise; this is not an upgrade or partial-upgrade recipe. |
-| WSL2 Linux guest | In Windows, Microsoft's documented `wsl.exe --list --verbose` identifies the installed distribution and WSL version. Open that distribution's Linux shell and follow its release-specific route above with a **Linux** Python, not a Windows executable. If WSL is absent, consult [Microsoft's installation prerequisites](https://learn.microsoft.com/en-us/windows/wsl/install) as a separate setup task. | WSL discovery **officially documented, unexecuted**; course replay **conditional**, with no local WSL evidence. |
-| Native Windows / PowerShell | Reading is available. This repository's POSIX `env -i` invocation and file lessons' ownership, `O_NOFOLLOW` and process procedures have no established native Windows adaptation. | Execution **unverified**; no translated PowerShell replay recipe is claimed. |
-
-For WSL, keep Linux work in the Linux guest filesystem. Microsoft's
-[filesystem guidance](https://learn.microsoft.com/en-us/windows/wsl/filesystems)
-distinguishes it from Windows-mounted paths such as `/mnt/c`. That guidance is
-not proof of SQLite locking. Use a private guest-local directory for file-backed
-lessons; shared, synchronized, network and Windows-mounted directories are
-excluded from this course's file procedure. Even a guest-local directory still
-needs independently validated local locking and all the other file gates.
+Lesson 002 uses the full setup and then the full lesson in one fresh
+process. Its empty result adds no box. The pilot verified both exact
+positive batch inputs, separate from the interactive diagnostics.
 
 ## Run the first memory example
 
-After the runtime gate and source review, within your chosen execution scope,
-run each case separately from the repository root. Use a shell **without
-`set -e`**, so the intentional failure does not prevent recording its status.
-Keep stdout, stderr and the immediately following status distinct. Do not redirect
-output into arbitrary files.
+In a fresh qualified non-safe shell, enter `.read lessons/001/01-select-literals.sql`. The heading stays
+`answer` as the value changes from 1 to 2. Enter the marked typo
+manually, correct it at the returned prompt, then quit.
+[Lesson 001](lessons/001/README.md) · [01-select-literals.sql](lessons/001/01-select-literals.sql)
 
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py baseline
-printf 'exit=%s\n' "$?"
-```
-
-Successful baseline stdout is:
-
-```text
-HOST-BINDING FALLBACK
-columns: ('answer',)
-rows: [(1,)]
-```
-
-Stderr is empty and status is 0. The connection evaluates `SELECT 1 AS answer;`
-and closes before exit. Continue with the changed expression, then the typo:
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py variation
-printf 'exit=%s\n' "$?"
-```
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/001/lesson.py malformed
-printf 'exit=%s\n' "$?"
-```
-
-| Case | Locally verified result | Host status |
-|---|---|---|
-| `variation` | Same label and columns, `rows: [(2,)]`; empty stderr | 0 |
-| `malformed` | Stdout only `HOST-BINDING FALLBACK`; stderr reports `OperationalError`, code `1`, name `'SQLITE_ERROR'`, message `'near "SELEC": syntax error'`; no columns or rows | 1 |
-
-The negative case's status 1 is expected **only with that syntax-error category
-for the fixed `SELEC` input**. Another error or an unexpected status is a failure.
-The expression example maps any caught SQLite error to 1; that number alone cannot certify
-the intended error. Wording can vary on another runtime. Python's labels,
-tuples, lists and exit policy are host presentation, not SQLite CLI output.
-Every SQL invocation starts fresh literal `:memory:` state and closes it;
-these observations establish no durable-file behavior.
+For Lesson 002, start fresh and enter setup once. In the separately
+qualified file-load route, use `.read lessons/002/setup.sql`, wait for
+the prompt, then use `.read lessons/002/01-order-and-filter.sql` for the three
+successful queries. Predict two labels, one, then zero. After the
+attempted NULL insertion, repeat the first SELECT and check that alpha
+and beta survive. Quit and wait.
+[Lesson 002](lessons/002/README.md) · [setup.sql](lessons/002/setup.sql) · [01-order-and-filter.sql](lessons/002/01-order-and-filter.sql)
 
 ## Try windows after the relational prerequisites
 
-[Window frames](lessons/028/README.md) builds on [aggregation](lessons/012/README.md) and [row sources](lessons/008/README.md), using only three
-toy rows. Read its complete instructions and [source](lessons/028/lesson.py).
-It shares no database with the expression example. Preserve this order and check each result
-before moving on:
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/028/lesson.py runtime
-printf 'exit=%s\n' "$?"
-```
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/028/lesson.py baseline
-printf 'exit=%s\n' "$?"
-```
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/028/lesson.py variation
-printf 'exit=%s\n' "$?"
-```
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/028/lesson.py boundary
-printf 'exit=%s\n' "$?"
-```
-
-| Selector | Locally verified outcome | Host status |
-|---|---|---|
-| `runtime` | Python 3.12.7 / SQLite 3.43.2; no connection | 0 |
-| `baseline` | Two statements without result sets, then `[(1, 1), (2, 3), (3, 6)]` | 0 |
-| `variation` | Two statements without result sets, then `[(1, 3, 1, 1), (2, 3, 1, 2), (3, 6, 3, 3)]` | 0 |
-| `boundary` | Statement 1 execute rejects window placement in WHERE: `OperationalError`, `1`, `SQLITE_ERROR`, `misuse of window function row_number()`; no cursor result or fetch | 1 |
-
-The first three cases have empty stderr; boundary diagnostics go to stderr.
-The source also prints exact SQL, phases and actual column labels; compare them
-with the complete lesson, not just the last row or exit code. Baseline `ROWS`
-over unique toy ids accumulates 1, 3, 6. Variation `RANGE` over `k` includes both
-`k=1` peers, giving 3, 3, 6; ranks are 1, 1, 3 and separately ordered row numbers
-are 1, 2, 3. Final `ORDER BY id` determines output order. Status 2 indicates a
-gate, unexpected error/success or mismatch, not an accepted boundary.
-
-SQL excerpts in `course/` are reading excerpts, not complete runnable commands.
-There is **no general-purpose test suite or package manifest** here. Verification
-uses the existing fixed selectors and source-grounded reports; there is no
-`make test`, `pytest`, compiler step or general runner to invoke.
-
-| Later branch | What to check before treating it as executable |
-|---|---|
-| [UPSERT](lessons/021/README.md), [table organization](lessons/025/README.md), [generated column](lessons/026/README.md) | Conditional UPSERT/RETURNING, STRICT/WITHOUT ROWID and generated-column syntax/build gates (see the individual lessons). |
-| [JSON](lessons/035/README.md), [FTS5](lessons/036/README.md), [R*Tree](lessons/037/README.md) | JSON, FTS5 and R*Tree availability on the actual build; historical availability does not make them universal prerequisites. |
-| [prepared statement](lessons/038/README.md), [extension](lessons/039/README.md), [VFS](lessons/040/README.md), [defensive policy](lessons/045/README.md) | Documentary contracts only; no executed native C/API, extension, VFS or defensive-policy trace. |
-| [VACUUM](lessons/043/README.md) | VACUUM execution remains parked because actual vendor temporary-file containment is unproved. Reading only; no execution command is supplied here. |
+One fresh connection holds the fixture for both successful queries.
+With ROWS the running sums are 1, 3 and 6. With RANGE the two peers
+at `k=1` both get sum 3 and rank 1. The numbered file includes the invalid WHERE use and reads the two input values after the diagnostic. Quit and wait before reloading the fixture.
+[Window baseline](lessons/028/README.md#baseline--accumulate-values-by-row-position) · [setup.sql](lessons/028/setup.sql) · [01-window-frames-and-placement.sql](lessons/028/01-window-frames-and-placement.sql)
 
 ## Treat file lessons as a separate operation
 
-Persistence, rollback locking, WAL and backup are **not routine first runs**. Reading them requires no
-database opens. Their historical local APFS evidence is not proof of crash
-survival, power-loss durability, arbitrary filesystem safety or production backup
-safety. A separate safe execution scope must cover their complete procedures.
-
-Begin with [Owned file protocol](goals/CONVENTIONS.md#owned-file-protocol) and,
-for two processes, the [general unverified CLI concurrency protocol](goals/CONVENTIONS.md#concurrency-protocol).
-For the fixed Python process schedules, read the appropriate lesson's full operator gate and every source line:
+Persistence, rollback locking, WAL and backup require their own exact
+authorized procedures. Their reviewed Linux/ARM64 SQLite 3.49.2 runs
+establish clean reopen, the observed lock/checkpoint schedule and an
+independent backup on supported local storage. Start by reading each
+applicable procedure, fixture and numbered files, before any database open.
+[Owned-file protocol](goals/CONVENTIONS.md#owned-file-protocol) · [Concurrency protocol](goals/CONVENTIONS.md#concurrency-protocol)
 
 | Lesson | Exact operator entry | Source |
 |---|---|---|
-| 029 persistence | [Owned-file gate before mkdir or SQL](lessons/029/README.md#2-owned-file-gate-before-mkdir-or-sql) | [lesson.py](lessons/029/lesson.py) |
-| 030 rollback locks | [Owned-directory gate](lessons/030/README.md#owned-directory-gate-before-mkdir-or-execution) | [lesson.py](lessons/030/lesson.py) |
-| 031 WAL | [Owned-directory gate](lessons/031/README.md#owned-directory-gate) | [lesson.py](lessons/031/lesson.py) |
-| 042 backup | [Resource gate before mkdir or database opens](lessons/042/README.md#resource-gate-before-mkdir-or-database-opens) | [lesson.py](lessons/042/lesson.py) |
+| 029 persistence | [Owned-file gate before mkdir or SQL](lessons/029/README.md#2-owned-file-gate-before-mkdir-or-sql) | [setup.sql](lessons/029/setup.sql) · [01-commit-marker.sql](lessons/029/01-commit-marker.sql) · [02-read-committed-marker.sql](lessons/029/02-read-committed-marker.sql) · [03-rollback-second-marker.sql](lessons/029/03-rollback-second-marker.sql) · [04-inspect-pages.sql](lessons/029/04-inspect-pages.sql) · [05-final-read.sql](lessons/029/05-final-read.sql) |
+| 030 rollback locks | [Owned-directory gate](lessons/030/README.md#owned-directory-gate-before-mkdir-or-execution) | [setup.sql](lessons/030/setup.sql) · [01-check-journal-mode.sql](lessons/030/01-check-journal-mode.sql) · [02-reserve-writer.sql](lessons/030/02-reserve-writer.sql) · [03-release-transaction.sql](lessons/030/03-release-transaction.sql) · [04-commit-first-update.sql](lessons/030/04-commit-first-update.sql) · [05-hold-read-lock.sql](lessons/030/05-hold-read-lock.sql) · [06-update-under-reader.sql](lessons/030/06-update-under-reader.sql) · [07-retry-commit.sql](lessons/030/07-retry-commit.sql) · [08-hold-exclusive-lock.sql](lessons/030/08-hold-exclusive-lock.sql) · [09-read-counter.sql](lessons/030/09-read-counter.sql) |
+| 031 WAL | [Owned-directory gate](lessons/031/README.md#owned-directory-gate) | [setup.sql](lessons/031/setup.sql) · [01-check-wal-settings.sql](lessons/031/01-check-wal-settings.sql) · [02-open-snapshot.sql](lessons/031/02-open-snapshot.sql) · [03-commit-new-value.sql](lessons/031/03-commit-new-value.sql) · [04-read-counter.sql](lessons/031/04-read-counter.sql) · [05-full-checkpoint.sql](lessons/031/05-full-checkpoint.sql) · [06-refresh-snapshot.sql](lessons/031/06-refresh-snapshot.sql) · [07-reserve-writer.sql](lessons/031/07-reserve-writer.sql) · [08-release-writer.sql](lessons/031/08-release-writer.sql) · [09-confirm-writer-release.sql](lessons/031/09-confirm-writer-release.sql) |
+| 042 backup | [Owned-file gate before mkdir or SQL](lessons/042/README.md#owned-file-gate-before-mkdir-or-sql) | [setup.sql](lessons/042/setup.sql) · [01-read-tokens.sql](lessons/042/01-read-tokens.sql) · [02-check-copy-integrity.sql](lessons/042/02-check-copy-integrity.sql) · [03-add-elm-to-source.sql](lessons/042/03-add-elm-to-source.sql) |
 
 Those procedures require previously absent, newly created, owned mode-700
 `.scratch/g029`, `g030`, `g031` or `g042` directories as applicable. Reject even
@@ -269,13 +140,19 @@ local storage with validated SQLite locking. Mode checks and `df` alone do not
 prove these properties. Require at least **10 MiB free**, and every permitted
 lesson file **below 1 MiB**. Stop on unexpected entries or growth.
 
-The rollback-lock and WAL examples use distinct Python processes, `timeout=0`, fixed acknowledgments,
-at most 60 seconds per step and a 300-second scheduled bound with shutdown
-reserve. Do not invoke their internal A/B roles manually or add retries.
-The full lesson procedures govern ordered execution, closed cursors/connections,
-process exit and independent readbacks. For backup, the backup callback-abort bound
-also needs the corresponding Python implementation reviewed; a version minimum
-alone does not establish it on another build.
+The rollback-lock and WAL examples use distinct foreground SQLite
+processes on the same owned file, with `.timeout 0` and fixed
+acknowledgments. Wait for the exact result or diagnostic and the
+acknowledgment before advancing. Each step has at most 60 seconds
+within a 300-second total bound, with 10 seconds reserved for shutdown.
+Use the stated release or rollback after each lock boundary. In the
+reviewed WAL schedule the stale update and writer contention both
+printed `database is locked (5)`, with different transaction states.
+
+Load each numbered phase on its specified handle. Preserve every close, reopen and two-process acknowledgment. For Lesson 042 qualify
+`.backup` for the selected CLI and literal destinations. Close the
+producing handles before reopening the copy read-only in a separate
+process. Check both files after the source change and failed destination.
 
 Cleanup is conditional: inventory first, prove all owning processes ended and
 handles closed, then identify each owned regular non-symlink file individually.
@@ -290,52 +167,26 @@ A `mode=ro` WAL reopen may create allowed WAL/SHM companions. Never remove live
 journal/WAL/SHM files or copy an unknown live `.db` alone as a backup. The
 [WAL documentation](https://www.sqlite.org/wal.html) explains companion-file
 state; [the backup lesson](lessons/042/README.md) uses engine-mediated backup, supported
-by the [SQLite backup API](https://www.sqlite.org/backup.html) and
-[Python Connection.backup](https://docs.python.org/3.12/library/sqlite3.html#sqlite3.Connection.backup).
-This guide supplies no file experiment, checkpoint or VACUUM quick-test command.
+by the [SQLite backup API](https://www.sqlite.org/backup.html).
+VACUUM execution is parked. [Maintenance contract and future gate](lessons/043/README.md)
 
 ## Troubleshoot the smallest relevant boundary
 
-| Symptom | Check | Likely cause | Smallest safe response |
-|---|---|---|---|
-| Python missing or intercepted | `command -v python3`, installation records and executable target | Missing interpreter, alias/function/shim or different PATH selection | Select a trusted existing direct interpreter; if none is available, keep reading and treat provisioning as a separate choice. |
-| Python version looks right but SQLite is too old | Lesson `runtime` output, especially linked SQLite | Interpreter is linked to a different library than expected | Stop SQL; review the selected distribution. Do not assume a CLI install updates this binding. |
-| Import or version gate fails | Exact stderr and immediate status | Missing standard-library binding or incompatible version/build | Stop. The expression example can report an uncaught import traceback rather than a uniform gate code; do not treat that as its deliberate SQL error. |
-| `env`/POSIX command or ownership API unavailable | Shell/platform and documented invocation | Native Windows or another unsupported command environment | Use reading mode or separately select a suitable POSIX environment; do not omit isolation flags to force a run. |
-| Intentional case exits 1 | Selector, phase, error class/code/name and message category | Expected malformed SQL or window placement rejection | Accept only the complete predicted result; preserve diagnostics. Status 1 alone is insufficient. |
-| Unexpected exit 2 | Usage, versions, actual output and source's stop branch | Gate failure, unexpected success/error or result mismatch | Stop that case and compare with its complete lesson. Do not disable checks or improvise SQL. |
-| JSON/FTS5/R*Tree unavailable | Actual module/function diagnostic and lesson gate | Build omits a conditional capability | Park that branch and continue independent reading; do not auto-install or load an extension. |
-| Scratch directory for this lesson exists or ownership is uncertain | Full inventory, creation history, ancestors and exclusive-use gate | Leftover or unowned state | Stop before opening anything; do not clear, reuse or change permissions to pass. |
-| `SQLITE_BUSY` / `SQLITE_BUSY_SNAPSHOT` | Numeric code, operation, transaction state and fixed schedule | Writer/reader contention (5) or stale WAL snapshot promotion (517) | Follow only the lesson's specified release/rollback transition. A blocked COMMIT can leave a live transaction; never retry blindly. |
-| WAL/SHM remnants | Ownership, exact allowed names, close/wait evidence and holder visibility | Live state, or allowed companions after read-only WAL reopen | Preserve until every cleanup gate passes; unexplained artifacts require investigation, not a sweep. |
-| CLI startup unverified | [Startup gate](goals/CONVENTIONS.md#runtime-and-startup-gate) | Vendor shell startup behavior has not been established | Use the accepted Python route. Do not invoke the CLI, even for version/help, until its own isolation gate is proved. |
-
-The upstream `-init /dev/null` option is a source-backed candidate, **not verified
-Apple vendor startup behavior**. Version/help flags alone do not establish safe
-startup. Do not probe personal `.sqliterc` or replace the gate by changing HOME.
-The [CLI manual](https://www.sqlite.org/cli.html) describes a separate shell with
-dot commands, formatting and file operations; Python evidence does not verify it.
+| Observation | Check |
+|---|---|
+| Startup cannot be qualified | Use the recorded prompt and read the numbered SQL files. Version output alone cannot establish isolation. |
+| `.read` refused in safe mode | Use the separately qualified non-safe file-load route, or read the recorded results. |
+| Successful SELECT displays no rows | Check the actual returned prompt or EOF and compare with a one-row NULL query. |
+| Error followed by a successful read | Preserve the original diagnostic and the readback. The earlier error can still determine final process status. |
+| Setup error or unexpected state | Quit and wait. Start fresh with the fixture once after checking the exact branch. |
+| Unsupported module or syntax | Read that lesson's capability gate and preserve the diagnostic. Continue with independent lessons. |
+| Scratch path already exists or closure is uncertain | Stop before opening or deleting anything. Preserve the exact path and inventory. |
 
 ## Read references with their evidence limits
 
-Official platform references above were accessed **2026-11-17**. They describe
-distribution options, not installations performed here; package revisions,
-supported OS releases and available builds can change. The support labels apply
-to the route, not to every future package version.
-
-Python references use the **3.12 documentation series**, which is maintained
-beyond patch 3.12.7. The exact [CPython v3.12.7 SQLite implementation](https://raw.githubusercontent.com/python/cpython/v3.12.7/Modules/_sqlite/connection.c)
-anchors the historical backup lifecycle. SQLite's live CLI, WAL and backup pages
-can describe releases and fixes newer than **3.43.2**. The shared conventions
-link the [official 3.43.2 source distribution](https://www.sqlite.org/2023/sqlite-amalgamation-3430200.zip)
-for the version-specific shell startup analysis. These documents were consulted
-for applicability, not treated as additional runtime traces.
-
-The commands newly checked for this guide were exactly the expression selectors
-`runtime`, `baseline`, `variation`, `malformed`, and the window selectors `runtime`, `baseline`,
-`variation`, `boundary`, with the isolation flags and immediate status capture
-shown above. All matched the recorded outputs/errors on the local host; no
-database, sidecar or bytecode artifacts appeared. No installation, file lesson,
-native CLI/C/API, extension or VACUUM execution was performed for this guide.
-Continue through the [course index](course/README.md) and each lesson's actual
-prerequisites, retaining those boundaries.
+The [CLI manual](https://www.sqlite.org/cli.html) describes current shell
+features. The [3.49.2 shell source](https://raw.githubusercontent.com/sqlite/sqlite/version-3.49.2/src/shell.c.in)
+anchors the verified build's startup and command behavior. The
+[3.43.2 compatibility target and historical binding observations](goals/CONVENTIONS.md)
+have separate evidence. Consult each lesson's build and capability gates
+before applying either set of observations to another installation.
