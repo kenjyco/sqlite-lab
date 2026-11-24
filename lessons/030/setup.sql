@@ -1,0 +1,3 @@
+PRAGMA journal_mode=DELETE;
+CREATE TABLE counter(n INTEGER);
+INSERT INTO counter VALUES(0);

@@ -1,0 +1,6 @@
+BEGIN;
+UPDATE stock SET n=8 WHERE id=1;
+INSERT INTO stock VALUES(1,9);
+SELECT id,n FROM stock ORDER BY id;
+ROLLBACK;
+SELECT id,n FROM stock ORDER BY id;

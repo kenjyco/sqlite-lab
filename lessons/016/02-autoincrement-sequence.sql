@@ -1,0 +1,6 @@
+CREATE TABLE ticket(id INTEGER PRIMARY KEY AUTOINCREMENT);
+INSERT INTO ticket VALUES(1),(2);
+DELETE FROM ticket WHERE id=2;
+INSERT INTO ticket DEFAULT VALUES;
+SELECT id FROM ticket ORDER BY id;
+SELECT seq FROM sqlite_sequence WHERE name='ticket';

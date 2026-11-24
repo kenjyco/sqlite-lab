@@ -1,0 +1,4 @@
+CREATE TABLE score(tag TEXT UNIQUE);
+INSERT INTO score VALUES('a');
+INSERT INTO score VALUES('a');
+SELECT tag FROM score;

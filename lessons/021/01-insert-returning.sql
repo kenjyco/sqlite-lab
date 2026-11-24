@@ -1,0 +1,2 @@
+INSERT INTO tally VALUES('red',1) RETURNING k,n;
+SELECT k,n FROM tally ORDER BY k;

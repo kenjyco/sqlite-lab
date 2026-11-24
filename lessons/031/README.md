@@ -1,244 +1,203 @@
 # WAL snapshots and checkpoint boundaries
 
-A WAL reader keeps its snapshot even after another connection commits. A new
-reader can see that commit before a checkpoint completes. This fixed two-process
-experiment separates snapshot visibility, checkpoint progress and writer contention.
+After the owned-file gate, initialize the reserved snap.db with [setup.sql](setup.sql) once and close. Open A and B on that inode and use [01-check-wal-settings.sql](01-check-wal-settings.sql) on both. Expect wal and 0 before opening the snapshot.
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI startup, formatting, diagnostics and
-process statuses remain unverified. Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md), prerequisite
-[Rollback-journal locking and transaction modes](../030/README.md), and every line of [lesson.py](lesson.py) before execution.
-The separately authorized host trace checks extended error metadata directly;
-code 517 is **not** inferred from CLI text. Only this lesson's new toy files qualify.
+This lesson follows [rollback-journal locking](../030/README.md). The
+[persistence and locking chapter](../../course/11-persistence-locking-and-wal.md)
+explains WAL snapshots and how they differ from rollback-journal reads.
 
-## Predictions — preserve BEFORE execution
+## Owned-directory gate
 
-New `.scratch/g031/snap.db` contains `counter(n INTEGER)`, initially one row `0`.
-The parent initializes and closes before two distinct finite child processes A/B.
-Each child opens one connection with `timeout=0`, `isolation_level=None`, and
-accepts only its own ordered fixed steps or quit. Never invoke A/B manually.
-Every SQL statement below is an individual `execute`, not `executescript`.
+Use SQLite 3.43.2 or later on a local filesystem with supported WAL shared
+memory and locks. Work from the standalone clone root with a direct,
+reviewed `SQLITE_BIN`. Apply the
+[SQLite startup checks](../029/README.md#1-qualify-the-sqlite-shell) and
+[owned-file checks](../029/README.md#2-owned-file-gate-before-mkdir-or-sql)
+using the paths below. The terminal route requires qualified non-safe startup
+with read-only sources, synthetic startup and history paths, and database
+writes confined to this lesson's owned directory. The commands assume a
+qualified POSIX empty init.
 
-The table records predictions; [observed results](#actual-evidence-and-stop) appear separately below.
+Confirm explicit authorization and exclusive use. Review ACLs on both lexical and physical ancestors. Inspect every lexical and
+physical ancestor without following symlinks, including dangling links.
+Ancestors must belong to root or the current user. The clone root and
+scratch directories must belong to the current user. Reject world-writable
+ancestors except root-owned sticky temporary ancestors. Review inherited ACLs and effective group access
+and leave permissions alone if the gate fails. Require at least 10 MiB free
+throughout (`df -k` Available at least 10240). If `.scratch` is absent, check
+space at the clone root before creating it with `mkdir -m 700 .scratch`.
+Verify the scratch root before creating anything within it.
 
-| Phase / step | Exact SQL | Prediction / acknowledgment |
-|---|---|---|
-| runtime | None | Python >=3.11, linked SQLite >=3.43.2; metadata only; status 0 |
-| Parent init | `PRAGMA journal_mode=WAL; CREATE TABLE counter(n INTEGER); INSERT INTO counter VALUES(0);` | Actual mode `wal` required; no explicit transaction; close before children |
-| A then B ready | Each: `PRAGMA journal_mode; PRAGMA wal_autocheckpoint=0;` | `wal`, then `0`; transaction false; distinct PID and `session-ready` each |
-| 1 A | `BEGIN; SELECT n FROM counter;` | Row `0`, transaction true; snapshot established by SELECT; `A-snapshot` |
-| 2 B | `BEGIN IMMEDIATE; UPDATE counter SET n=1; COMMIT; SELECT n FROM counter;` | Success while A reads; states true/true/false/false; row `1`; `B-committed` |
-| 3 A | `SELECT n FROM counter;` | Old row `0`, transaction true; `A-old` |
-| 4 B | `PRAGMA wal_checkpoint(FULL);` | One tuple `(1, log, checkpointed)`; actual nonnegative frame counts, checkpointed <= log; transaction false; `B-checkpoint-tried` |
-| 5 A | `UPDATE counter SET n=2;` | OperationalError **517 SQLITE_BUSY_SNAPSHOT**; no row; transaction **stays true**; `A-promotion-tried` |
-| 6 A | `ROLLBACK; BEGIN; SELECT n FROM counter; COMMIT;` | States false/true/true/false; new snapshot reads `1`; `A-new` |
-| 7 B | `PRAGMA wal_checkpoint(FULL);` | `(0, log, checkpointed)` with equal nonnegative counts; transaction false; `B-checkpoint-done` |
-| 8 A | `BEGIN IMMEDIATE;` | Success, transaction true; `A-writer` |
-| 9 B | `BEGIN IMMEDIATE;` | OperationalError **5 SQLITE_BUSY**; no row; transaction **false**; `B-writer-tried` |
-| 10 A | `ROLLBACK;` | Transaction false; `A-released` |
-| 11 B | `BEGIN IMMEDIATE; ROLLBACK;` | Success after release; states true/false; `B-released` |
-| Quit | No scheduled SQL | Each closes then `quit-closed`; wait for both actual exit statuses 0 |
-| Fresh parent reopen | URI `mode=ro`; `SELECT n FROM counter;` | Only after both children exited 0: row `1`, transaction false; close |
-| Postflight / cleanup | No SQL | Inventory allowed owned main/companions; prove no holders before targeted cleanup |
-
-JSON rows are lists, e.g. `[[0]]`, `[[1]]`, `[["wal"]]` or `[[0, log, checkpointed]]`.
-Columns are `journal_mode`, `wal_autocheckpoint`, `busy/log/checkpointed`, or `n`.
-Successful nonqueries have null columns/rows: no result set, not a SQL NULL row.
-Every actual statement prints SQL, phase, columns, rows, error, `in_transaction`,
-role and PID. The two expected errors must be at `execute (includes prepare)`,
-with exact class/code/name above and null columns/rows. Record actual messages;
-wording is not an acceptance constant. Step 4's busy result is a **result row**,
-not one of those exceptions. No exact frame count or sidecar presence is assumed.
-
-Unexpected mode, error, value, success at an expected error, acknowledgment,
-EOF, artifact or deadline stops dispatch. Require WAL or park: no emulation,
-extra retry/checkpoint SQL, synchronous-OFF setting, extensions or external DBs.
-Expected caught host errors do not imply nonzero process exit. Status 0 means
-scripted checks completed, **not independent acceptance**; status 2 means stop.
-
-## Portable reproduction — future authorized procedure
-
-From standalone clone root, follow [runtime discovery](../../goals/CONVENTIONS.md#host-binding-fallback)
-for a reviewed existing direct interpreter and ordinary shell variable
-`PYTHON_BIN`. No installation or silent substitution. Do not use `set -e`.
-Preserve stdout, stderr and immediate status separately; do not redirect to
-unowned files. First run only the metadata selector:
+Require `.scratch/g031` to be absent, including as an empty directory or
+dangling link. After checking space in `.scratch`, create the goal directory
+with `mkdir -m 700 .scratch/g031`. Verify its ownership, mode 0700, ordinary
+directory type and empty inventory. Before any SQLite open, reserve the
+main file. Use a reviewed shell whose no-clobber creation of a missing path
+is exclusive and does not follow a symlink.
 
 ```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/031/lesson.py runtime
-printf 'exit=%s\n' "$?"
+(umask 077 && set -C && : > .scratch/g031/snap.db)
 ```
 
-This opens no database and performs no filesystem preflight. `env -i` clears
-environment; `-I -S -B` isolates imports, omits site initialization and bytecode
-writes, not a sandbox. Children use the same reviewed `sys.executable -I -S -B`
-and inherit that cleared environment. Interpreter/standard library are trusted.
+Check success and verify the only entry is the new zero-byte `snap.db`,
+an owned regular file of mode 0600 with one link. The only allowed companions
+are `snap.db-journal`, `snap.db-wal` and `snap.db-shm`. Every present file
+must be regular, current-user-owned, non-symlink, single-linked and under
+1 MiB. Record device and inode numbers of ancestors, scratch directories
+and the main file. Recheck them before each open or reopen and cleanup.
+Inventory before and after each open and close and at the schedule
+boundaries. Stop on a replaced inode, unexpected entry, unexplained
+sidecar or other gate failure.
 
-### Owned-directory gate
+The WAL and shared-memory companions can exist when initialization closes,
+while either session is live and after the final read-only reopen. A
+read-only process on this WAL database can recreate those companions.
+Record what appears at each transition. The main-file-only requirement
+applies immediately after reservation.
 
-Apply the [owned-file protocol](../../goals/CONVENTIONS.md#owned-file-protocol)
-and [the rollback-locking lesson’s ancestor and exclusive-use checks](../030/README.md#owned-directory-gate-before-mkdir-or-execution),
-substituting only `g031` and `snap.db`. Reject pre-existing `.scratch/g031`, even
-empty; no reuse, clearing, renaming or alternative path. Creation history is an
-operator gate: the program can verify emptiness, not prove prior nonexistence.
-Before mkdir, inspect every literal route component/ancestor with individual
-native `ls -ld` checks. Reject symlinks and unexpected ownership; ancestors must
-be root/current-user-owned, and the checkout root, `.scratch` and `.scratch/g031` must belong to the current user.
-No world-write except root-owned sticky ancestors. Review group access and
-exclusive use; never chmod/chown ancestors to pass. Establish supported **local**
-locking and no other users/jobs; network/synchronized mounts are not suitable.
-Mode checks do not defend against hostile replacement or prove filesystem type.
+## Initialize WAL and start two terminals
 
-If `.scratch` is absent, first review its ancestors and root free space, then:
+Record the actual CLI version and build. Keep SQLite synchronization enabled
+throughout. With `umask 077` and the reserved file checked, start the
+initializer from the clone root:
 
 ```sh
-mkdir -m 700 .scratch
+"$SQLITE_BIN" -init /dev/null 'file:.scratch/g031/snap.db?mode=rw'
 ```
 
-Otherwise inspect it and skip that mkdir. Require Available >=10240 KiB:
+Enter these settings in each SQLite terminal in this lesson:
+
+```text
+.mode list
+.headers on
+.nullvalue NULL
+.timeout 0
+.bail off
+```
+
+At the initializer prompt, enter `.read lessons/031/setup.sql` once. Check for a `journal_mode` heading and one
+`wal` row. If WAL is unavailable, close and park the exercise. Enter
+`.quit`, wait for exit and record `printf 'exit=%s\n' "$?"` in the launch
+shell. Require status 0 and check the actual inventory before moving on.
+
+Label two separate terminals **A** and **B**, both in the clone root with
+the reviewed `SQLITE_BIN` set. Run this command once in each, recording its
+printed PID and `sqlite>` prompt. Leave both processes in the foreground on
+the same owned file.
 
 ```sh
-df -k .scratch
+sh -c 'umask 077
+printf "sqlite PID=%s\n" "$$"
+exec "$@"' sqlite "$SQLITE_BIN" -init /dev/null 'file:.scratch/g031/snap.db?mode=rw'
 ```
 
-Only after absence, ownership, locality, locking, exclusive-use and space gates:
+Starting with the launch of A, allow at most 300 seconds for the two
+sessions, with the last 10 seconds reserved for shutdown. Allow at most
+60 seconds for each readiness or numbered step. Verify the PIDs are
+distinct. Apply the settings above on both connections. Enter `.read lessons/031/01-check-wal-settings.sql` on each connection.
+
+Check the `journal_mode` heading with `wal` and `wal_autocheckpoint` with
+`0`. The second statement disables automatic checkpointing on that
+connection and returns its new threshold. On each terminal, enter
+`.print session-ready` on its own line, then wait for the exact
+`session-ready` acknowledgment and prompt from both.
+
+## Follow the snapshot and checkpoint schedule
+
+Run the complete input on the named live terminal. Check each result or diagnostic and returned prompt. Then enter the listed acknowledgment and wait for its exact reply and prompt before advancing. Record each checkpoint row under `busy|log|checkpointed`.
+
+| Step | Session | Whole file or manual input | Acknowledgment | Predicted observation |
+|---|---|---|---|---|
+| 1 | A | `.read lessons/031/02-open-snapshot.sql` | `.print A-snapshot` | BEGIN and SELECT read `0`. The SELECT establishes A's snapshot. |
+| 2 | B | `.read lessons/031/03-commit-new-value.sql` | `.print B-committed` | B begins, updates, commits and reads `1` while A still holds its read transaction. |
+| 3 | A | `.read lessons/031/04-read-counter.sql` | `.print A-old` | SELECT still reads `0` in A's old snapshot. |
+| 4 | B | `.read lessons/031/05-full-checkpoint.sql` | `.print B-checkpoint-tried` | FULL returns a result row with busy `1`. The nonnegative checkpointed frame count is less than the log frame count. |
+| 5 | A | Type `UPDATE counter SET n=2;` | `.print A-promotion-tried` | UPDATE from A's stale snapshot gets a BUSY-family error. A's read transaction stays open. |
+| 6 | A | `.read lessons/031/06-refresh-snapshot.sql` | `.print A-new` | ROLLBACK ends the old transaction. A begins again, reads `1` and commits. |
+| 7 | B | `.read lessons/031/05-full-checkpoint.sql` | `.print B-checkpoint-done` | FULL returns busy `0`. The two nonnegative frame counts are equal. |
+| 8 | A | `.read lessons/031/07-reserve-writer.sql` | `.print A-writer` | BEGIN IMMEDIATE reserves the writer. |
+| 9 | B | Type `BEGIN IMMEDIATE;` | `.print B-writer-tried` | BEGIN IMMEDIATE gets a BUSY error while A holds the writer. B has no transaction. |
+| 10 | A | `.read lessons/031/08-release-writer.sql` | `.print A-released` | ROLLBACK releases A's writer reservation. |
+| 11 | B | `.read lessons/031/09-confirm-writer-release.sql` | `.print B-released` | B can now begin IMMEDIATE and roll back. |
+
+Steps 4 and 7 are the only explicit FULL checkpoint attempts, both with
+busy timeout zero. Record all three fields and use the measured frame
+counts. Step 4 reports incomplete checkpoint progress in a result row.
+Steps 5 and 9 report statement errors. Any unexpected result, missing
+acknowledgment or timeout ends the schedule. No sleeps or speculative
+retries. Drain only the owned processes, rolling back open transactions
+where responsive, then close and confirm termination. Preserve uncertain
+files for review.
+
+## Check what survives
+
+Enter `.quit` in A and B, wait for both exits and run
+`printf 'exit=%s\n' "$?"` in each launch shell. Expect nonzero status in
+each deliberate error session. Their later successes are recorded by the
+results and acknowledgments from those steps.
+
+Once both PIDs have terminated, inventory the actual files and verify
+their ownership and the main-file identity again. Then open a fresh
+read-only terminal:
 
 ```sh
-mkdir -m 700 .scratch/g031
-ls -ld .scratch .scratch/g031
-ls -la .scratch/g031
+"$SQLITE_BIN" -init /dev/null -readonly 'file:.scratch/g031/snap.db?mode=ro'
 ```
 
-Require successful creation, mode 700 and empty ordinary non-symlink directory;
-no `mkdir -p`. Parent exclusively creates `snap.db` with `O_EXCL|O_NOFOLLOW`.
-Only `snap.db`, `snap.db-journal`, `snap.db-wal`, `snap.db-shm` may appear, each
-current-user-owned, regular, non-symlink, single-linked and **<1 MiB**. Need
->=10 MiB available throughout. Inventories print actual names/sizes and check
-ancestor/main-database identity and permissions within each process. Unexpected
-files, including dangling symlinks, block execution. No file is removed by code.
+Use the same settings. Enter `.read lessons/031/04-read-counter.sql` and require the `n` heading and
+the single row `1`. Enter `.quit`, wait, require status 0 and record the
+inventory, including any WAL/SHM created during the reopen. This checks
+which committed value survived these clean closes.
 
-WAL/SHM may exist at initialization close, while children are live, or after a
-read-only WAL reopen. Opening read-only does **not** guarantee no companion
-creation. The source requires database-only just after exclusive file creation,
-not between child starts/steps or after final reopen. Record actual inventories;
-never treat expected sidecar absence as a gate or delete live companions.
+The historical batch comparison used separate streams, EOF and waited process statuses. The procedure above uses returned prompts and waited exits.
 
-### Fixed experiment
+## Explain the two errors and the two checkpoint rows
 
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/031/lesson.py experiment
-printf 'exit=%s\n' "$?"
-```
+A WAL reader holds an end mark that bounds the committed data it can see.
+B can commit while A is reading. At step 5, promoting A's old snapshot to
+a writer would fork the committed history. SQLite documents this case as
+`SQLITE_BUSY_SNAPSHOT`. A takes a fresh snapshot by ending its old
+transaction. Step 6 reads the committed value before step 7 completes
+the checkpoint. Checkpointing transfers committed WAL pages to the main
+file while respecting the older readers that still hold snapshots.
+[WAL](https://www.sqlite.org/wal.html) · [Isolation](https://www.sqlite.org/isolation.html) · [Checkpoint PRAGMA](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint)
 
-The [general concurrency protocol](../../goals/CONVENTIONS.md#concurrency-protocol) describes the unverified CLI schedule. The fixed Python schedule below requires the
-exact previous acknowledgment before dispatch, <=60 seconds per step, 300-second
-scheduled total with shutdown reserve, finite `select`/`os.read` lines/records.
-No sleeps, races, generic commands or open-ended retries. Children validate their
-actual results before acknowledgment; parent prints actual records and verifies
-role/PID, result count and acknowledgment. Both zero exit statuses are printed
-before its fresh read-only reopen. Review all results, not just final status.
+The error in step 9 comes from the single writer slot being held by A.
+IMMEDIATE and EXCLUSIVE have the same locking effect in WAL. The WAL
+index uses shared memory, so these readers and writers must share a host
+with supported locking. [Transaction modes](https://www.sqlite.org/lang_transaction.html)
 
-Cursors close in `finally`; active transactions roll back and connections close.
-On failure, bounded quit/close/wait drains both children; termination/kill is a
-safety-only fallback, not a crash experiment. Preserve artifacts on failure.
-Any unconfirmed termination blocks cleanup and acceptance; resolve both owned
-PIDs through the operator's authorized containment procedure before proceeding.
-Shutdown-path source review is not evidence of fault-injection execution.
+The historical Python program, independently replayed on Python
+3.12.7 with SQLite 3.43.2, exposed code 517 at step 5 and code 5 at step 9.
+Both had message `database is locked`. Its transaction flags were true and
+false respectively. Its two checkpoint triples were `1|1|0` and `0|1|1`.
+On the CLI, classify the errors from the statements and their contexts.
+Record numeric codes only when the shell exposes them.
 
-### Postflight and conditional targeted cleanup
+## Reset safely
 
-```sh
-ls -la .scratch/g031
-```
+Finish or roll back transactions and confirm every statement, connection and
+owned process has closed, including the initializer and final reader.
+Check exact present paths for holders with a reviewed native inspector such
+as `lsof`, accounting for its visibility limits. Recheck the inventory
+and identities. Uncertain closure, a replaced inode, an unexpected entry
+or an unexplained sidecar blocks cleanup.
 
-Prove parent and both reported child PIDs terminated and every owning connection
-closed, including final parent reopen. Review close/wait paths and statuses;
-use a reviewed native holder inspector for each exact existing file when
-available, recording visibility limits. Uncertain holders block cleanup. All
-companions remain until **all** owning connections close. Never copy a live main
-file alone as a backup. Allowed companions after read-only reopen are inventoried,
-not assumed absent. Reconfirm each present file belongs to this run, ordinary,
-owned, non-symlink, single-linked and <1 MiB; any unexplained artifact blocks.
-
-The following are an inventory of **conditional individual commands**, not an
-unconditional script. Skip absent companions. No globs or recursive deletion;
-never remove live WAL/SHM/journal. Failure does not authorize clearing and retry.
+For each present file individually proven owned, regular, non-symlink,
+single-linked and under 1 MiB, run only its applicable literal line.
+Skip absent companions. Never remove a live companion or copy a live main
+file alone as a backup.
 
 ```sh
 rm -- .scratch/g031/snap.db-journal
 rm -- .scratch/g031/snap.db-wal
 rm -- .scratch/g031/snap.db-shm
 rm -- .scratch/g031/snap.db
-ls -la .scratch/g031
-rmdir .scratch/g031
-ls -la .scratch
 ```
 
-Run `rmdir` only after proving emptiness; leave `.scratch` itself alone. Record
-cleanup independently, only after successful reviewed lifecycle/handle proof.
+Verify the directory is empty, run `rmdir .scratch/g031` and record the
+closing inventory of `.scratch`. Retain the scratch root. Establish the
+entire gate again for any new run.
 
-## Source-backed interpretation and limits
-
-[Official WAL](https://www.sqlite.org/wal.html) describes reader/writer overlap,
-reader end marks and checkpoint progress. A holds its old snapshot while B
-commits `1`; checkpoint inability to finish does not undo that commit or prevent
-a **new** reader from seeing it. Step 6's new transaction reads `1` before the
-second FULL checkpoint. Checkpointing moves committed WAL content to the main
-file; it does not refresh an existing reader's snapshot.
-[Isolation](https://www.sqlite.org/isolation.html) explains that promoting A's
-stale snapshot would fork history: step 5 requires actual host metadata 517,
-not ordinary writer contention. Step 9 is instead primary BUSY with no begun
-transaction because A already owns the single writer slot. WAL does not allow
-two writers. [Transaction modes](https://www.sqlite.org/lang_transaction.html)
-state EXCLUSIVE and IMMEDIATE have the same locking effect in WAL; this is a
-documented contrast with rollback-journal locking, **not an extra executable experiment**.
-[Checkpoint PRAGMA](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint)
-defines FULL and its busy/log/checkpointed result; automatic checkpoints are
-disabled on both child connections so the two scheduled attempts are explicit.
-
-These official live references may describe newer releases. WAL dates to 3.7.0;
-this lesson gates on >=3.43.2 and supported shared-memory/locking, not a claim
-that every historical build works. The operator must verify version applicability and
-source access independently. Clean final reopen proves surviving committed `1`
-across these clean closes only: no physical flush, crash recovery, power-loss,
-network-filesystem, fairness or timing guarantee follows.
-
-## Actual evidence and stop
-
-Observed independently on 2026-11-17 after full source review and preservation
-of predictions. The predictions above remain separate from these observations.
-Python was
-3.12.7 with SQLite 3.43.2; runtime status 0 with empty stderr. Experiment status
-0 included two distinct child processes, eleven ordered acknowledgments, both
-quit-closed acknowledgments and both waited exit statuses 0. Actual SQLite
-errors were JSON records; stderr contained only bounded file inventories.
-
-| Check | Actual independent observation |
-|---|---|
-| Initialization / ready | Actual `wal` at initialization and both ready checks; both auto-checkpoint results `0` |
-| Steps 1–3 | A read `0`, B committed/read `1`, A still read `0` in its old transaction |
-| Step 4 | FULL checkpoint returned `[[1, 1, 0]]`: blocked completion, one log frame and zero checkpointed |
-| Step 5 | A UPDATE failed at execute with `OperationalError`, code `517`, `SQLITE_BUSY_SNAPSHOT`, message `database is locked`; transaction remained true |
-| Steps 6–7 | A ended its old transaction, read `1` in a new one and committed; only then FULL returned `[[0, 1, 1]]` |
-| Steps 8–11 | A reserved the writer; B BEGIN failed with `OperationalError`, code `5`, `SQLITE_BUSY`, message `database is locked`, transaction false; after A rollback B began/rolled back successfully |
-| Shutdown / fresh reopen | Both children closed and exited before the parent independently reopened read-only and read `1`, then closed |
-| Files / cleanup | Live WAL reached 4152 bytes and SHM 32768 bytes; final read-only reopen left main 8192, WAL 0, SHM 32768 bytes. After all handles ended, each exact owned file was removed and the empty owned scratch directory removed; scratch root empty |
-
-All cursor columns, rows, exception phases, transaction states and acknowledgments
-matched the independent predictions. Distinct process IDs were verified per run;
-they are not portable expected constants. Frame counts and file sizes above are
-observations, not requirements for another build. Source close/wait paths,
-actual termination and supplementary native holder inspection supported cleanup;
-no live companion was removed. No source or SQL correction was needed.
-
-Official WAL, isolation, transaction and checkpoint sources were consulted
-2026-11-17. The basic snapshot, error and checkpoint contracts apply to 3.43.2.
-Acknowledged calls execute in sequence; this does not validate overlapping
-checkpoint/write races or assert that this target includes later SQLite fixes.
-The two checkpoints demonstrate progress separately from visibility: A's new
-read saw committed `1` before the completed checkpoint. Failure shutdown paths
-were source-reviewed, not fault-injected. Original CLI behavior and physical
-crash/power-loss durability remain unverified. Complete the cleanup checks before leaving this experiment.
-
-Next: [Indexes as access paths and constraints](../032/README.md).
-
-Course chapter · [Persistence, locking and WAL](../../course/11-persistence-locking-and-wal.md)
+Next, go from storage and transactions to
+[Indexes, query plans and VDBE](../../course/12-indexes-query-plans-and-vdbe.md).

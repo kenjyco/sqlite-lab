@@ -1,10 +1,14 @@
 # VACUUM as a bounded database rewrite
 
-**DOCUMENTARY maintenance contract reviewed 2026-11-17 / EXECUTION PARKED.** This is the permitted
-source-backed fallback, **not a fully verified VACUUM lesson**. No VACUUM lesson SQL,
-host API, CLI, database creation or containment experiment has been run. There
-is no `lesson.py` or executable host adaptation. Predictions below are not
-accepted engine-behavior observations.
+Read this documentary lesson alongside its [canonical goal](../../goals/043.md). Predict the 7-, 5- and 4-statement cases on paper. VACUUM execution remains parked.
+
+Will rewriting a database preserve a surviving row's identity? Follow the
+three hypothetical phases on one toy fixture. Predict what happens to the
+explicit key, then decide which page counts would need to be measured.
+
+**Documentary · VACUUM execution parked.** SQLite's source and maintenance
+contract describe the predictions below. The phase outputs, counts, sizes,
+timing, diagnostics and process statuses remain unobserved.
 
 Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md) and prerequisites
 [Persistence, pages and the pager boundary](../029/README.md),
@@ -49,15 +53,21 @@ is included.
 
 ## Why execution is parked
 
-The prerequisite runtime observations identify Python **3.12.7** linked to
-SQLite **3.43.2**. Metadata inspection identified a vendor system SQLite
-library. That version string does not establish that its implementation is
-identical to the upstream tag.
+The historical prerequisite observations on 2026-11-17 used Python
+**3.12.7** linked to a vendor SQLite **3.43.2** library. The course's native
+memory verification uses SQLite **3.49.2** on Alpine Linux/ARM64. Both describe
+specific environments. Confinement for maintenance depends on the exact build,
+VFS and runtime state used for the future run.
 
-In upstream 3.43.2 Unix source, the global `sqlite3_temp_directory` takes
-precedence over `SQLITE_TMPDIR`, followed by `TMPDIR` and fallback directories.
-Upstream initialization defaults that global to NULL. VACUUM uses an internal
-temporary ATTACH; attachment defaults to the connection's VFS. These source
+In upstream 3.43.2 Unix source, `unixTempFileDir` tries the effective
+`sqlite3_temp_directory` global first, then `SQLITE_TMPDIR`, `TMPDIR`,
+`/var/tmp`, `/usr/tmp`, `/tmp` and the current directory, choosing a usable
+directory. Upstream initialization defaults the global to NULL. VACUUM checks
+autocommit and other active statements, reconstructs the B-tree in an internal
+temporary attachment and copies it back. The attachment path passes the
+connection's VFS name to URI parsing. In the usual Unix delete-on-close path,
+SQLite can unlink a temporary filename while its descriptor remains open.
+Compile-time alternatives and runtime configuration affect these paths. These source
 facts explain the gate but do not prove the actual vendor library's native
 Unix VFS behavior, current global-pointer state, or temporary-file containment.
 A bounded matching-vendor-source lookup did not establish those facts; no
@@ -73,8 +83,9 @@ fallbacks for this documentary lesson.
 
 ### Future gate — not permission to execute now
 
-Within its authorized scope, a future run must establish all of the following
-before any maintenance database open or SQL:
+A future run requires separate owner authorization naming the exact build and
+confinement procedure. Establish all of the following before any maintenance
+database open or SQL:
 
 - The actual build and native Unix VFS, with documented temporary-file selection
   and sufficient evidence that its global-directory state and all applicable
@@ -87,9 +98,11 @@ before any maintenance database open or SQL:
   exclusive use, a local filesystem with supported locks, and current-user-owned
   ordinary scratch directories. Do not change permissions to force a gate through.
 - A **new**, previously absent `.scratch/g043`, then its new empty `tmp`
-  subdirectory, without reusing existing paths or following symlinks. The temp
-  directory must stay owned, writable and stable throughout the run.
-- At least **10 MiB** free and the toy database **less than 1 MiB**. Stop on
+  subdirectory, each created with mode 0700. The temp directory must stay
+  owned, writable and stable throughout the run.
+- At least **10 MiB** free throughout, with room for up to twice the original
+  database size in extra work space. Each permitted database or companion must
+  be a regular, owned non-symlink file strictly smaller than **1 MiB**. Stop on
   unexpected growth, ownership, paths, permission failures or resource limits.
 - Enumerated database files only: `.scratch/g043/compact.db`,
   `.scratch/g043/compact.db-journal`, `.scratch/g043/compact.db-wal`, and
@@ -186,7 +199,7 @@ behavior. Evidence must be collected only after a future gate passes.
 | Baseline | **NOT RUN** — no output, counts, sizes or status observed |
 | Variation | **NOT RUN** — no rewrite, integrity result, physical comparison or runtime observed |
 | Transaction boundary | **NOT RUN** — no diagnostic, surviving-state query or process status observed |
-| Source review | **DOCUMENTARY REVIEW ACCEPTED** on 2026-11-17 for the maintenance and gating contract; execution remains parked |
+| Historical source review | Independently reviewed on 2026-11-17 for the maintenance and gating contract; execution remains parked |
 | Runtime cleanup | **NOT NEEDED** — this documentary work created no database, temporary directory, sidecar, connection or runtime process |
 
 Independent documentary review checked the exact inputs, logical predictions,
@@ -198,8 +211,8 @@ coverage, not observed VACUUM behavior.
 ## Conditional cleanup for a future authorized run
 
 First finish/roll back transactions, finalize cursors/statements, close all
-connections and confirm every owned process has terminated. If handles are
-uncertain, stop without deleting anything. Inspect both `.scratch/g043` and
+connections and confirm every owned process has terminated. Check exact file
+holders. If handles are uncertain, stop without deleting anything. Inspect both `.scratch/g043` and
 its `tmp`; record inventories. An unexpected residual, even an apparently
 SQLite-generated temporary file, blocks cleanup pending ownership review.
 Do not infer confinement merely from an empty `tmp`.

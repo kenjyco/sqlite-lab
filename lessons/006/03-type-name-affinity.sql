@@ -1,0 +1,3 @@
+CREATE TABLE odd(a FLOATING POINT, b STRING);
+INSERT INTO odd VALUES('003','003');
+SELECT typeof(a),typeof(b) FROM odd;

@@ -1,0 +1,10 @@
+ATTACH DATABASE ':memory:' AS aux;
+CREATE TABLE aux.items(id INTEGER PRIMARY KEY,label TEXT);
+INSERT INTO aux.items VALUES(1,'aux');
+SELECT m.label,a.label FROM main.items m JOIN aux.items a ON m.id=a.id ORDER BY m.id;
+BEGIN;
+UPDATE main.items SET label='changed';
+UPDATE aux.items SET label='changed';
+ROLLBACK;
+SELECT m.label,a.label FROM main.items m JOIN aux.items a ON m.id=a.id ORDER BY m.id;
+DETACH DATABASE aux;

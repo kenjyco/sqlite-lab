@@ -1,0 +1,2 @@
+BEGIN IMMEDIATE;
+UPDATE counter SET n=2;

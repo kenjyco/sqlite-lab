@@ -1,0 +1,11 @@
+PRAGMA foreign_keys=ON;
+PRAGMA foreign_keys;
+CREATE TABLE parent(id INTEGER PRIMARY KEY);
+CREATE TABLE child(pid INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED);
+BEGIN;
+PRAGMA foreign_keys=OFF;
+PRAGMA foreign_keys;
+INSERT INTO child VALUES(9);
+INSERT INTO parent VALUES(9);
+COMMIT;
+SELECT pid FROM child;

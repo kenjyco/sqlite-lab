@@ -1,166 +1,60 @@
 # Transactional schema evolution
 
-## What happens to a schema change on rollback?
+Open the numbered SQL files and locate the ADD, RENAME and DROP operations. Which change should disappear at ROLLBACK, which new name should survive COMMIT, and which column should SQLite refuse to remove?
 
-ALTER TABLE changes a schema/data contract, not just a displayed heading.
-Baseline adds `rank INTEGER NOT NULL DEFAULT 0`: the existing row reads as
-`(1, 'north', 0)` inside the explicit transaction. Explicit ROLLBACK removes
-that schema change; the ordered schema-column query then returns only `id`,
-`name`. The default/read result does not establish a physical row-rewrite claim.
-Variation renames `name` to `title`, preserving the row's value. Explicit COMMIT
-makes the new name available to the following SELECT **in this connection**;
-there is no file, reopen or durability proof.
+The table metadata query requires SQLite 3.16.0+, RENAME COLUMN requires 3.25.0+, and DROP COLUMN requires 3.35.0+. Confirm the nonkey drop in file 03 succeeds before interpreting the primary-key error in file 04.
 
-The boundary cannot drop `id`, a PRIMARY KEY column. Its rejected alteration
-leaves `id,name` readable with `(1, 'north')` on the same connection. Supported
-ALTER operations have restrictions: arbitrary constraint or structural changes
-beyond them need SQLite's documented table-reconstruction procedure, with
-careful preservation of data and dependent schema objects. That is reasoning
-only here: no reconstruction, generalized migration, catalog editing or
-`writable_schema` is implemented. Views and foreign keys explain why dependent
-schema contracts matter; this fixture does not add dependency experiments.
+From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
-## Runtime and source-review gate
+## [01-rollback-added-column.sql](01-rollback-added-column.sql)
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
+The added column supplies default 0 for the existing row. Rollback restores the column list `id, name`.
 
-The [Python source](lesson.py) uses the standard-library `sqlite3` binding.
-Prerequisites: [Explicit transactions and statement errors](../017/README.md),
-[Views as stored queries](../022/README.md), [Foreign-key activation and deferred enforcement](../020/README.md).
-No prior code, connection or state is reused.
+Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
-From the clone root, follow shared [host-binding discovery and
-isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
-`PYTHON_BIN`. Require Python **>=3.11**, standard-library `sqlite3`, linked
-SQLite **>=3.43.2** (compatibility target **3.43.2**). Feature minima are
-**3.16.0** for table-valued PRAGMAs, **3.25.0** for RENAME COLUMN and **3.35.0**
-for DROP COLUMN. Version metadata alone is insufficient: the actual feature
-cases and diagnostic category below must pass. An unsupported DROP syntax
-error is not acceptance of the primary-key restriction. No extra SQL probes.
-
-Review exact [source](lesson.py) and preserve these predictions before authorized
-execution. `runtime` reports imported version metadata only, without a connection
-or SQL. Failed gates block SQL; do not install or substitute tools. In a shell
-without `set -e`, run each selector independently and capture stdout, stderr,
-versions and immediate status separately:
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/024/lesson.py runtime
-printf 'exit=%s\n' "$?"
-
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/024/lesson.py baseline
-printf 'exit=%s\n' "$?"
-
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/024/lesson.py variation
-printf 'exit=%s\n' "$?"
-
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/024/lesson.py boundary
-printf 'exit=%s\n' "$?"
+```text
+.read lessons/024/setup.sql
+.read lessons/024/01-rollback-added-column.sql
 ```
 
-Cleared environment and `-I -S -B` isolate startup and suppress bytecode writes;
-they are not an OS sandbox.
+Enter `.quit` and wait for status 0 before opening the next connection.
 
-## Predictions — preserve before execution
+## [02-commit-column-rename.sql](02-commit-column-rename.sql)
 
-Baseline / variation / boundary contain exactly **7 / 6 / 4 SQL statements**.
-Each owns a fresh literal `sqlite3.connect(":memory:")`, sets
-`isolation_level = None` before SQL, executes individually and closes in
-`finally`. That host setting disables Python's implicit BEGIN, not SQLite's
-implicit statement transactions. Only the specified SQL controls explicit
-BEGIN/COMMIT/ROLLBACK. No extra SQL, `executescript()` or host commit/rollback.
-`.bail off` is a CLI instruction, not SQL; the host implements only the intended
-expected-error continuation, not CLI behavior.
+After committing the rename, selecting title returns `(1,north)`.
 
-Exact numbered inputs (B = baseline, V = variation, D = boundary):
+Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
-| Positions | Exact SQL |
-|---|---|
-| B1, V1, D1 | `CREATE TABLE labels(id INTEGER PRIMARY KEY,name TEXT);` |
-| B2, V2, D2 | `INSERT INTO labels VALUES(1,'north');` |
-| B3, V3 | `BEGIN;` |
-| B4 | `ALTER TABLE labels ADD COLUMN rank INTEGER NOT NULL DEFAULT 0;` |
-| B5 | `SELECT id,name,rank FROM labels ORDER BY id;` |
-| B6 | `ROLLBACK;` |
-| B7 | `SELECT name FROM pragma_table_info('labels') ORDER BY cid;` |
-| V4 | `ALTER TABLE labels RENAME COLUMN name TO title;` |
-| V5 | `COMMIT;` |
-| V6 | `SELECT id,title FROM labels ORDER BY id;` |
-| D3 | `ALTER TABLE labels DROP COLUMN id;` |
-| D4 | `SELECT id,name FROM labels ORDER BY id;` |
+```text
+.read lessons/024/setup.sql
+.read lessons/024/02-commit-column-rename.sql
+```
 
-All successful DDL, DML and transaction statements predict **no result set**:
-`columns: None`, `rows: not fetched (no result set)`. This is distinct from an
-empty SELECT (`rows: []`). Failed execute has no returned columns/fetched rows.
+Enter `.quit` and wait for status 0 before opening the next connection.
 
-| Case / statement | Predicted cursor columns | Predicted fetched rows / outcome |
-|---|---|---|
-| B5 | `('id', 'name', 'rank')` | `[(1, 'north', 0)]` inside transaction |
-| B7 | `('name',)` | `[('id',), ('name',)]` after explicit ROLLBACK |
-| V6 | `('id', 'title')` | `[(1, 'north')]` after explicit COMMIT |
-| D3 | Unavailable: execute fails | Cannot drop PRIMARY KEY column |
-| D4 | `('id', 'name')` | `[(1, 'north')]` after rejected ALTER |
+## [03-drop-nonkey-column.sql](03-drop-nonkey-column.sql)
 
-Runtime, baseline and variation predict status **0**, empty stderr. Boundary
-predicts only statement-3 diagnostics on stderr and final status **1**:
-`OperationalError`, code **1**, name **`SQLITE_ERROR`**, at
-`statement 3: execute (includes prepare)` for the exact DROP SQL above.
-Anticipated message: `cannot drop PRIMARY KEY column: "id"`; incidental wording
-is not asserted.
+Dropping the nonkey column on a new probe table leaves only `keep`. This successful branch qualifies DROP COLUMN for the next experiment.
 
-Only that boundary position/class/code/name allows continuation on the **same
-connection**. Statement 4 success retains status 1. Because SQLITE_ERROR is
-generic, the guard is not acceptance: the independent reviewer must classify the
-actual diagnostic as **cannot drop a PRIMARY KEY column**, not an unrelated
-operational or syntax error, and compare surviving state. Other SQLite errors,
-wrong metadata and fetch failures stop immediately. Unexpected success at D3
-stops before SELECT with status **2**.
+Run the whole file on the empty connection.
 
-All selectors print `HOST-BINDING FALLBACK`. SQL cases print actual SQL and
-numbered execute phases, actual cursor column names, fetch phases and fetched
-rows, or explicit no-result-set labels. Exceptions report actual phase, SQL,
-class, code, name and message. Execute includes preparation; it does not
-separately instrument internal SQLite stages. SQLite supplies values and engine
-diagnostics; Python supplies exception wrappers, tuple/list formatting, labels,
-streams and process statuses (`None` represents SQL NULL). Host policy is
-**0** success, **1** caught SQLite error including the intended boundary,
-**2** usage/import/version gate or unexpected boundary success. These are not
-CLI statuses, and status alone never establishes acceptance.
+```text
+.read lessons/024/03-drop-nonkey-column.sql
+```
 
-## Actual evidence and stop
+Enter `.quit` and wait for status 0 before opening the next connection.
 
-Observed independently on 2026-11-17 after exact source review and preserved
-predictions. Runtime reported Python 3.12.7 / SQLite 3.43.2, status 0,
-empty stderr.
+## [04-reject-primary-key-drop.sql](04-reject-primary-key-drop.sql)
 
-| Case | Actual fetched rows, in order | Host status |
-|---|---|---|
-| baseline | `[(1, 'north', 0)]`; after ROLLBACK `[('id',), ('name',)]` | 0 |
-| variation | `[(1, 'north')]` using `title` after COMMIT | 0 |
-| boundary | `[(1, 'north')]` using `id,name` after rejected DROP | 1 |
+Dropping the primary key fails. The original table still returns `(1,north)`.
 
-Actual result columns matched the prediction table. Baseline and variation had
-empty stderr. Boundary statement 3, `ALTER TABLE labels DROP COLUMN id;`, failed
-at `execute (includes prepare)` with `OperationalError`, code **1**, name
-`SQLITE_ERROR`, message `cannot drop PRIMARY KEY column: "id"`.
-Independent review confirmed a primary-key restriction, not unsupported syntax.
-The later SELECT succeeded on the same connection with final host status 1.
-Successful statements without result sets numbered 5 / 5 / 2, including the
-baseline's explicit ROLLBACK and variation's COMMIT. All predictions matched.
+Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
-Explicit closure and process termination were verified. Complete before/after
-file and hash inventories were identical, with no database, sidecar or bytecode
-artifacts. Closure discards memory state; the earlier schema query separately
-established rollback. Stop after comparison and closure; park unexpected
-outcomes. CLI startup/presentation/diagnostics/status, file migration/reopen,
-physical durability, concurrency, crash recovery and timing remain unverified.
+```text
+.read lessons/024/setup.sql
+.read lessons/024/04-reject-primary-key-drop.sql
+```
 
-Sources: SQLite [ALTER TABLE](https://www.sqlite.org/lang_altertable.html)
-(including documented reconstruction) and [PRAGMA](https://www.sqlite.org/pragma.html).
-Sources consulted 2026-11-17. Reconstruction is documentary reasoning only.
-Live references may describe newer syntax; only the lesson's fixed 3.43.2 cases
-are in scope.
+At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-Continue to [STRICT and WITHOUT ROWID table contracts](../025/README.md). You can also return to query composition with [CTEs and bounded recursion](../027/README.md).
-
-Course chapter · [Views, triggers and schema evolution](../../course/08-views-triggers-and-schema-evolution.md)
+[Goal 024](../../goals/024.md) · [Course chapter](../../course/08-views-triggers-and-schema-evolution.md) · [Lesson 025](../025/README.md)

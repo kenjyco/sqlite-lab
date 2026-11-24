@@ -1,0 +1,3 @@
+BEGIN;
+INSERT INTO marker VALUES(1,7);
+COMMIT;

@@ -1,0 +1,2 @@
+CREATE TABLE labels(id INTEGER PRIMARY KEY,name TEXT);
+INSERT INTO labels VALUES(1,'north');

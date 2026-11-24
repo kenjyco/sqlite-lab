@@ -1,203 +1,226 @@
 # Persistence, pages and the pager boundary
 
-A committed row can survive a clean close and reopen; a rolled-back row does
-not. This lesson connects those observations to database pages and the pager,
-while keeping clean persistence separate from crash or power-loss durability.
+After qualifying the owned directory, run [setup.sql](setup.sql) once on the creating state.db connection, then [01-commit-marker.sql](01-commit-marker.sql). Predict which marker a fresh read-only connection will find.
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.** Original CLI-specific startup, presentation, diagnostics
-and exit-status evidence remains unverified. Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md), the prerequisites
-[Schema catalog and row identity](../013/README.md) and
-[Explicit transactions and statement errors](../017/README.md), and [lesson.py](lesson.py).
-This separately authorized file experiment extends the earlier in-memory host
-fallback; reading the conventions is not itself authorization for file access.
+This lesson builds on [row identity](../013/README.md) and
+[explicit transactions](../017/README.md). The
+[chapter on persistence and locking](../../course/11-persistence-locking-and-wal.md)
+explains what a clean reopen can show. You can work through the predictions
+before preparing a file.
 
-## Predictions — preserve BEFORE execution
+## 1. Qualify the SQLite shell
 
-The fixed experiment owns only `.scratch/g029/state.db` and its enumerated
-companions. Use tiny toy data, one connection at a time, zero lock timeout and
-individual `execute` calls, never `executescript`. `isolation_level=None` is set
-before SQL. Every cursor is explicitly closed; each connection is closed in
-`finally`, with host rollback first if a transaction remains open. There are no
-SQL/path arguments, extensions, arbitrary directory creation or deletion.
+Use the standalone clone root and a direct, reviewed `sqlite3` executable.
+Discover it with `command -v sqlite3` and set `SQLITE_BIN` to its absolute
+path after ruling out aliases, functions, shims and wrappers. The original
+compatibility target is SQLite 3.43.2. Follow the
+[startup gate](../../goals/CONVENTIONS.md#runtime-and-startup-gate) and the
+[operator's startup checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before invoking the binary, even for version information.
 
-The table records predictions; [observed results](#actual-evidence-and-independent-acceptance) appear separately below.
+Use a bounded disposable environment. Qualify the non-safe terminal launch
+for `.read` and the separate batch launch before using them. The POSIX
+commands below assume a qualified explicit empty init at `/dev/null`.
+Check default configuration and account-home lookup, editor, history, temp
+paths and inherited descriptors. Use synthetic startup and history locations.
+Keep reviewed SQL files read-only to the CLI and restrict database writes to
+the owned directory below. Personal files, network access, extension loading,
+shell escapes and other file reads are outside this exercise. Use only the literal fixture and numbered .read operands in this schedule. If you cannot qualify
+the startup or file boundary, stop at the predictions.
 
-| Phase | Prediction |
-|---|---|
-| `runtime` | Imported Python and linked SQLite metadata; no connection or SQL; Python >=3.11, SQLite >=3.43.2; status 0 if gate passes |
-| Baseline, `mode=rwc` | `PRAGMA journal_mode=DELETE` returns `[('delete',)]`; FULL assignment succeeds. Explicit readbacks return `[('delete',)]` and `[(2,)]`. Create table, BEGIN, insert `(1,7)`, COMMIT and close |
-| Independent `mode=ro` reopen | `SELECT id,n FROM marker ORDER BY id` returns `[(1, 7)]` |
-| Separate `mode=rw` reopen | BEGIN, insert `(2,9)`, ROLLBACK, close |
-| New `mode=ro` reopen | Rows still `[(1, 7)]`; page_size and page_count each one positive integer; close |
-| Header read | First 16 bytes `53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00`; next two encode page_size; compare actual bytes, not a guessed default |
-| Read-only write boundary | `INSERT INTO marker VALUES(3,11)` fails at execute (includes prepare): `OperationalError`, code `8`, name `SQLITE_READONLY`; record actual message (typically `attempt to write a readonly database`) |
-| Independent final `mode=ro` reopen | Still exactly `[(1, 7)]`; no id 2 or 3 |
-| Inventory / cleanup | Only owned `state.db` remains after clean closes; every owned file <1 MiB; confirmed handles terminated before targeted removal |
+## 2. Owned-file gate, BEFORE mkdir or SQL
 
-Only the two explicit baseline mode/synchronous readbacks supplement the original procedure's
-SQL, to verify the configuration rather than equate requesting it with observing
-it. No other probe SQL is added. Non-query statements report `columns: None`
-and `no result set; no fetch`. Predicted result labels are `('journal_mode',)`,
-`('synchronous',)`, `('id', 'n')`, `('page_size',)` and `('page_count',)` as
-applicable. The script prints actual labels and rows; independent review must
-compare them. Page size is a valid power of two from 512 through 65536; no exact
-page size, page count or allocation is predicted. Positive page count is not a
-benchmark.
+Use this procedure only with explicit authorization for the disposable file
+exercise. Review the [owned-file protocol](../../goals/CONVENTIONS.md#owned-file-protocol)
+before creating a directory. Confirm exclusive use on a local filesystem
+that supports SQLite locks. A network, synchronized or shared filesystem
+does not qualify.
 
-The expected boundary prints its **actual** class, code, name, message, SQL and
-phase on stderr, then closes the rejected-write connection before a fresh
-read-only readback. That expected, caught host exception is distinct from the
-**whole experiment status**: 0 means the scripted checks completed, including
-unchanged state after the boundary; 2 means a gate, mismatch, unexpected success,
-error or artifact blocked progress. Expected boundary diagnostics therefore make
-stderr nonempty even on status 0. A nonzero boundary CLI process status is only
-a prediction. The Python source does not launch the CLI or measure its status. Status 0 is not independent acceptance.
+Inspect every ancestor of both the lexical path you used to enter the clone
+and the physical path from `pwd -P`, including the clone root and `.scratch`
+if present. Inspect without following symlinks, including dangling links.
+Ancestors must be ordinary directories owned by root or your user. Require
+current-user ownership of the clone root, `.scratch` and the goal directory.
+Reject world-writable ancestors except root-owned sticky temporary
+ancestors. Check that group access and ACLs preserve exclusive use. Leave
+permissions alone if the gate fails.
 
-## Portable reproduction — future, separately authorized actions
-
-Work from the standalone clone root, not a lesson subdirectory. Do not execute
-until source review and explicit owned-file authorization are complete. Do not
-run concurrently or retry over a leftover directory. These commands are a
-manual procedure, not a script to paste blindly. Do not use `set -e`; retain
-stdout, stderr and immediate status separately without redirecting into unowned
-files. No install, private startup configuration or parent workspace is needed.
-
-### 1. Runtime discovery (no database)
-
-Follow the [shared discovery procedure](../../goals/CONVENTIONS.md#host-binding-fallback):
-
-```sh
-command -v python3
-```
-
-Review a direct existing Python 3.11+ executable, not an alias, function, shim
-or wrapper; resolve to the actual interpreter or stop. Set the ordinary shell
-variable to its reviewed absolute path (replace the placeholder):
-
-```sh
-PYTHON_BIN='/absolute/path/to/reviewed/python3'
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/029/lesson.py runtime
-printf 'exit=%s\n' "$?"
-```
-
-Require standard-library sqlite3 and linked SQLite >=3.43.2. Stop on any failed
-gate; do not silently substitute tooling. `env -i`, `-I -S -B` clear inherited
-environment, isolate imports, omit site initialization and suppress bytecode
-writes. This trusts the reviewed interpreter/standard library; it is not an OS
-sandbox. The metadata selector performs no database or directory operations.
-
-### 2. Owned-file gate, BEFORE mkdir or SQL
-
-Review the clone root and **every ancestor**, plus `.scratch` if present,
-using native metadata inspection (for example individual `ls -ld` calls on each
-actual ancestor). Reject symlinks and unexpected ownership. The program accepts root- or
-current-user-owned ancestors, requires the clone root, `.scratch` and `g029`
-to be current-user-owned, and rejects world-writable ancestors except root-owned
-sticky temporary-directory ancestors. Existing group permissions require
-operator review of trusted access; the mode bits alone do not establish
-exclusive use. Do not repair permissions or follow a symlink
-just to make a gate pass. Inspect the lexical path you used to reach the clone
-as well: a physical current-working-directory path can hide a symlink in that
-route. Any inability to establish safe ancestors blocks execution.
-
-Establish by operator review that the filesystem is **local**, supports SQLite
-locking, and is not a network/synchronized/shared mount. Neither `df` nor the
-program proves locking correctness. Establish exclusive use: no other user,
-process or background job may access this directory during the run. The checks
-are not protection against a hostile concurrent path replacement; stop if
-exclusive use cannot be guaranteed.
-
-Reject a pre-existing `.scratch/g029` **even if empty**. Do not reuse, empty,
-rename or substitute a different path with this lesson. The executable expects
-a pre-created empty directory and cannot prove its creation history; the
-operator's rejection of a pre-existing directory is a mandatory separate gate.
-If `.scratch` is absent, first review ancestors and available space at the
-clone root; only then create that one directory:
-
-```sh
-mkdir -m 700 .scratch
-```
-
-Skip that command if `.scratch` already exists and has passed the owned ordinary
-directory checks. Require **at least 10 MiB available**, using the 1-KiB-block
-Available column (>=10240), and confirm locality/locking separately:
-
-```sh
-df -k .scratch
-```
-
-Only after the gate and proof that the owned scratch directory was absent:
+Require at least 10 MiB free throughout the exercise. Check the Available
+column of `df -k` for at least 10240 blocks. If `.scratch` is absent, check
+space at the clone root first, then create `.scratch` with
+`mkdir -m 700 .scratch`. If it exists, apply the ownership, directory type
+and exclusive-use checks above. Recheck the directory and space with
+`df -k .scratch`. Require
+`.scratch/g029` to be absent, even as an empty directory or dangling link.
+After those checks, create and verify only the goal directory:
 
 ```sh
 mkdir -m 700 .scratch/g029
 ls -ld .scratch .scratch/g029
 ls -la .scratch/g029
+df -k .scratch/g029
 ```
 
-Use no `mkdir -p`. Verify successful creation, ownership, ordinary-directory type,
-no symlinks and an empty owned scratch directory. Enumerated future files are exactly
-`state.db`, `state.db-journal`, `state.db-wal`, `state.db-shm`; none may already
-exist, including dangling symlinks. The program independently checks the empty
-directory and all ancestors, and creates no directories. A failure leaves
-artifacts in place for review, not automatic cleanup.
+Verify mode 0700, ownership, ordinary directory type and empty inventory.
+The only database paths in the goal directory are `state.db`,
+`state.db-journal`, `state.db-wal` and `state.db-shm`. Inventory before and
+after every open and close, and during the run if a file appears. Each present
+file must be regular, current-user-owned, non-symlink, single-linked and
+strictly below 1 MiB. After clean closure expect only `state.db`. Record
+device and inode numbers for the checked ancestors, scratch directories
+and the main file as soon as it is created. Recheck these identities with
+native metadata tools before each reopen, the header read and cleanup. Stop
+on any replacement, unexpected entry, unexplained sidecar, out-of-bounds size
+or loss of exclusive use.
 
-### 3. Experiment and immediate status
+## 3. Commit, close and reopen
+
+Use one foreground SQLite process at a time. Record the actual CLI version
+and build. In the qualified shell, use a private file creation mask with
+`umask 077`. Use the launches below one at a time. At each `sqlite>` prompt
+enter these shell commands, one line at a time:
+
+```text
+.mode list
+.headers on
+.nullvalue NULL
+.timeout 0
+.bail off
+```
+
+Set a finite deadline for prompt return and process exit before starting.
+Wait for the prompt and inspect each result before sending the next line.
+A file may open lazily on first SQL access, so check the inventory after
+that access too. At the end of each phase, enter `.quit`, wait until the
+process exits, and record its status immediately in the launch shell with
+`printf 'exit=%s\n' "$?"`. Check the closed inventory before the next launch.
+On an unexpected result or timeout, stop sending lesson SQL. If the owned
+process is responsive and has an open transaction, roll it back. Confirm
+closure or retain the files for review.
+
+Start the only connection allowed to create the database, with an empty
+goal directory:
 
 ```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/029/lesson.py experiment
-printf 'exit=%s\n' "$?"
+"$SQLITE_BIN" -init /dev/null .scratch/g029/state.db
 ```
 
-Record the actual runtime, exact inputs, complete stdout/stderr, immediate
-status, each closed/reopened connection's rows, mode/synchronous observations,
-page values and header bytes separately from predictions. Stop on unexpected
-results, diagnostics, size growth, permission/locking failure or files. No
-additional SQL, crash injection, checkpoints, byte edits or retries are allowed.
-A failed run is not permission to clear its files and start again.
+Enter `.read lessons/029/setup.sql` once. The journal-mode assignment and
+readback should each produce a `journal_mode` heading and a `delete` row.
+The `synchronous` heading should show `2`, meaning FULL. Check the readbacks
+before proceeding. Enter `.read lessons/029/01-commit-marker.sql`. They should succeed without result rows. Quit and
+require exit status 0.
 
-After the process exits, inspect the directory without opening the database:
+Now launch a separate read-only process. Use this exact launch each time a
+new read-only terminal is called for:
 
 ```sh
-ls -la .scratch/g029
+"$SQLITE_BIN" -init /dev/null -readonly 'file:.scratch/g029/state.db?mode=ro'
 ```
 
-Require only the owned ordinary regular non-symlink `state.db` after successful
-clean closure, under 1 MiB. The program inventories only the four allowed names,
-requires current ownership and single links, checks every file's size, and
-stops on any other name/type/owner. It never deletes a sidecar. Unexpected
-companions after clean closure block acceptance and require investigation.
-After verifying ownership, size and absence of symlinks again, independently
-read only the first 18 bytes:
+Enter `.read lessons/029/02-read-committed-marker.sql`. Predict and check the
+entire result:
+
+```text
+id|n
+1|7
+```
+
+Quit and require status 0. This row survived the commit and a clean
+close/reopen.
+
+## 4. Roll back, then compare the pages and header
+
+Reopen the existing file for writing with `mode=rw`, which requires the
+file to exist:
+
+```sh
+"$SQLITE_BIN" -init /dev/null 'file:.scratch/g029/state.db?mode=rw'
+```
+
+Enter `.read lessons/029/03-rollback-second-marker.sql`. They should succeed without result
+rows. Quit and require status 0, then launch a new read-only process with the
+same read-only command as above. Enter `.read lessons/029/04-inspect-pages.sql`. Check
+for the `id|n` heading and only `1|7` again. Record the single integer below
+each of `page_size` and `page_count`. The page size must be a power of two
+from 512 through 65536, and the page count must be positive. Quit and require
+status 0.
+
+After confirming closure and the exact main-file identity again, read just
+the first 18 bytes:
 
 ```sh
 od -An -tx1 -N18 .scratch/g029/state.db
 printf 'exit=%s\n' "$?"
 ```
 
-Compare `od` bytes with the script's bounded `O_NOFOLLOW` header read. Decode
-bytes 16–17 (zero-based) as a big-endian integer: `256*b16+b17`, except encoded
-1 means 65536. It must equal actual `PRAGMA page_size`. For example, `10 00`
-would mean 4096, **not a predicted value**. The first 16 bytes must be exactly
-`SQLite format 3` plus NUL. Do not edit bytes. Header identity alone does not
-prove row persistence; the independent SQL reopens supply that separate evidence.
+Require status 0 and exactly 18 bytes. The first 16 must be the signature
+`SQLite format 3` followed by a NUL byte:
 
-### 4. Handle verification and conditional targeted cleanup
+```text
+53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00
+```
 
-Ensure the owned Python invocation has terminated, no owned jobs remain, and
-all transactions/cursors/connections/file descriptors have closed. Review the
-`finally` paths as well as observed process termination. Check for other holders
-using a reviewed native process/open-handle inspector if available (for example
-native `lsof` on each existing exact filename); record tool behavior and its
-permission/visibility limits. If handles cannot be ruled out, **stop without
-cleanup**. No live journal/WAL/SHM may be removed.
+For the remaining two bytes, multiply the first byte by 256 and add the
+second. A field value of 1 encodes 65536. Check that the decoded size equals
+the actual `PRAGMA page_size` result. For example, `10 00` decodes to 4096.
+The page size and count are measured on your run.
 
-Inventory again with `ls -la .scratch/g029`. For each present enumerated file,
-individually establish it belongs to this run, is current-user-owned, regular,
-non-symlink, single-linked and <1 MiB. Unexpected paths, uncertain ownership or
-uncertain handles block cleanup; investigate without widening deletion scope.
-The following is a command inventory, **not an unconditional script**. Run
-only each applicable individual line; skip absent companions. Even an allowed
-but unexpected companion requires review before removal:
+## 5. Reject a write and read back again
+
+Start a new read-only terminal using the command above. Enter this statement
+manually:
+
+```sql
+INSERT INTO marker VALUES(3,11);
+```
+
+Expect a read-only write rejection, typically
+`attempt to write a readonly database`, and a returned prompt. Record the
+actual diagnostic, then quit and check for a nonzero status. After closure,
+start another read-only terminal, enter `.read lessons/029/05-final-read.sql`
+and check for exactly `id|n` and `1|7`. Quit and require status 0. IDs 2
+and 3 should be absent.
+
+The historical batch comparison used separate streams, EOF and waited process statuses. The procedure above uses returned prompts and waited exits.
+
+## What survived and what the pages tell you
+
+`id INTEGER PRIMARY KEY` aliases the rowid. The table B-tree uses that
+integer as its key, and row records hold the column values. A secondary index
+would have its own index B-tree, with indexed values and the rowid in its
+keys for this table. The pager below the B-trees caches fixed-size pages and
+implements the storage boundary for atomic commit and rollback through the
+VFS. Page count describes database allocation. It cannot locate a record or
+tell you how many rows exist. [File format](https://www.sqlite.org/fileformat2.html) · [Architecture](https://www.sqlite.org/arch.html)
+
+DELETE journaling preserves the original page contents needed for rollback
+and deletes its rollback journal at successful commit. FULL requests
+synchronization as part of the commit protocol. The observed evidence here is
+a row surviving a clean close and reopen. Crash recovery and power-loss
+durability require different evidence. [Atomic commit](https://www.sqlite.org/atomiccommit.html)
+
+The historical Python program was independently replayed with
+Python 3.12.7 and SQLite 3.43.2. It observed page size 4096, page count 2
+and header bytes ending in `10 00`. Its binding surfaced `SQLITE_READONLY`
+(code 8) and the program completed with status 0 after catching the expected
+error and checking the final row. Those observations are specific to the
+historical host run.
+
+## Reset safely
+
+Finish or roll back any open transaction, finalize statements, and confirm
+that every owned process and handle, including the final read-only process,
+has closed. Check present exact filenames for holders with a reviewed native
+open-handle inspector such as `lsof`, accounting for its visibility limits.
+If closure or identity is uncertain, preserve the directory. Check ownership,
+size, link count, type and identity again. After a successful run the only
+remaining file should be `state.db`.
+
+The lines below are the exact cleanup inventory. Run each applicable removal
+individually, after proving ownership and closure. Skip absent companions.
+An unexpected path or unexplained companion blocks cleanup pending review.
+Never remove a live sidecar.
 
 ```sh
 rm -- .scratch/g029/state.db-journal
@@ -206,100 +229,8 @@ rm -- .scratch/g029/state.db-shm
 rm -- .scratch/g029/state.db
 ```
 
-After applicable removals, verify the directory is empty, remove it, and record
-the post-cleanup parent inventory:
+Verify the empty goal directory, use `rmdir .scratch/g029`, and record the
+closing inventory of `.scratch`. Retain the scratch root. A fresh run starts
+by establishing the entire gate again.
 
-```sh
-ls -la .scratch/g029
-rmdir .scratch/g029
-ls -la .scratch
-```
-
-Leave `.scratch` itself alone. No glob, recursive removal, broad sweep or
-automatic cleanup is permitted. Record cleanup independently as NOT RUN,
-verified, unexpected or blocked. Stop after verified cleanup.
-
-## What the observations mean — documentary mapping
-
-The [file-format B-tree section](https://www.sqlite.org/fileformat2.html#b_tree_pages)
-distinguishes **table B-trees** (interior page type 0x05, leaf 0x0d) from
-**index B-trees** (interior 0x02, leaf 0x0a). `marker` is an ordinary rowid table:
-`id INTEGER PRIMARY KEY` aliases the integer rowid, which is the table B-tree
-key; the row record holds column values. It is not a separately allocated
-secondary index just because its declaration says PRIMARY KEY. A secondary
-index, if one were created, would use an index B-tree whose key record includes
-indexed values and the rowid for this rowid-table case. **No secondary index is
-created or experimentally observed here.** WITHOUT ROWID tables have a different
-mapping and are outside this experiment.
-
-The [database header specification](https://www.sqlite.org/fileformat2.html#the_database_header)
-defines the magic string and page-size encoding. This is the source of the
-18-byte comparison, not evidence about individual cell placement. `page_count`
-counts database pages, not rows or index trees; schema pages, interior/leaf pages
-and other allocations make row-count-to-page-count inference invalid. We do not
-parse a B-tree page or infer its contents from the file size/header.
-
-The [architecture pager description](https://www.sqlite.org/arch.html)
-places the pager below the B-tree layer: it caches and reads/writes fixed-size
-pages and provides the atomic-commit/rollback storage boundary, working through
-the OS/VFS layer. It does not understand application rows or SQL expressions.
-DELETE journaling and FULL synchronization configure the baseline; the
-[atomic-commit account](https://www.sqlite.org/atomiccommit.html) explains the
-rollback-journal and flush protocol plus filesystem/hardware assumptions.
-Selecting FULL is not a measurement of physical media flush honesty.
-
-Clean COMMIT, explicit close and new read-only reopen demonstrate that `(1,7)`
-survived that **clean reopen** on this observed runtime/filesystem. Rolling back
-`(2,9)` and later independently reading only `(1,7)` distinguishes discarded
-transaction state. Rejecting `(3,11)` and reopening unchanged state demonstrates
-the read-only connection boundary on this clean owned file. None of these proves
-recovery after process kill, OS crash or power loss, concurrent safety, lock
-fairness, performance, physical page layout or arbitrary read-only-file safety.
-No crash durability test is authorized.
-
-## Actual evidence and independent acceptance
-
-Observed independently on 2026-11-17 after exact source review. The predictions
-above remain separate from these observations. Runtime was
-Python 3.12.7 / SQLite 3.43.2; runtime status 0 with empty stderr. Experiment
-status 0 included the expected read-only diagnostic on stderr.
-
-| Check | Actual independent observation |
-|---|---|
-| Configuration | `delete` returned by assignment and readback; synchronous readback `2` (FULL) |
-| Baseline reopen | `[(1, 7)]` after commit and close |
-| Rollback reopen | `[(1, 7)]`; inserted `(2,9)` absent |
-| Page metadata | `page_size=4096`, `page_count=2`; observed allocation, not a portable exact requirement |
-| Header | `53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00 10 00`; separate native `od` read agreed; `0x1000=4096` |
-| Boundary | Execute raised `OperationalError`, code `8`, `SQLITE_READONLY`, message `attempt to write a readonly database` |
-| Final new read-only connection | `[(1, 7)]`; ids 2 and 3 absent |
-| Resources and cleanup | Owned process terminated; all reviewed cursors/connections closed; only the 8192-byte owned regular `state.db` remained, no companions; exact file removal then empty-directory removal completed |
-
-Actual cursor labels matched every prediction. A native open-file inspection
-reported no holder; this supplements the reviewed single-process lifecycle and
-confirmed termination, rather than claiming universal process visibility.
-The scratch root remained empty. No runtime result required a SQL correction.
-Before execution, the directory gate was corrected to permit trusted existing
-group permissions and root-owned sticky temporary ancestors while retaining
-ownership, symlink and exclusive-use checks; filesystem permissions were not
-changed. New scratch directories used mode 700.
-
-Official file-format, architecture and atomic-commit sources were consulted
-2026-11-17. The header encoding and described storage/lifecycle contracts apply
-to 3.43.2; no newer syntax or physical durability guarantee is inferred.
-
-Acceptance requires independently reviewing exact SQL and actual output (not
-merely trusting this script's comparisons), mode DELETE and synchronous FULL,
-committed clean reopen, rolled-back row absence, the first-18-byte/PRAGMA
-agreement, positive page count, actual boundary phase/class/code/name/message,
-unchanged final reopened state, resource bounds and confirmed closure/cleanup.
-A metadata match alone does not establish the diagnostic category: review the
-actual message and fixed read-only INSERT context too. Record each stage as
-NOT RUN, verified, unexpected or blocked. Python labels, tuple formatting,
-transaction policy, stream routing and process status are host behavior, not CLI
-evidence. The acceptance is limited to these engine/host observations and documentary
-contracts; the original CLI-specific contract remains unverified.
-
-Next: [Rollback-journal locking and transaction modes](../030/README.md).
-
-Course chapter · [Persistence, locking and WAL](../../course/11-persistence-locking-and-wal.md)
+Next, use two connections in [Rollback-journal locking and transaction modes](../030/README.md).

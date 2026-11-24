@@ -1,0 +1,4 @@
+BEGIN IMMEDIATE;
+UPDATE counter SET n=1;
+COMMIT;
+SELECT n FROM counter;

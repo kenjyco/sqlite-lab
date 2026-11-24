@@ -1,0 +1,3 @@
+CREATE TABLE score(x INTEGER CHECK(x>0), tag TEXT UNIQUE);
+INSERT INTO score VALUES(1,'a');
+SELECT x,tag FROM score;

@@ -1,0 +1,12 @@
+INSERT INTO points VALUES(4,1,2,1),(5,1,2,1);
+ANALYZE;
+SELECT id FROM points WHERE x+y=3 ORDER BY id;
+EXPLAIN QUERY PLAN SELECT id FROM points WHERE y+x=3 ORDER BY id;
+EXPLAIN QUERY PLAN SELECT id FROM points WHERE x=1;
+PRAGMA automatic_index=OFF;
+PRAGMA automatic_index;
+SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;
+PRAGMA automatic_index=ON;
+PRAGMA automatic_index;
+SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;
+EXPLAIN QUERY PLAN SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;

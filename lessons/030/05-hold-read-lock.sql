@@ -1,0 +1,2 @@
+BEGIN DEFERRED;
+SELECT n FROM counter;

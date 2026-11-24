@@ -1,0 +1,4 @@
+ROLLBACK;
+BEGIN;
+SELECT n FROM counter;
+COMMIT;

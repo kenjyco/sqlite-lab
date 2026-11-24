@@ -1,18 +1,21 @@
 # Prepared statements and native API lifetime
 
+Read this documentary lesson alongside its [canonical goal](../../goals/038.md). Trace one prepared statement through its owned and borrowed resources.
+
 A prepared statement can be reused without rebuilding its SQL. The key is to
 separate execution state, bound values, borrowed result pointers and the
 connection's transaction state. This study follows each resource through those
 boundaries.
 
-**DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.**
+**Documentary · SQLite C API.** Trace the six baseline calls first. Predict
+which resources and bindings survive step, reset and finalize before checking
+the tables.
 Prerequisites:
 [One statement and one result](../001/README.md),
 [Data changes and surviving rows](../015/README.md), and
 [Explicit transactions and statement errors](../017/README.md).
 Read the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts).
 
-This is native C API reasoning, **not HOST-BINDING FALLBACK evidence**.
 Source inspection supports the resource-ownership predictions below. Official
 references were accessed and independently reviewed on **2026-11-17**, with
 binding-retention comments cross-checked against the 3.43.2 header input.
@@ -92,6 +95,14 @@ representations can also invalidate pointers. Never free that pointer or carry
 it across those boundaries. For the NULL variation below, inspect the type as
 `SQLITE_NULL`; it is not the string `"NULL"` or an empty result set.
 ([Column contract](https://www.sqlite.org/c3ref/column_blob.html).)
+
+**Input ownership.** The application retains its original string and SQLite
+takes its own copy before a successful bind with the `SQLITE_TRANSIENT`
+sentinel. If the caller instead supplies a real destructor with a non-NULL
+buffer and a nonnegative byte count, SQLite calls it when finished with that
+buffer, including if the bind fails. The documented exceptions are a NULL data
+pointer or negative byte count. This input lifetime is distinct from the
+borrowed result pointer exposed at ROW. [Fifth argument to bind](https://www.sqlite.org/c3ref/bind_blob.html)
 
 ### Controlled variation and successful release
 
@@ -202,7 +213,7 @@ installed-header capability or CLI version is established here.
 
 | Evidence | Actual status |
 |---|---|
-| Initial predictions and cited state tables | **DOCUMENTARY ACCEPTED** after independent source/ownership review |
+| Initial predictions and cited state tables | Historical documentary review on 2026-11-17 checked the source and ownership contracts |
 | Source-access date and target-version cross-check | Official references accessed 2026-11-17; 3.43.2 header-input binding comments cross-checked |
 | Baseline, variation, negative cases and cleanup at runtime | **NOT RUN**; all results and releases above are predictions |
 | Optional native executable trace | **NOT RUN**; separately bounded toolchain/runtime procedure required |

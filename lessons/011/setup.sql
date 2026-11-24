@@ -1,0 +1,4 @@
+CREATE TABLE bins(id INTEGER);
+CREATE TABLE contents(bin INTEGER, value INTEGER);
+INSERT INTO bins VALUES(1),(2);
+INSERT INTO contents VALUES(1,9),(1,4);

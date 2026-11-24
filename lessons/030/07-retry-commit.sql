@@ -1,0 +1,2 @@
+COMMIT;
+SELECT n FROM counter;

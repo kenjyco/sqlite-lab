@@ -1,0 +1,3 @@
+CREATE TABLE score(x INTEGER CHECK(x>0));
+INSERT INTO score VALUES(0);
+SELECT count(*) FROM score;

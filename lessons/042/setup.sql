@@ -1,0 +1,3 @@
+PRAGMA journal_mode=DELETE;
+CREATE TABLE tokens(id INTEGER PRIMARY KEY,label TEXT);
+INSERT INTO tokens VALUES(1,'oak');

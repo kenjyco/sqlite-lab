@@ -1,11 +1,15 @@
 # Defensive connection policy and bounded execution
 
+Read this documentary lesson alongside its [canonical goal](../../goals/045.md). Compare the effective connection limits with the statement’s byte length.
+
 Parameter binding, authorization, schema trust and resource limits address
 different parts of connection policy. This documentary study combines their
 contracts while keeping their limits and resource lifetimes explicit.
 
-**DOCUMENTARY — independently reviewed and accepted on 2026-11-17.**
-The call and state tables describe documented behavior. Optional native execution is **NOT RUN**.
+**Documentary · SQLite connection policy.** Compare the supplied SELECT
+and DELETE statements while keeping the fixture and policy fixed. For each row in the case table,
+predict which API returns first and who still owns the statement and
+connection. Native execution remains **NOT RUN**.
 Read the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts) and prerequisites
 [Prepared statement and native API lifetime](../038/README.md),
 [Integrity checks and PRAGMA scope](../041/README.md), and
@@ -13,8 +17,7 @@ Read the [native documentation contract](../../goals/CONVENTIONS.md#documentatio
 
 Target: **SQLite 3.43.2**. Nothing here executes SQL, opens a database, installs
 callbacks, probes native headers, compiles code or loads extensions. All fixture,
-return-code, state and cleanup descriptions are hypothetical. This is not a
-Python fallback trace or proof of C pointer ownership at runtime.
+return-code, state and cleanup descriptions are hypothetical.
 
 ## Initial predictions — before independent review
 
@@ -91,8 +94,15 @@ accepting untrusted SQL, after trusted fixture setup:
 2. Request `SQLITE_DBCONFIG_TRUSTED_SCHEMA` value 0, requiring `SQLITE_OK` and
    readback 0. This restricts dangerous function/virtual-table use from schema
    constructs; it does not make arbitrary directly submitted SQL safe.
-3. Leave extension loading disabled; never enable it for this exercise.
-   Deny the SQL `load_extension` function as well as disallowed operations.
+3. On a build with extension loading support, require successful
+   `sqlite3_enable_load_extension(db, 0)` to disable both the C loader
+   and SQL loader. Query
+   `sqlite3_db_config(db, SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION, -1, &effective)`
+   and require `SQLITE_OK` and effective value 0. This readback covers the
+   C loader only. The no-function baseline independently denies SQL
+   `load_extension` through the authorizer. A missing control, failure or
+   unexpected readback parks the affected future native case.
+   [3.43.2 configuration and loader contracts](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/src/sqlite.h.in)
 4. Install the authorizer and require its registration to return `SQLITE_OK`
    before any untrusted prepare. Its callback state must remain alive through
    preparation, stepping and possible automatic reprepare.
@@ -110,8 +120,11 @@ identifies a responsible trigger/view when applicable; do not assume it is
 always non-NULL. Consult the action-code parameter contract, not a guessed
 uniform interpretation. No exact callback order or invocation count is claimed.
 
-Prepare exactly `SELECT body FROM notes WHERE id=?1;`, inspect the tail for no
-additional statement, and bind with `sqlite3_bind_int(stmt, 1, 1)` before step.
+The target `auth.c` resolves the rowid alias to the explicit primary-key
+name `id` for this READ authorization. In the baseline prediction, preparing
+`SELECT body FROM notes WHERE id=?1;` leaves the tail at the terminating NUL.
+Bind with `sqlite3_bind_int(stmt, 1, 1)` before step.
+[3.43.2 authorizer implementation](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/src/auth.c)
 A bound value is data, not SQL syntax; it cannot stand for an identifier or
 an authorized operation. Check bind success rather than executing with an
 unintended binding. During the first ROW, inspect/copy the TEXT result while
@@ -189,7 +202,7 @@ cannot mask the length boundary. The future native call contract is:
 - The hypothetical `sqlite3_prepare_v2` call uses **nByte=257**, excluding a
   terminating NUL. Do not use -1 for this particular boundary contract.
   In 3.43.2 `prepare.c`, the `sqlite3Prepare` check `nBytes>mxLen`
-  for a positive byte count exceeding
+  in the positive-length copy path runs before parsing. Exceeding
   `SQLITE_LIMIT_SQL_LENGTH` yields `SQLITE_TOOBIG` (18). Thus effective 256 or
   lower predicts that primary code at prepare, without an exact message claim.
 - Restore `prior` and query with -1 to verify restoration, or close this owned
@@ -278,7 +291,7 @@ are **not a complete sandbox or production-hardening proof**.
 
 | Evidence item | Actual status |
 | --- | --- |
-| Initial predictions and cited case table | **DOCUMENTARY ACCEPTED**; independently checked against the original specification and official sources |
+| Initial predictions and cited case table | Historical documentary review on 2026-11-17 checked the original specification and official sources |
 | Source date/version applicability | Official references reviewed **2026-11-17**; exact 3.43.2 header input and named source conditions cross-checked |
 | Baseline, DELETE, budget and length cases | **NOT RUN**; no SQL or native callback execution |
 | Configuration returns/readbacks, callback phase, diagnostics and cleanup | **NOT RUN**; predictions only |
@@ -287,10 +300,8 @@ are **not a complete sandbox or production-hardening proof**.
 Independent review checked SQL/data separation, preparation-time policy and
 reprepare lifetime, DENY versus IGNORE, the resource-case function allowlist,
 finite cooperative bounds, exact length-call byte contract, schema trust,
-external-function risk and exactly-once ownership drain. The initial predictions
-were preserved. Review replaced browser-specific line numbers with named source
-conditions and clarified that commit-hook notification is not successful-commit
-evidence. No predicted API result changed; no runtime acceptance follows.
+external-function risk and exactly-once ownership drain. The historical review used named source conditions and clarified that a
+commit-hook callback runs before commit completes.
 
 This lesson ends at the documentary contract. Any optional native trace needs
 a separately bounded procedure using an existing reviewed toolchain and explicit

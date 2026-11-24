@@ -1,0 +1,4 @@
+INSERT OR IGNORE INTO stamps VALUES(2,'a');
+SELECT id,code FROM stamps ORDER BY id;
+INSERT OR REPLACE INTO stamps VALUES(2,'a');
+SELECT id,code FROM stamps ORDER BY id;

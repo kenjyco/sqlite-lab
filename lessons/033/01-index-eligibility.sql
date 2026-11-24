@@ -1,0 +1,5 @@
+SELECT id FROM points WHERE x+y=3 ORDER BY id;
+EXPLAIN QUERY PLAN SELECT id FROM points WHERE x+y=3 ORDER BY id;
+EXPLAIN QUERY PLAN SELECT id FROM points WHERE active=1 AND x=1;
+ANALYZE;
+SELECT tbl,idx FROM sqlite_stat1 ORDER BY tbl,idx;

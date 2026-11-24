@@ -1,10 +1,14 @@
 # VFS and the limits of durability evidence
 
+Read this documentary lesson alongside its [canonical goal](../../goals/040.md). Follow the pager’s requests through the VFS and per-file methods.
+
 SQLite relies on host storage and locking services. This contract study maps
 rollback-journal and WAL responsibilities across that boundary and explains
 why a successful commit or clean reopen cannot prove power-loss survival.
 
-**DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.** See the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts).
+**Documentary · SQLite storage interfaces.** Follow a rollback-journal commit
+through the responsibility matrix, then predict which work moves to the log
+and checkpoint in WAL. [Native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts)
 Prerequisites: [WAL snapshots and checkpoint boundaries](../031/README.md),
 [VDBE programs and engine layers](../034/README.md), and
 [Prepared statement and native API lifetime](../038/README.md).
@@ -80,7 +84,7 @@ of one VFS structure. ([VFS](https://www.sqlite.org/vfs.html),
 [I/O methods](https://www.sqlite.org/c3ref/io_methods.html).)
 
 In the exact 3.43.2 header input, the `sqlite3_io_methods` declaration
-(lines 810–834) groups the core I/O methods under interface version **1**,
+groups the core I/O methods under interface version **1**,
 `xShmMap`, `xShmLock`, `xShmBarrier`, `xShmUnmap` under version **2**, and
 `xFetch`, `xUnfetch` under version **3**. `iVersion` is a structure-interface
 revision, **not SQLite's release number**. `sqlite3_vfs` has its own separate
@@ -105,8 +109,8 @@ bounded observation; it is not new execution here.
 | **source contract — host I/O and synchronization** | VFS opens files; per-file methods read/write/sync and lock/unlock. The host must honor the persistence, ordering and lock promises on which the pager relies. | The same host boundary applies to WAL writes and synchronization. Checkpoint ordering includes synchronizing WAL before database transfer and synchronizing the database before safe log reuse. | [VFS](https://www.sqlite.org/vfs.html), [I/O methods](https://www.sqlite.org/c3ref/io_methods.html), [atomic commit](https://www.sqlite.org/atomiccommit.html), [WAL](https://www.sqlite.org/wal.html). Actual sync requirements depend on configuration; a successful return is not independent media verification. |
 | **source contract — concurrency and coordination** | The locking protocol coordinates readers and the single writer; readers can delay exclusive access needed for commit. | Readers can overlap a writer while retaining snapshots, but there is still only one writer. Shared-memory mapping/locking/barriers/unmapping support WAL-index coordination; checkpoint progress respects readers. | [Atomic commit](https://www.sqlite.org/atomiccommit.html), [WAL](https://www.sqlite.org/wal.html), [I/O methods](https://www.sqlite.org/c3ref/io_methods.html). Normal shared-memory WAL use requires supported local storage and participants on one host; arbitrary VFS/network-filesystem support is not promised. |
 | **source contract — commit and checkpoint distinction** | Commit completes the configured rollback-journal protocol, whose guarantees depend on stated host assumptions. | Commit records the transaction in WAL; checkpoint transfers eligible pages to the main file. Copying a live main file alone can omit committed WAL content. | [Atomic commit](https://www.sqlite.org/atomiccommit.html), [WAL](https://www.sqlite.org/wal.html). Neither COMMIT success nor checkpoint success is an unperformed power-loss test. |
-| **prior actual evidence — clean persistence** | [The clean-reopen experiment](../029/README.md#actual-evidence-and-independent-acceptance) observed DELETE/FULL readbacks and committed rows surviving clean close/reopen; rolled-back rows were absent. | That experiment used DELETE journaling. | Python 3.12.7 / SQLite 3.43.2; clean reopen only, not crash recovery, sync instrumentation or physical durability. |
-| **prior actual evidence — bounded concurrency** | [The rollback-locking experiment](../030/README.md#actual-evidence-and-independent-acceptance) observed two-process writer contention, reader-delayed COMMIT and EXCLUSIVE blocking a reader. | [The WAL experiment](../031/README.md#actual-evidence-and-stop) observed old/new snapshots, blocked then completed FULL checkpoint, BUSY_SNAPSHOT and writer contention. | Same recorded runtime; fixed acknowledged schedules, not instrumented VFS/syscalls or overlapping checkpoint/write race tests. No power failure was tested. |
+| **prior actual evidence — clean persistence** | [The clean-reopen experiment](../029/README.md#what-survived-and-what-the-pages-tell-you) observed DELETE/FULL readbacks and committed rows surviving clean close/reopen; rolled-back rows were absent. | That experiment used DELETE journaling. | Historical host-binding observation on 2026-11-17, Python 3.12.7 / SQLite 3.43.2. Scope is clean reopen. The linked lesson describes the current native route. |
+| **prior actual evidence — bounded concurrency** | [The rollback-locking experiment](../030/README.md#interpret-the-three-lock-boundaries) observed two-process writer contention, reader-delayed COMMIT and EXCLUSIVE blocking a reader. | [The WAL experiment](../031/README.md#explain-the-two-errors-and-the-two-checkpoint-rows) observed old/new snapshots, blocked then completed FULL checkpoint, BUSY_SNAPSHOT and writer contention. | Historical host-binding observations on 2026-11-17, Python 3.12.7 / SQLite 3.43.2, in fixed acknowledged schedules. The linked lessons describe the current native routes. |
 | **untested assumption — deployment services** | A particular deployed VFS/filesystem/device truthfully implements required sync, ordering and locks. | Additionally, that deployment supplies usable WAL shared-memory coordination and checkpoint services. | **NOT RUN**. Header declarations, prior toy observations and SQL success cannot certify a production stack. |
 
 The [bytecode lesson](../034/README.md) supplies prior EXPLAIN/ordinary-result
@@ -159,7 +163,7 @@ thread mode permits multiple simultaneous writers to one database.
 
 | Item | Status |
 |---|---|
-| Initial predictions and responsibility matrix | **DOCUMENTARY ACCEPTED** after independent source and evidence-boundary review |
+| Initial predictions and responsibility matrix | Historical documentary review on 2026-11-17 checked sources and evidence boundaries |
 | Official source-access date and 3.43.2 applicability review | Official references accessed 2026-11-17; exact 3.43.2 header input checked |
 | New rollback/WAL runtime, VFS instrumentation, sync/lock fault cases, error cases and thread cases | **NOT RUN** |
 | Database/resource creation and runtime cleanup | Not applicable: no database files or handles created here; no cleanup performed |

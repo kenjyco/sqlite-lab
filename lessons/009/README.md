@@ -1,109 +1,59 @@
 # Compound query multiplicity
 
-## Which compound queries keep duplicate rows?
+Three SELECTs each supply one row. Predict the number of rows when you combine them with `UNION ALL` and when you combine them with `UNION`.
 
-`UNION ALL` retains duplicate rows: combining `2`, `1`, `2` keeps both copies
-of `2`. `UNION` removes duplicates; `EXCEPT` keeps rows from the left not in
-the right; `INTERSECT` keeps rows common to both. These set operations remove
-duplicates rather than preserving their multiplicity.
+From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
-Compound operators associate left to right: `1 UNION 2 EXCEPT 1` means
-`(1 UNION 2) EXCEPT 1`, yielding `2`. The final `ORDER BY n` governs the complete
-compound result, not an individual component. No intermediate row order is
-claimed. Every component must return the same number of result columns;
-the boundary's one-column and two-column SELECTs cannot form a valid compound.
+## [01-compound-query-shapes.sql](01-compound-query-shapes.sql)
 
-## Runtime and source-review gate
+UNION ALL keeps both copies of 2. UNION removes the duplicate. A compound with unequal column counts fails preparation. The final ordered UNION ALL returns 1, 2, 2.
 
-**HOST-BINDING FALLBACK — independently verified on Python 3.12.7 / SQLite 3.43.2.**
-
-The [Python source](lesson.py) uses the standard-library `sqlite3` binding. Prerequisite: [Row sources, distinctness and limiting](../008/README.md). No code, database or state is imported from it.
-
-From the clone root, follow [host-binding runtime discovery and
-isolation](../../goals/CONVENTIONS.md#host-binding-fallback) to set reviewed
-`PYTHON_BIN`. Require Python **>=3.11**, standard-library `sqlite3` and linked
-SQLite **>=3.43.2**. Review exact [source](lesson.py) before SQL.
-Run `runtime` first: import-only metadata, no connection or SQL. Failed gates
-block execution. Capture stdout, stderr and immediate status separately,
-without `set -e`; preserve the predictions below before execution.
-
-```sh
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/009/lesson.py runtime
-printf 'exit=%s\n' "$?"
-
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/009/lesson.py baseline
-printf 'exit=%s\n' "$?"
-
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/009/lesson.py variation
-printf 'exit=%s\n' "$?"
-
-env -i PATH=/usr/bin:/bin LC_ALL=C "$PYTHON_BIN" -I -S -B lessons/009/lesson.py boundary
-printf 'exit=%s\n' "$?"
-```
-
-## Predictions — preserved before execution
-
-Each SQL case opens one fresh literal `sqlite3.connect(":memory:")`, sets
-`isolation_level = None` before SQL, and uses individual `execute` calls.
-Exactly these five statements are present; variation uses three separate queries.
-
-| Case / statement | Exact SQL | Predicted columns | Predicted rows / outcome |
-|---|---|---|---|
-| baseline / 1 | `SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;` | `('n',)` | `[(1,), (2,), (2,)]` |
-| variation / 1 | `SELECT 2 AS n UNION SELECT 1 UNION SELECT 2 ORDER BY n;` | `('n',)` | `[(1,), (2,)]` |
-| variation / 2 | `SELECT 1 AS n UNION SELECT 2 EXCEPT SELECT 1 ORDER BY n;` | `('n',)` | `[(2,)]` |
-| variation / 3 | `SELECT 1 AS n INTERSECT SELECT 1 ORDER BY n;` | `('n',)` | `[(1,)]` |
-| boundary / 1 | `SELECT 1 UNION SELECT 1,2;` | None returned | Column-count preparation error; no result |
-
-Runtime prints actual versions. SQL cases print actual SQL, execute/fetch phase,
-cursor column names and fetched rows. Runtime, baseline and variation predict
-empty stderr and host status **0**. Boundary predicts status **1**, no cursor
-columns or fetched result, and stderr at `statement 1: execute (includes prepare)`:
-`OperationalError`, code `1`, name `'SQLITE_ERROR'`, with a message identifying
-unequal result-column counts on the two sides of UNION. Exact wording is not
-asserted. Python execute includes preparation, not separate engine instrumentation.
-
-Only that boundary preparation error is expected. Connection, configuration or
-fetch errors block acceptance. Exceptions report their actual class, code, name,
-message, SQL and phase; no expected error is manufactured. Host policy is **0**
-success, **1** caught SQLite error, **2** usage/import/version gate failure or
-unexpected boundary success. Any nonzero alone is not a correct boundary result.
-SQL values and diagnostics are engine evidence; Python tuple/list formatting,
-labels, streams and process statuses are host presentation, not CLI behavior.
-
-## Actual evidence and natural stop
-
-Observed independently on 2026-11-17 after source review and preserved predictions.
-Runtime reported Python 3.12.7 / SQLite 3.43.2, empty stderr and status 0.
-All successful SELECTs reported `columns: ('n',)`.
-
-| Case | Actual rows, in query order | Host status |
-|---|---|---|
-| baseline | `[(1,), (2,), (2,)]` | 0 |
-| variation | `[(1,), (2,)]`, then `[(2,)]`, then `[(1,)]` | 0 |
-| boundary | No result metadata or rows | 1 |
-
-Success stderr was empty. Boundary stderr was:
+Run the whole file on the empty connection.
 
 ```text
-error phase: statement 1: execute (includes prepare)
-error SQL: 'SELECT 1 UNION SELECT 1,2;'
-error class: OperationalError
-error code: 1
-error name: 'SQLITE_ERROR'
-error message: 'SELECTs to the left and right of UNION do not have the same number of result columns'
+.read lessons/009/01-compound-query-shapes.sql
 ```
 
-All predictions matched; exact wording is runtime-specific. Source review
-confirmed explicit `finally` closure, and every process terminated. The complete
-learner file/hash inventory was unchanged by execution, with no database,
-sidecar or bytecode artifacts. Stop after reviewed comparison and closure;
-park unexpected outcomes. **CLI startup/presentation/diagnostics/status and
-physical durability remain unverified.**
+## Combine every occurrence
 
-Source: SQLite [SELECT](https://www.sqlite.org/lang_select.html) (live documentation;
-only the fixed lesson syntax is in scope).
+```sql
+SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;
+```
 
-Continue to [Join cardinality and outer-row filtering](../010/README.md).
+Expect **1, 2, 2** under `n`. `UNION ALL` keeps every occurrence from each SELECT. The final `ORDER BY` applies to the whole result and puts the 1 first.
 
-Course chapter · [Rows, sets and joins](../../course/03-rows-sets-and-joins.md)
+## Combine distinct rows, remove rows, find shared rows
+
+For each query, trace the rows after each operator before applying the final sort.
+
+```sql
+SELECT 2 AS n UNION SELECT 1 UNION SELECT 2 ORDER BY n;
+SELECT 1 AS n UNION SELECT 2 EXCEPT SELECT 1 ORDER BY n;
+SELECT 1 AS n INTERSECT SELECT 1 ORDER BY n;
+```
+
+- The first gives **1, 2**. `UNION` eliminates duplicate rows, so the third SELECT adds no new value.
+- The second gives **2**. SQLite groups the operators from left to right. `UNION` combines 1 and 2, then `EXCEPT` removes the 1 found on its right.
+- The third gives **1**. `INTERSECT` keeps the distinct rows shared by both inputs.
+
+The set operators determine which rows survive. The final `ORDER BY` determines their output order.
+
+## Try incompatible output columns
+
+Count the columns on each side of the failing statement.
+
+```sql
+SELECT 1 UNION SELECT 1,2;
+```
+
+Expect a diagnostic saying the SELECTs have different numbers of result columns. SQLite requires each arm of the compound to supply the same number. The following query in the file checks recovery.
+
+```sql
+SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;
+```
+
+Expect **1, 2, 2** again.
+
+At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
+
+[Goal 009](../../goals/009.md) · [Course chapter](../../course/03-rows-sets-and-joins.md) · [Lesson 010](../010/README.md)

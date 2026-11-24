@@ -1,17 +1,20 @@
 # Native extensibility crosses into host code
 
+Read this documentary lesson alongside its [canonical goal](../../goals/039.md). Identify who registers each callback and who invokes it.
+
 SQL can cross into host code through functions, collations and virtual tables.
 This contract study traces dispatch, trust and resource ownership across those
 interfaces, extension loading and changesets.
 
-**DOCUMENTARY — independently reviewed source-backed contract, 2026-11-17.**
+**Documentary · SQLite extension interfaces.** Predict where the same
+`twice` query fails with and without registration. Then use the mechanism and
+ownership tables to locate the next callback and who releases its state.
 Prerequisites:
 [VDBE programs and engine layers](../034/README.md) and
 [Prepared statement and native API lifetime](../038/README.md).
 Read the [evidence conventions](../../goals/CONVENTIONS.md#documentation-contracts).
 
-This is a native API contract study, **not runtime or HOST-BINDING FALLBACK
-evidence**. The SQL below is hypothetical input, not an execution procedure.
+The SQL below is hypothetical input for reasoning about native dispatch.
 No callback implementation is supplied. No SQL, API call, registration, build,
 code download for execution, database open or extension loading is performed.
 All runtime cases are **NOT RUN**; capability availability is **UNKNOWN**.
@@ -123,10 +126,13 @@ not a sandbox. Host code can perform external I/O or side effects during
 planning as well as row access. SQL syntax alone does not constrain module
 behavior. The module must honor the constraints it claims to consume. (**V**.)
 
-**Session eligibility:** the introductory contract concerns ordinary tables
-with a declared PRIMARY KEY, not arbitrary virtual tables. Rows with NULL in
-any primary-key column are not recorded; tables without a declared primary
-key are ignored. Capture must be attached/configured as documented. A changeset
+**Session eligibility.** By default, capture considers attached ordinary
+tables with a declared PRIMARY KEY, and skips rows with NULL in any key
+column. SQLite 3.43.2 documents an optional `SQLITE_SESSION_OBJCONFIG_ROWID`
+setting for tables without a declared key, set before the first table
+attachment. [3.43.2 session header](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/ext/session/sqlite3session.h)
+
+Capture must be attached and configured as documented. A changeset
 is a selected logical change stream, not schema, all unchanged data, a complete
 database image, or a transport/conflict policy for automatic replication. (**S**.)
 
@@ -173,7 +179,7 @@ release other dependents before checked connection closure. See **Lifetime**.
 | Module registration (**V**) | Module structure/callbacks must remain valid while used; a static module definition is a typical lifetime choice. Client data belongs to its specified owner | Plain `sqlite3_create_module` has **no automatic client-data destructor**. Caller must retain and eventually release owned client data safely. The v2 variant's destructor runs when client data is no longer needed and on failed registration; do not release twice |
 | Virtual-table instances and cursors (**V**) | Table instance and each opened cursor have separate resources, possibly external handles | Finish/finalize SQL statements so cursor work is done; `xClose` releases cursor resources. `xDisconnect` releases a connection's table instance without destroying the underlying table; `xDestroy` handles table destruction and its instance resources. Implement these distinct contracts, not interchangeable frees |
 | Dynamic load (**L**, **Lifetime**) | Connection, extension registrations/callback state and any allocated loader error message have separate lifetimes | If `sqlite3_load_extension` allocates an error buffer, release it with `sqlite3_free`. Finalize statements and release dependents before closing the connection; ordinary library unloading is SQLite-managed. Do not invent a manual `dlclose` step |
-| Session / changesets (**S**, **Lifetime**) | Session object, generated changeset allocation, optional iterator, and apply/filter/conflict callback state are distinct | Delete session using `sqlite3session_delete` **before closing its database connection**. Free generated changeset buffer with `sqlite3_free`; if an iterator is used, finalize it and keep its input buffer valid until finished. Keep callback state valid until its calls complete; check API returns and do not double-free |
+| Session / changesets (**S**, **Lifetime**) | Session object, generated changeset allocation, optional iterator, and apply/filter/conflict callback state are distinct | Delete session using `sqlite3session_delete` **before closing its database connection**. Finalize each caller-created changeset iterator while its input buffer is still valid, then free the generated buffer with `sqlite3_free`. SQLite owns the iterator borrowed by an apply conflict callback. Keep callback state valid until its calls complete; check API returns and do not double-free |
 
 The hypothetical loader row describes ordinary loading only; it makes no claim
 that every extension must unload at connection close. No special persistent
@@ -185,14 +191,13 @@ loading mode or manual native-library lifetime procedure is used here.
 |---|---|
 | Initial predictions | Preserved above; not observed results |
 | Source access, access date and 3.43.2 applicability check | Official references accessed 2026-11-17; named longstanding contracts reviewed for target 3.43.2 |
-| Dispatch/error/ownership table and rejected proposal | **DOCUMENTARY ACCEPTED** after independent source, error and ownership review |
+| Dispatch/error/ownership table and rejected proposal | Historical documentary review on 2026-11-17 checked the source, errors and ownership |
 | Baseline, variation and both registered/unregistered negative branches | **NOT RUN** |
 | Native version, feature gates, module availability and loading permission | **UNKNOWN / NOT TESTED** |
 | Registration, callbacks, extension loading and session capture/apply | **NOT RUN** |
 | Runtime release / artifact evidence | **NOT RUN**; no runtime resources created, no runtime cleanup required |
 
-Independent review accepted this **documentary** contract while all runtime
-entries remain NOT RUN. It checked the predicted INTEGER values, chosen error
+The historical documentary review covered the cases below. All runtime entries remain NOT RUN. It checked the predicted INTEGER values, chosen error
 policy versus name-resolution failure, all five dispatch boundaries, flag
 limitations, capability uncertainty and asymmetric destructor rules.
 No module was tested or enabled, and no callback was sandboxed. Optional
