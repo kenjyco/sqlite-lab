@@ -62,11 +62,15 @@ These are the two statements in [the Lesson 001 SQL file](../lessons/001/01-sele
 
 ## A missing value or a missing row?
 
-What if the expression itself has a missing value?
+SQL uses `NULL` for a missing or unknown value. At the same prompt, replace the literal with `NULL` and keep the column name. This is a teaching example entered by hand.
 
 ```sql
 SELECT NULL AS answer;
 ```
+
+**Predict.** Will there be a row? If so, what belongs under its heading?
+
+**Recorded observation**
 
 ```text
 ┌────────┐
@@ -76,28 +80,38 @@ SELECT NULL AS answer;
 └────────┘
 ```
 
-The statement succeeded and returned one row. Its value is SQL NULL, which represents a missing or unknown value. The shell was configured to print `NULL` in that cell. What happens if you use NULL to decide whether to keep the row?
+There is one row. Its cell holds SQL NULL. The shell command `.nullvalue NULL` chose the letters you see in that cell. Quoting those letters in SQL as `'NULL'` would give an ordinary text value.
+
+### Put NULL in a condition
+
+A `WHERE` clause tests whether to keep a row. It keeps the row only if the condition is true. This manually entered query also appears at the end of the [Lesson 003 SQL file](../lessons/003/01-null-predicates.sql).
 
 ```sql
 SELECT 8 WHERE NULL;
 ```
 
-`WHERE` keeps a row only when its condition is true. Watch where the next prompt appears.
+**Predict.** Will a data row appear before the next prompt?
+
+**Recorded observation**
 
 ```text
 sqlite> SELECT 8 WHERE NULL;
 sqlite>
 ```
 
-The statement succeeded. Its condition was unknown, so zero rows qualified. There is no cell to display.
+The next prompt follows the statement immediately. The query succeeded. Its condition was unknown, so zero rows qualified. In the previous query NULL occupied a cell. Here the filter left no cell to display.
 
 ### Make an error and recover
 
-At the prompt, the learner entered a typo by hand. `SELEC` is missing the final `T`. Both this entry and the correction below were manual steps outside the numbered file.
+The next two entries were typed by hand, outside the numbered file.
 
 ```sql
 SELEC 1 AS answer;
 ```
+
+**Predict.** Compare the opening word with your first query. Where would you expect the diagnostic to point? How would you distinguish it from the empty result above?
+
+**Recorded observation**
 
 ```text
 Parse error: near "SELEC": syntax error
@@ -105,11 +119,19 @@ Parse error: near "SELEC": syntax error
   ^--- error here
 ```
 
-The statement failed. The caret points to the word SQLite could not parse. The message explains the failure, so there are no result rows to count. At the next prompt the learner typed the correction.
+The caret points to `SELEC`, which is missing the final `T`. SQLite could not parse the instruction. These three lines are a diagnostic. There is no successful result to count.
+
+### Try the spelling again
+
+The shell was set to continue after an error with `.bail off`. At the next prompt the learner restored the missing letter.
 
 ```sql
 SELECT 1 AS answer;
 ```
+
+**Predict.** With just that letter restored, what should happen on this connection?
+
+**Recorded observation**
 
 ```text
 ┌────────┐
@@ -119,11 +141,19 @@ SELECT 1 AS answer;
 └────────┘
 ```
 
-The corrected statement succeeded on the same connection and returned one row containing `1`. A name can also fail even when the statement has valid SQL syntax. Try a column name that has no source.
+On the same connection, the corrected statement returned one row containing `1` under `answer`.
+
+### Ask for a name
+
+An unquoted name in an expression can refer to a column. This manual query names one without supplying a table.
 
 ```sql
 SELECT missing_column;
 ```
+
+**Predict.** Compare this with the typo. Which part of the statement would SQLite need to identify?
+
+**Recorded observation**
 
 ```text
 Parse error: no such column: missing_column
@@ -131,16 +161,20 @@ Parse error: no such column: missing_column
          ^--- error here
 ```
 
-SQLite could parse the statement but could not resolve the name. Compare the diagnostic with the successful NULL cell and the silent, successful empty result above.
+Both messages begin with `Parse error`. This time the syntax is valid. SQLite looked for a column named `missing_column` while preparing the statement and could not find it. The next entry in this recording was a division query.
 
 ## Numbers have kinds, and conversion is not validation
 
-Predict both columns. The first expression divides two integers. The second asks SQLite for the storage class of that result.
+SQLite calls the kind of a value its *storage class*. A function takes arguments and computes a value. Here `typeof()` takes the quotient and reports its class. The comma separates two expressions in the same result row. The shell showed its continuation prompt `   ...>` after the comma and waited for the second line.
 
 ```sql
 SELECT 5/2 AS quotient,
        typeof(5/2) AS kind;
 ```
+
+**Predict.** Both operands are integers. What quotient and storage class do you expect?
+
+**Recorded observation**
 
 ```text
 ┌──────────┬─────────┐
@@ -150,11 +184,19 @@ SELECT 5/2 AS quotient,
 └──────────┴─────────┘
 ```
 
-The comma leaves another expression to come. After the first line the shell showed `   ...>` and waited for the rest of the statement. Enter only the SQL in the block. With integer operands the quotient truncates toward zero. Now change the divisor in both expressions.
+Integer division truncates toward zero, giving the integer `2`. This row also shows that the shell continued after the missing-column error.
+
+### Change the divisor
+
+In both expressions, replace `2` with `2.0`, a real (floating-point) value.
 
 ```sql
 SELECT 5/2.0 AS quotient, typeof(5/2.0) AS kind;
 ```
+
+**Predict.** Which entries in the row will change? What about the headings?
+
+**Recorded observation**
 
 ```text
 ┌──────────┬──────┐
@@ -164,15 +206,19 @@ SELECT 5/2.0 AS quotient, typeof(5/2.0) AS kind;
 └──────────┴──────┘
 ```
 
-The real operand `2.0` changes the arithmetic itself. The two values in the row tell us both the new quotient and its kind.
+The real divisor makes the quotient real and retains the fractional half. The column names stay fixed. These two manually typed queries isolate the division expressions. The [Lesson 004 file](../lessons/004/01-arithmetic-and-overflow.sql) uses those expressions alongside other calculations.
 
 ## Functions transform values; availability is a separate question
 
-What day follows February 28 in a leap year? This build includes the date functions. Use a fixed date so the answer is independent of the day you read this.
+On this build, `date()` accepts a starting date and an offset in days. The quoted date fixes the starting point. The year 2020 was a leap year.
 
 ```sql
 SELECT date('2020-02-28','+1 day') AS day;
 ```
+
+**Predict.** Starting on February 28, what date is one day later?
+
+**Recorded observation**
 
 ```text
 ┌────────────┐
@@ -182,9 +228,19 @@ SELECT date('2020-02-28','+1 day') AS day;
 └────────────┘
 ```
 
+February has a 29th day that year. The shell displays the date under the name `day`.
+
+### Change the offset
+
+Keep the same starting date and change only the offset.
+
 ```sql
 SELECT date('2020-02-28','+2 days') AS day;
 ```
+
+**Predict.** Where will two days take you, counting from the original date?
+
+**Recorded observation**
 
 ```text
 ┌────────────┐
@@ -194,44 +250,381 @@ SELECT date('2020-02-28','+2 days') AS day;
 └────────────┘
 ```
 
-The second increment crosses into March. SQLite's `date()` produces text. Dates have no separate SQLite storage class. Other builds can omit date functions.
+Changing `'+1 day'` to `'+2 days'` crosses into March. These manually entered queries show one column each. The [Lesson 005 file](../lessons/005/01-scalar-functions-and-errors.sql) pairs the date expressions with additional columns. A separate check in that file identifies the date result as text. SQLite has no separate date storage class, and a build can omit date functions. [Date and time functions](https://www.sqlite.org/lang_datefunc.html)
 
-The shell command `.quit` ended this teaching session. Its exit status was 1 because the shell had encountered the two deliberate errors. That status describes the whole process. The corrected query and the queries after the missing-column error still succeeded.
+The shell command `.quit` ended the teaching session. Its final status was 1 after the two deliberate errors. That status belongs to the whole process. The successful correction, divisions and dates each returned their own rows.
 
 ## A row source separates projection, selection and order
 
-Open a fresh literal `:memory:` connection for Lesson 002. The verified Linux/ARM64 SQLite 3.49.2 session loaded its fixture once, returned to the prompt, and showed two rows, one row, then a direct return to the prompt for zero rows. A separate interactive path entered the setup and recovered from a rejected insert on the same connection.
-
-Create `sample` and insert two rows, `beta` first and `alpha` second. The [setup source](../lessons/002/setup.sql) does both. The three queries are in [01-order-and-filter.sql](../lessons/002/01-order-and-filter.sql). Which label will `ORDER BY n` put first?
+So far, SQLite has computed values without a table. The Lesson 002 recording starts in a fresh in-memory database on the same Linux/ARM64 build. First the learner entered both statements from the [setup fixture](../lessons/002/setup.sql). `CREATE TABLE` defines two columns and requires a value in each with `NOT NULL`. `INSERT` supplies two rows in the order shown.
 
 ```sql
 CREATE TABLE sample(n INTEGER NOT NULL, label TEXT NOT NULL);
 INSERT INTO sample VALUES (2,'beta'),(1,'alpha');
 ```
 
-| SQL entered at the native prompt | Values under the heading `label` |
-|---|---|
-| `SELECT label FROM sample ORDER BY n;` | Two rows, alpha then beta |
-| `SELECT label FROM sample WHERE n > 1 ORDER BY n;` | One row, beta |
-| `SELECT label FROM sample WHERE n > 2 ORDER BY n;` | Zero rows |
+The next three statements, in sequence, make up [the Lesson 002 query file](../lessons/002/01-order-and-filter.sql). Each reads the table created on this connection.
 
-`SELECT label` chooses the output column (projection). `WHERE` chooses the rows. `ORDER BY n` puts alpha first, although beta was inserted first. A result can retain its column name when no rows qualify.
+### Choose what to show and how to sort it
 
-The native manual exercise then tried `INSERT INTO sample VALUES (NULL,'bad');`. The explicit NOT NULL constraint on `n` rejected the row. A subsequent ordered read on the same memory connection still returned alpha and beta. That read checks what survived the failed statement.
+`FROM sample` supplies the rows. Choosing the columns to display is called *projection*. `ORDER BY n` sorts by the number, smallest first.
+
+```sql
+SELECT label FROM sample ORDER BY n;
+```
+
+**Predict.** Which column will you see, and which row will come first?
+
+**Recorded observation**
+
+```text
+┌───────┐
+│ label │
+├───────┤
+│ alpha │
+│ beta  │
+└───────┘
+```
+
+Only `label` appears. Alpha has the smaller number, so it comes first even though beta was inserted first. Without an explicit order, SQLite makes no promise about which row comes first.
+
+### Filter the rows
+
+```sql
+SELECT label FROM sample WHERE n > 1 ORDER BY n;
+```
+
+**Predict.** What changes when you add `WHERE n > 1` and keep the same projection and ordering?
+
+**Recorded observation**
+
+```text
+┌───────┐
+│ label │
+├───────┤
+│ beta  │
+└───────┘
+```
+
+Only beta, with `n` equal to 2, passes the filter.
+
+### Raise the threshold
+
+```sql
+SELECT label FROM sample WHERE n > 2 ORDER BY n;
+```
+
+**Predict.** Does the surviving row also pass `n > 2`? What should the shell display?
+
+**Recorded observation**
+
+```text
+sqlite> SELECT label FROM sample WHERE n > 2 ORDER BY n;
+sqlite>
+```
+
+Two equals the new threshold. The result still has a column named `label`, but the shell printed no box. Filtering leaves the table itself untouched.
+
+### Try adding a row
+
+After the three queries the learner typed this insert by hand.
+
+```sql
+INSERT INTO sample VALUES (NULL,'bad');
+```
+
+**Predict.** Does this row meet the rule that the fixture set for `n`?
+
+**Recorded observation**
+
+```text
+Runtime error: NOT NULL constraint failed: sample.n (19)
+```
+
+The insert failed because the value for `sample.n` was NULL. The final manual query checks what the table contains.
+
+### Read the table again
+
+```sql
+SELECT label FROM sample ORDER BY n;
+```
+
+**Predict.** With the filter removed, which labels should the same connection return?
+
+**Recorded observation**
+
+```text
+┌───────┐
+│ label │
+├───────┤
+│ alpha │
+│ beta  │
+└───────┘
+```
+
+Both original labels are still there. The filter excluded rows from a result, and the failed insert added no row to the table.
 
 ## NULL changes predicates, not just display
 
-In the Lesson 003 native exercise, `NULL=NULL` returned NULL because the equality is unknown. `NULL IS NULL` returned 1 because it asks explicitly whether the value is NULL. SQLite also returned NULL for `1 AND NULL` and 0 for `0 AND NULL`. A conjunction with a known false operand must be false. With a true operand, its answer still depends on the unknown one.
+The remaining examples are excerpts from separate whole-file recordings on Linux/ARM64 SQLite 3.49.2. Each lesson began on its own fresh `:memory:` connection. The shell command `.read` ran the entire numbered file on a separately qualified, confined non-safe launch. Lessons 003–005 need no setup fixture.
 
-The expression `2 NOT IN (1,NULL)` returned NULL. SQLite can establish that 2 differs from 1, but the comparison with the other list member is unknown. Using `2 NOT IN (1,3)` returned 1. In `CASE WHEN NULL THEN 1 ELSE 9 END`, the condition is never true, so the answer was 9. Lesson 003 also observed `coalesce(NULL,7)` returning 7, the first non-NULL argument.
+### Compare or test a value
 
-### Three more boundaries from the companions
+A *predicate* is a condition. In the [Lesson 003 file](../lessons/003/01-null-predicates.sql), `=` compares values, `IS NULL` tests for a missing value, and `AND` requires both conditions to be true. Here 1 stands for true and 0 for false.
 
-Lesson 004 covers conversion and arithmetic. Lesson 005 covers scalar functions. Their native exercises distinguish a successful SQL NULL from evaluation errors and missing-function preparation errors. The historical Python 3.12.7 / SQLite 3.43.2 binding exposed those errors through a call that combined preparation and the initial step.
+```sql
+SELECT NULL=NULL, NULL IS NULL, 1 AND NULL, 0 AND NULL;
+```
 
-- **Conversion.** `CAST('12x' AS INTEGER)` returned 12. SQLite consumed the numeric prefix. `CAST('x' AS INTEGER)` returned 0. Both conversions succeeded, so a successful cast alone cannot validate the original text.
-- **Arithmetic.** `1/0` returned NULL. Adding one to the largest signed 64-bit integer gave a result whose `typeof()` was `real`. The companion inspected only its kind. Promotion to real can lose precision for large integers. By contrast, `abs(-9223372036854775808)` raised an integer-overflow error because the positive magnitude exceeds the integer range.
-- **Functions.** `length('map')`, `substr('planet',2,3)` and `lower('ABC')` returned 3, `lan` and `abc`. The substring starts at position 2 when counting from 1. The case conversion here covers ASCII. The date function returned NULL for `date('not-a-date')`. An unknown function name in `missing_scalar(1)` caused a preparation error.
+**Predict.** Which conditions can you settle even with an unknown value?
+
+**Recorded observation**
+
+```text
+┌───────────┬──────────────┬────────────┬────────────┐
+│ NULL=NULL │ NULL IS NULL │ 1 AND NULL │ 0 AND NULL │
+├───────────┼──────────────┼────────────┼────────────┤
+│ NULL      │ 1            │ NULL       │ 0          │
+└───────────┴──────────────┴────────────┴────────────┘
+```
+
+Equality with NULL is unknown. The direct test for NULL is true. For `AND`, a true left side leaves the answer dependent on the unknown right side. A false left side already settles the answer.
+
+### Look for a value in a list
+
+`NOT IN` asks whether a value differs from every list member. `coalesce()` returns its first non-NULL argument, and `CASE WHEN` takes its first true branch or falls through to `ELSE`.
+
+```sql
+SELECT 2 NOT IN (1,NULL), coalesce(NULL,7), CASE WHEN NULL THEN 1 ELSE 9 END;
+```
+
+**Predict.** Can SQLite establish that 2 is absent? Which values will the other two expressions choose?
+
+**Recorded observation**
+
+```text
+┌───────────────────┬──────────────────┬──────────────────────────────────┐
+│ 2 NOT IN (1,NULL) │ coalesce(NULL,7) │ CASE WHEN NULL THEN 1 ELSE 9 END │
+├───────────────────┼──────────────────┼──────────────────────────────────┤
+│ NULL              │ 7                │ 9                                │
+└───────────────────┴──────────────────┴──────────────────────────────────┘
+```
+
+The unknown list member could be 2, so the first cell holds NULL. The fallback in the second cell supplies 7. In the third cell the unknown condition takes the `ELSE` branch.
+
+### Use two known list members
+
+Compare this later statement in the file with just the first expression above.
+
+```sql
+SELECT 2 NOT IN (1,3);
+```
+
+**Predict.** What difference does replacing NULL with 3 make to the membership test?
+
+**Recorded observation**
+
+```text
+┌────────────────┐
+│ 2 NOT IN (1,3) │
+├────────────────┤
+│ 1              │
+└────────────────┘
+```
+
+Now both comparisons are known. Neither member equals 2, so the answer is true. [SQLite expressions](https://www.sqlite.org/lang_expr.html)
+
+## Three more boundaries from the companions
+
+The division and date examples used short queries to show one change at a time. The next two files put familiar expressions beside new ones. Read across each row in the order the expressions appear.
+
+### Convert text to an integer
+
+In the [Lesson 004 file](../lessons/004/01-arithmetic-and-overflow.sql), `CAST` requests a conversion. The quotes around `'12x'` make it text.
+
+```sql
+SELECT 5/2, typeof(5/2), CAST('12x' AS INTEGER);
+```
+
+**Predict.** You know the first two cells. What can SQLite use from the text to produce the third?
+
+**Recorded observation**
+
+```text
+┌─────┬─────────────┬────────────────────────┐
+│ 5/2 │ typeof(5/2) │ CAST('12x' AS INTEGER) │
+├─────┼─────────────┼────────────────────────┤
+│ 2   │ integer     │ 12                     │
+└─────┴─────────────┴────────────────────────┘
+```
+
+The cast consumed the integer prefix and returned 12. A successful conversion alone tells you little about whether the entire string was a well-formed integer.
+
+### Step past the integer range
+
+The largest signed 64-bit integer is 9223372036854775807. Read the last expression carefully to see what the query asks about the sum.
+
+```sql
+SELECT 5/2.0, typeof(5/2.0), typeof(9223372036854775807+1);
+```
+
+**Predict.** Will the sum have the same storage class as its integer operands?
+
+**Recorded observation**
+
+```text
+┌───────┬───────────────┬───────────────────────────────┐
+│ 5/2.0 │ typeof(5/2.0) │ typeof(9223372036854775807+1) │
+├───────┼───────────────┼───────────────────────────────┤
+│ 2.5   │ real          │ real                          │
+└───────┴───────────────┴───────────────────────────────┘
+```
+
+The first two cells repeat the real-division result. The last cell gives only the class of the sum. SQLite used real arithmetic when the sum exceeded the integer range. A real value at this scale can lose integer precision.
+
+### Remove the numeric prefix
+
+```sql
+SELECT 1/0, CAST('x' AS INTEGER);
+```
+
+**Predict.** Will division by zero or casting text with no integer prefix prevent the row from being returned?
+
+**Recorded observation**
+
+```text
+┌──────┬──────────────────────┐
+│ 1/0  │ CAST('x' AS INTEGER) │
+├──────┼──────────────────────┤
+│ NULL │ 0                    │
+└──────┴──────────────────────┘
+```
+
+Both expressions succeeded. Division by zero produced SQL NULL, and the integer cast produced 0. The difference is visible within a single row.
+
+### Take an absolute value
+
+`abs()` asks for the magnitude of a number. The smallest signed 64-bit integer is one unit farther from zero than the largest positive integer.
+
+```sql
+SELECT abs(-9223372036854775808);
+```
+
+**Predict.** Can the function return the magnitude as an integer? Would you expect a value or a diagnostic?
+
+**Recorded observation**
+
+```text
+Runtime error near line 4: integer overflow
+```
+
+The function reported overflow during evaluation. Addition could switch to real arithmetic when its integer sum was too large.
+
+### Check the next statement
+
+The file now repeats its third statement on this connection.
+
+```sql
+SELECT 1/0, CAST('x' AS INTEGER);
+```
+
+**Predict.** Did the overflow prevent the shell from evaluating this statement?
+
+**Recorded observation**
+
+```text
+┌──────┬──────────────────────┐
+│ 1/0  │ CAST('x' AS INTEGER) │
+├──────┼──────────────────────┤
+│ NULL │ 0                    │
+└──────┴──────────────────────┘
+```
+
+The row returned again. The diagnostic belonged to the call to `abs()`.
+
+### Work with text
+
+The [Lesson 005 file](../lessons/005/01-scalar-functions-and-errors.sql) starts on a fresh connection. Its first query counts characters, takes three characters starting at position 2 (counting from 1), and converts ASCII letters to lowercase. [Built-in scalar functions](https://www.sqlite.org/lang_corefunc.html)
+
+```sql
+SELECT length('map'), substr('planet',2,3), lower('ABC');
+```
+
+**Predict.** What value will each function return?
+
+**Recorded observation**
+
+```text
+┌───────────────┬──────────────────────┬──────────────┐
+│ length('map') │ substr('planet',2,3) │ lower('ABC') │
+├───────────────┼──────────────────────┼──────────────┤
+│ 3             │ lan                  │ abc          │
+└───────────────┴──────────────────────┴──────────────┘
+```
+
+The middle cell begins with the second character of `planet`, the letter `l`. Each function contributed one cell to the same row.
+
+### Give the date function a different input
+
+After the two fixed-date checks, the file passes text that describes no date.
+
+```sql
+SELECT date('not-a-date');
+```
+
+**Predict.** On this build, will the call return a value, skip the row or report an error?
+
+**Recorded observation**
+
+```text
+┌────────────────────┐
+│ date('not-a-date') │
+├────────────────────┤
+│ NULL               │
+└────────────────────┘
+```
+
+The available function accepted the call and returned a row with one NULL cell.
+
+### Ask for another function
+
+SQLite must find a function by name before it can pass it an argument.
+
+```sql
+SELECT missing_scalar(1);
+```
+
+**Predict.** At what point does the name matter? Will there be a cell to display?
+
+**Recorded observation**
+
+```text
+Parse error near line 5: no such function: missing_scalar
+  SELECT missing_scalar(1);
+         ^--- error here
+```
+
+SQLite could not resolve the function name while preparing the statement. Compare that diagnostic with the successful call to `date()` on unrecognized text.
+
+### Call the date function again
+
+```sql
+SELECT date('not-a-date');
+```
+
+**Predict.** What will the final statement in the file do on this same connection?
+
+**Recorded observation**
+
+```text
+┌────────────────────┐
+│ date('not-a-date') │
+├────────────────────┤
+│ NULL               │
+└────────────────────┘
+```
+
+The one-cell row appeared again after the preparation error.
 
 ## Check your model against the source
 
@@ -246,17 +639,15 @@ Explain why changing `5/2` to `5/2.0` changes the value and its storage class. W
 
 ## Replay and deeper reading
 
-For the memory-based lessons linked below, begin each independent file-practice lesson on a fresh `:memory:` connection. Loading a numbered file with the shell command `.read` requires the separately qualified, confined non-safe startup. The safe teaching session above used typed SQL. In Lesson 001 load the file in full, then enter the typo and correction by hand. Close the connection. In Lesson 002 load setup once, then the queries. After the rejected insert, repeat the ordered SELECT on that same connection.
+For the five memory-based lessons linked below, start each independent file-practice lesson on a fresh `:memory:` connection using the separately qualified, confined non-safe startup. The shell command `.read` loads a file in full. Follow each lesson’s sequence on its own connection.
 
-- [One expression and its result](../lessons/001/README.md) · [01-select-literals.sql](../lessons/001/01-select-literals.sql)
-- [Ordering and filtering two rows](../lessons/002/README.md) · [setup.sql](../lessons/002/setup.sql) · [01-order-and-filter.sql](../lessons/002/01-order-and-filter.sql)
+- [Lesson 001](../lessons/001/README.md) loads the literal pair, then asks you to type the typo and correction.
+- [Lesson 002](../lessons/002/README.md) loads the setup once, then the three queries. Try the manual insert and repeat the ordered read on that same connection.
+- [Lesson 003](../lessons/003/README.md) follows its manual missing-column error with the working filter. In the original typed teaching session, the next query was division.
+- [Lesson 004](../lessons/004/README.md) and [Lesson 005](../lessons/005/README.md) include the deliberate error and the query after it inside each numbered file.
 
-- [NULL and three-valued logic](../lessons/003/README.md) · [01-null-predicates.sql](../lessons/003/01-null-predicates.sql)
-- [Numbers and conversion](../lessons/004/README.md) · [01-arithmetic-and-overflow.sql](../lessons/004/01-arithmetic-and-overflow.sql)
-- [Scalar functions and availability](../lessons/005/README.md) · [01-scalar-functions-and-errors.sql](../lessons/005/01-scalar-functions-and-errors.sql)
+These observations came from the native shell. In the earlier Python 3.12.7 binding with SQLite 3.43.2, one host call handled both preparation and the start of evaluation. [Evidence conventions](../goals/CONVENTIONS.md#historical-binding-evidence)
 
-The Linux pilot also ran the exact successful SQL bytes in batch. The original Goal 001 variation uses `1 + 1`. The numbered source uses literal `2`. The original Goals 001–002 checks for separate batch invocations remain open, as does ordinary macOS replay. See the [native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
-
-SQLite documents [expressions](https://www.sqlite.org/lang_expr.html), [core functions](https://www.sqlite.org/lang_corefunc.html) and [date functions](https://www.sqlite.org/lang_datefunc.html).
+The Linux pilot also ran the exact successful Lesson 001 and 002 inputs in batch. The original Goal 001 variation uses `1 + 1`. The numbered source uses literal `2`. The original Goals 001–002 checks for separate batch invocations remain open, as does ordinary macOS replay. See the [native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
 
 Continue to [Chapter 02, Storage, affinity and comparison](02-storage-affinity-and-comparison.md), to see how the kind of a value interacts with a column declaration.
