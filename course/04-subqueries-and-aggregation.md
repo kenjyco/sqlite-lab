@@ -2,21 +2,11 @@
 
 [Course index](README.md) · Previous: [Rows, sets and joins](03-rows-sets-and-joins.md) · Next: [Schema, identity and constraints](05-schema-identity-and-constraints.md)
 
-A join exposes matching pairs. Often that is more information than the question
-requires. Perhaps you need to know whether any match exists, select one value,
-or summarize all the matches. Those are different operations with different
-rules for zero, one and many input rows.
+A join can produce a row for every matching pair. What if you need to know only whether any partner exists, choose one value, or summarize a whole group? In each case, start by asking what one result row represents. Keep track of which rows the query has to work with and where an explicit sort takes effect.
 
-Keep the previous chapter's cardinality accounting and the first chapter's
-NULL rules close at hand. Both ideas matter when you ask one question per bin or per group.
+## Ask one question per bin
 
-In the native exercises, bin 2 gets an existence flag of 0 and a scalar result of NULL. An ungrouped aggregate over no input still emits one row, with count 0 and sum NULL. Predict the output unit before running each case.
-
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
-
-## Existence asks for a truth value, not a matching value
-
-The subquery example creates two bins, with two contents rows for bin 1 and none for bin 2:
+[Lesson 011](../lessons/011/README.md) starts on a fresh in-memory connection. Its [fixture](../lessons/011/setup.sql) creates two bins and loads their contents in this order.
 
 ```sql
 CREATE TABLE bins(id INTEGER);
@@ -25,206 +15,212 @@ INSERT INTO bins VALUES(1),(2);
 INSERT INTO contents VALUES(1,9),(1,4);
 ```
 
-The baseline asks whether each bin has contents:
+### Test for a match
+
+The first statement in [01-scalar-subquery-shapes.sql](../lessons/011/01-scalar-subquery-shapes.sql) places an inner query inside the outer SELECT list. Watch which bin the inner WHERE condition refers to.
 
 ```sql
 SELECT id,EXISTS(SELECT 1 FROM contents WHERE bin=bins.id) FROM bins ORDER BY id;
 ```
 
-The recorded result was `[(1, 1), (2, 0)]`. EXISTS turns the presence or absence
-of inner rows into integer 1 or 0. It does not return 9 or 4, and two matches
-do not multiply the outer bin into two output rows.
+**Predict.** Bin 1 has two matches and bin 2 has none. How many result rows will you see, and what will the second column report for each bin?
 
-The inner condition refers to `bins.id` from the outer query. That reference
-makes it a **correlated subquery**: its logical answer depends on the current
-outer bin. This describes meaning, not proof of a particular physical loop,
-number of internal evaluations or query plan. The `SELECT 1` supplies an inner
-projection, but EXISTS asks whether there are rows, not what values they project.
-When existence is the actual question, express it directly rather than joining
-all matches and then trying to remove the extra rows.
+**Recorded observation**
 
-## A scalar subquery supplies one value, including NULL
+```text
+┌────┬──────────────────────────────────────────────────┐
+│ id │ EXISTS(SELECT 1 FROM contents WHERE bin=bins.id) │
+├────┼──────────────────────────────────────────────────┤
+│ 1  │ 1                                                │
+│ 2  │ 0                                                │
+└────┴──────────────────────────────────────────────────┘
+```
 
-The controlled variation keeps the outer bins but asks for a value:
+Each outer bin contributes one row. `EXISTS` yields integer 1 if the inner query has any rows and 0 if it has none. The value in the inner SELECT list is immaterial to that test. A join could expose both matching contents rows for bin 1. The existence flag answers the same yes-or-no question however many matches there are.
+
+The inner reference to `bins.id` makes this a **correlated subquery**. Its answer depends on the current outer row. The two flags show what that dependency means for this fixture.
+
+### Choose a value
+
+The next statement asks each bin to supply one content value. Both SELECTs have an ORDER BY. Follow each sort on its own inputs.
 
 ```sql
 SELECT id,(SELECT value FROM contents WHERE bin=bins.id ORDER BY value LIMIT 1) FROM bins ORDER BY id;
 ```
 
-The recorded result was `[(1, 4), (2, None)]`. There are two distinct ordering
-requirements here:
+**Predict.** The fixture inserted 9 before 4. Which value should bin 1 supply? How will you tell whether bin 2 contributes a row?
 
-- The inner `ORDER BY value LIMIT 1` selects the smallest content value for
-  each bin in this fixture: 4 precedes 9.
-- The outer `ORDER BY id` orders the output bins. It does not decide which
-  content value the inner query supplies.
+**Recorded observation**
 
-For bin 2 the inner query has zero rows. In a scalar-expression context,
-SQLite supplies SQL NULL for that empty subquery. The outer bin still exists,
-so the whole SELECT has a row `(2, None)`. This is not a zero-row outer result,
-and it differs from EXISTS returning 0. An empty scalar subquery also cannot,
-by itself, distinguish “no matching row” from a matching row whose selected
-value is NULL; that is a consequence of the scalar contract, not an extra
-measured fixture here.
+```text
+┌────┬──────────────────────────────────────────────────────────────┐
+│ id │ (SELECT value FROM contents WHERE bin=bins.id ORDER BY value │
+├────┼──────────────────────────────────────────────────────────────┤
+│ 1  │ 4                                                            │
+│ 2  │ NULL                                                         │
+└────┴──────────────────────────────────────────────────────────────┘
+```
 
-SQLite's scalar rule is permissive about **rows**, but not about **columns**.
-The boundary demonstrates both parts:
+The inner `ORDER BY value LIMIT 1` chooses 4. The outer `ORDER BY id` orders the bins in the result. The shell shortens the long heading in box mode. That entire second column displays the scalar expression.
+
+For bin 2, the inner query finds zero rows. In a scalar expression SQLite supplies SQL NULL in that case, so the outer result still contains the row for bin 2. Compare the visible NULL cell with Chapter 01's `SELECT 8 WHERE NULL;`, which returned zero rows. A scalar value alone also leaves open whether the inner query found no row or selected a row whose value was NULL. The existence test can answer that separate question. [SQLite subquery expressions](https://www.sqlite.org/lang_expr.html)
+
+### Count rows and columns separately
+
+This inner query has no reference to an outer row. It is **uncorrelated**, and it matches both contents rows without an explicit LIMIT.
 
 ```sql
 SELECT (SELECT value FROM contents ORDER BY value);
-SELECT (SELECT bin,value FROM contents);
 ```
 
-The first returned `[(4,)]`, even though the inner query had two rows and no
-explicit LIMIT. SQLite uses the first row of a scalar subquery. Its ORDER BY
-makes the selected value meaningful here; without ordering, a particular first
-value is not promised. This is SQLite behavior, not a claim that every SQL
-engine accepts a multirow scalar subquery.
+**Predict.** How many values can the outer SELECT display? What does the inner order put first?
 
-The second failed preparation with `OperationalError`, code 1 / `SQLITE_ERROR`,
-and observed message `sub-select returns 2 columns - expected 1`. Two rows can
-supply a first row; two columns cannot supply one scalar value in this context.
-The failed statement produced no result metadata or rows. The source checks
-that the successful first query returned 4 before attempting the second, so a
-nonzero final status alone is not the evidence for both boundaries.
+**Recorded observation**
 
-## Aggregates answer a question about a group
+```text
+┌─────────────────────────────────────────────┐
+│ (SELECT value FROM contents ORDER BY value) │
+├─────────────────────────────────────────────┤
+│ 4                                           │
+└─────────────────────────────────────────────┘
+```
 
-The aggregation example starts afresh with a different fixture:
+SQLite takes the value from the first inner row in this scalar context, so the ordering gives 4. Without an inner ORDER BY, the query would leave the choice of first row unspecified.
+
+The file now changes the shape of the inner SELECT list and then repeats the prior query on the same connection.
+
+```sql
+SELECT (SELECT bin,value FROM contents);
+SELECT (SELECT value FROM contents ORDER BY value);
+```
+
+**Predict.** Could the first statement still supply a scalar if only one inner row matched? What should the repeated statement display after that attempt?
+
+**Recorded observation**
+
+```text
+Parse error near line 4: sub-select returns 2 columns - expected 1
+┌─────────────────────────────────────────────┐
+│ (SELECT value FROM contents ORDER BY value) │
+├─────────────────────────────────────────────┤
+│ 4                                           │
+└─────────────────────────────────────────────┘
+```
+
+SQLite rejects the first statement during preparation. A scalar expression here needs a single column. Several inner rows can supply a first row. Two columns would supply two values from that row. With `.bail off`, the shell continued to the in-file recovery query and displayed 4 again.
+
+## Summarize rows in groups
+
+[Lesson 012](../lessons/012/README.md) starts on a separate fresh connection with its own [readings fixture](../lessons/012/setup.sql).
 
 ```sql
 CREATE TABLE readings(g TEXT,x INTEGER,label TEXT);
 INSERT INTO readings VALUES('a',1,'first'),('a',NULL,'middle'),('a',1,'last'),('b',NULL,'only');
 ```
 
-There are three rows in group a and one in group b. Now summarize them:
+### Track a row count and a value count
+
+The first statement in [01-groups-and-aggregate-scope.sql](../lessons/012/01-groups-and-aggregate-scope.sql) uses `GROUP BY g` so readings with the same `g` contribute to one group. Each aggregate then sees the rows in that group.
 
 ```sql
 SELECT g,count(*),count(x),sum(x),total(x) FROM readings GROUP BY g ORDER BY g;
 ```
 
-Recorded rows were:
+**Predict.** Count the rows and then the readings with a value in each group. What will the two sum functions have to work with for group b?
+
+**Recorded observation**
 
 ```text
-[('a', 3, 2, 2, 2.0), ('b', 1, 0, None, 0.0)]
+┌───┬──────────┬──────────┬────────┬──────────┐
+│ g │ count(*) │ count(x) │ sum(x) │ total(x) │
+├───┼──────────┼──────────┼────────┼──────────┤
+│ a │ 3        │ 2        │ 2      │ 2.0      │
+│ b │ 1        │ 0        │ NULL   │ 0.0      │
+└───┴──────────┴──────────┴────────┴──────────┘
 ```
 
-This is a fetched-row excerpt, not the entire program output. Read the columns
-in source order:
+Group a has three rows. `count(*)` includes the row with NULL, while `count(x)` counts the two non-NULL values, including both occurrences of 1. The sum is integer 2 and the total is real 2.0. Group b also contributes a result row. Its one input has NULL for `x`, so `count(x)` is 0. Both sum functions skip NULL inputs. With no non-NULL inputs, `sum(x)` returns NULL and `total(x)` returns real zero. [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
 
-- `count(*)` counts rows, including rows whose x is NULL.
-- `count(x)` counts non-NULL x values, not distinct values. Both occurrences
-  of 1 in a contribute, so its count is 2, not 1.
-- `sum(x)` ignores NULL inputs. For a, the two integer inputs sum to integer 2.
-  For b, there is no non-NULL input and sum returns SQL NULL, not zero.
-- `total(x)` also ignores NULL inputs but returns a real result: 2.0 for a,
-  0.0 for b. It gives a different empty-input convention from sum.
+### Filter groups or filter their input
 
-Thus b's row count 1, value count 0, NULL sum and real zero total are all
-consistent. The functions answer different questions. Replacing NULL with zero
-just to simplify display would erase a meaningful distinction between absence
-of non-NULL measurements and a numeric sum of zero.
-
-GROUP BY changes the result's unit: one row describes a group, not one input
-reading. ORDER BY g then orders those output groups. Neither grouping nor the
-original INSERT sequence is a general output-order guarantee.
-
-## Filtering rows and filtering groups are different questions
-
-The first variation asks which groups contain any non-NULL x:
+The next two statements place the filter at different steps. In the first, `HAVING` tests a summary of each group. In the second, `WHERE` applies to the input readings and the query has no GROUP BY.
 
 ```sql
 SELECT g,sum(x) FROM readings GROUP BY g HAVING count(x)>0 ORDER BY g;
-```
-
-It returned `[('a', 2)]`. HAVING evaluates a condition on groups; b fails because
-its `count(x)` is 0. WHERE, by contrast, filters input rows before aggregation
-in the logical query semantics. An aggregate of the very input being filtered
-cannot be used there as though it were a property of each individual row.
-The exact negative query is:
-
-```sql
-SELECT x FROM readings WHERE sum(x)>0;
-```
-
-It failed with code 1 / `SQLITE_ERROR` and observed message
-`misuse of aggregate function sum()`. That failure is not an empty result.
-Moving to a group-level question, as the HAVING variation does, is a semantic
-choice rather than an error-suppression trick.
-
-The second variation makes empty input especially clear:
-
-```sql
 SELECT count(*),sum(x) FROM readings WHERE 0;
 ```
 
-WHERE 0 admits no input rows, yet the **ungrouped aggregate query** returned
-one row: `[(0, None)]`. Count summarizes the empty input as zero; sum summarizes
-it as NULL. The output is neither `[]` nor a single zero value.
+**Predict.** Which group satisfies `count(x)>0`? When `WHERE 0` removes all readings, will the second query display a result row? What would it contain?
 
-Contrast this with a grouped query over empty input: with no groups, there
-would be no output group rows. That comparison is a semantic deduction, not
-an additional executed query in this lesson. The lesson measured the ungrouped
-case above, not a new grouped-empty-input probe.
+**Recorded observation**
 
-## A bare column is not a representative-row policy
+```text
+┌───┬────────┐
+│ g │ sum(x) │
+├───┼────────┤
+│ a │ 2      │
+└───┴────────┘
+┌──────────┬────────┐
+│ count(*) │ sum(x) │
+├──────────┼────────┤
+│ 0        │ NULL   │
+└──────────┴────────┘
+```
 
-The third variation is legal SQLite SQL:
+The HAVING query keeps group a because it has non-NULL readings. The second query has zero input rows and still produces one summary row, with count 0 and a NULL sum. With `GROUP BY g` over that same empty input, there would be zero groups and therefore zero result rows. That last comparison follows from the grouping rule. The numbered file runs only the ungrouped empty-input case. [SQLite SELECT processing](https://www.sqlite.org/lang_select.html)
+
+### Ask which parts of a summary are predictable
+
+The third column of the next result comes from counting group members. Look at how the query gets the second column.
 
 ```sql
 SELECT g,label,count(*) FROM readings GROUP BY g ORDER BY g;
 ```
 
-It recorded `[('a', 'first', 3), ('b', 'only', 1)]`. But `label` is neither a
-group key nor an aggregate. It is a **bare column**. The query has not specified
-which of a's three labels should represent that group. The observed `first`
-is a member of a, not a stable promise to pick the earliest inserted row.
-For b only one member label exists, so `only` is unambiguous in this fixture.
+**Predict.** Which labels could appear for a and for b? Does `ORDER BY g` give SQLite a rule for choosing among the labels in one group?
 
-In particular, ORDER BY g sorts the already constructed output groups. It
-cannot choose a's label. Do not turn one observed result into a rule such as
-“GROUP BY keeps the first row.” To request a selected value, state a selection
-rule explicitly—as the ordered scalar subquery did—or ask only for group keys
-and aggregates when a summary is sufficient. This lesson does not execute a
-replacement representative-row query or prescribe one without knowing the
-intended rule.
+**Recorded observation**
 
-## Check the four meanings of “nothing”
+```text
+┌───┬───────┬──────────┐
+│ g │ label │ count(*) │
+├───┼───────┼──────────┤
+│ a │ first │ 3        │
+│ b │ only  │ 1        │
+└───┴───────┴──────────┘
+```
 
-Inspect the exact sources and lesson results before answering:
+Here the count for a is fixed at 3, and this run displays `first` as its label. A **bare column** like `label` appears in the result without being grouped or aggregated. For this query SQLite can take it from any member of the group. Group a could also supply `middle` or `last`. Group b has only one member, so its sole possible label is `only`. The outer ORDER BY sorts the finished groups by `g`. Choosing a particular reading takes a separate selection rule, like the inner order in the bin query.
 
-| Case | What the recorded result says |
-|---|---|
-| Bin 2 under EXISTS | A bin output row whose existence flag is integer 0 |
-| Bin 2 under scalar selection | A bin output row whose selected value is SQL NULL |
-| Group b under the baseline aggregate | One group row, one input row, zero non-NULL x values |
-| Ungrouped aggregate over WHERE 0 | One summary row, zero input rows, NULL sum |
+### Put a summary where a row condition belongs
 
-Why do all four have an output row, while the first chapter's
-`SELECT 8 WHERE NULL;` has none? Find the operation that constructs each output:
-outer projection, scalar expression, grouping or ungrouped aggregation. Then
-explain why a's count 3 is prescribed while its bare label `first` is only an
-observation. This reasoning can be checked entirely by reading; no added SQL
-experiment is needed.
+The last two statements return to the distinction between row filtering and group summaries. The first tries to use `sum(x)` in a WHERE condition on the readings. The final statement repeats the original grouped summary on the same connection.
 
-## Replay and further study
+```sql
+SELECT x FROM readings WHERE sum(x)>0;
+SELECT g,count(*),count(x),sum(x),total(x) FROM readings GROUP BY g ORDER BY g;
+```
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+**Predict.** When WHERE is deciding whether to keep one reading, which group sum could it use? What should the final statement display?
 
-Use the two fixtures separately. After the two-column scalar and aggregate-placement errors, rerun the indicated valid query to confirm that the connection is still usable.
+**Recorded observation**
 
-- [Existence and scalar selection](../lessons/011/README.md) · [setup.sql](../lessons/011/setup.sql) · [01-scalar-subquery-shapes.sql](../lessons/011/01-scalar-subquery-shapes.sql)
-- [Groups and aggregates](../lessons/012/README.md) · [setup.sql](../lessons/012/setup.sql) · [01-groups-and-aggregate-scope.sql](../lessons/012/01-groups-and-aggregate-scope.sql)
+```text
+Parse error near line 5: misuse of aggregate function sum()
+  SELECT x FROM readings WHERE sum(x)>0;
+                 error here ---^
+┌───┬──────────┬──────────┬────────┬──────────┐
+│ g │ count(*) │ count(x) │ sum(x) │ total(x) │
+├───┼──────────┼──────────┼────────┼──────────┤
+│ a │ 3        │ 2        │ 2      │ 2.0      │
+│ b │ 1        │ 0        │ NULL   │ 0.0      │
+└───┴──────────┴──────────┴────────┴──────────┘
+```
 
-Official background: SQLite [expressions and subqueries](https://www.sqlite.org/lang_expr.html),
-[aggregate functions](https://www.sqlite.org/lang_aggfunc.html) and
-[SELECT, grouping and bare columns](https://www.sqlite.org/lang_select.html).
-These are live documents and may describe post-3.43.2 additions. Only the fixed
-lesson syntax and the recorded 3.43.2 behaviors above are used here; later
-aggregate syntax is not required.
+SQLite rejects the first statement during preparation. The caret points to `sum(x)`. In this WHERE clause, SQLite is still determining which rows enter the aggregate. The earlier HAVING clause evaluates its condition once the rows have been grouped. The last statement runs successfully and shows the original two group rows again.
 
-**Takeaway:** choose the output unit before writing the query: matching pair,
-existence flag, selected scalar or group summary. Next,
-[Schema, identity and constraints](05-schema-identity-and-constraints.md) moves
-from asking questions of toy rows to defining which rows a table may contain
-and how their identities behave. For another relational branch, continue to [CTEs and window frames](10-ctes-and-window-frames.md).
+## Replay and source trail
+
+The displays are excerpts from whole-file loads on the qualified Linux/ARM64 SQLite 3.49.2 shell, with headers, box mode, visible NULL and `.bail off`. Each lesson loads its own fixture once on a fresh, confined non-safe `:memory:` connection, then loads its numbered file there. The intentional failures and successful readbacks are part of the files. Both interactive runs returned to the prompt and exited 1 after `.quit`. The separate whole-file batch runs also exited 1. The status records the error even when a later statement succeeds. [Native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+A result row can carry an existence flag, a selected value or a summary. In each case you can explain where the row came from, even when one of its cells is NULL. The queries relied on whatever rows the fixtures supplied. What determines which rows a table can hold in the first place? Continue to [Schema, identity and constraints](05-schema-identity-and-constraints.md).
