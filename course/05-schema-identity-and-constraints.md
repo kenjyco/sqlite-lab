@@ -2,20 +2,13 @@
 
 [Course index](README.md) · Previous: [Subqueries and aggregation](04-subqueries-and-aggregation.md) · Next: [Transactions and failure scopes](06-transactions-and-failure-scopes.md)
 
-Queries ask what rows mean. A schema also decides which rows may exist and how
-we identify them. Three ideas that sound interchangeable—integer affinity,
-primary key and automatic identity—actually impose different contracts. Keep
-[affinity](02-storage-affinity-and-comparison.md) and
-[NULL truth](01-expressions-null-and-errors.md) in mind as we separate them.
-The examples use only simple row sources.
+Chapter 04 asked what result to build from the rows a fixture supplied. Here the focus moves to the tables that supply those rows. What identifies a stored row? Which values will the table accept? Which rows can you still read after a change?
 
-In the native exercises a duplicate integer key leaves ID 7 in place, and an AUTOINCREMENT fixture keeps IDs 1 and 3 after deleting 2. Compare both with the failed UPDATE and successful zero-match UPDATE that leave the same inventory.
+Each numbered file below starts on its own fresh in-memory connection. The tables are ordinary SQLite rowid tables. The stock examples load a separate fixture before each file. All other tables are created by the numbered files themselves.
 
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
+## Find the row's identity
 
-## Identity is more specific than affinity
-
-The row identity example begins with an ordinary rowid table:
+[Lesson 013](../lessons/013/README.md) starts with a card and its table definition. An ordinary rowid table has a unique integer key for each row, called the **rowid**. In [the first file](../lessons/013/01-integer-primary-key.sql), compare a query of the card itself with a query of the schema catalog.
 
 ```sql
 CREATE TABLE cards(id INTEGER PRIMARY KEY, label TEXT DEFAULT 'blank');
@@ -24,15 +17,28 @@ SELECT rowid,id,label FROM cards;
 SELECT type,name FROM sqlite_schema WHERE name='cards' ORDER BY name;
 ```
 
-The first SELECT returned `[(7, 7, 'blank')]`. Here `id` is an alias for the
-hidden integer rowid, not a separate integer column that happens to match it.
-Both references identify the same stored row. The omitted label receives its
-declared default. The second SELECT returned `[('table', 'cards')]`: the schema
-catalog describes an object, whereas the first query describes its data.
-Even cursor names reveal resolution: the first result's columns were
-`('id', 'id', 'label')`, not three distinct names inferred from SQL spelling.
+**Predict.** What will each identity column show? Where will `label` get its value, and what does `sqlite_schema` have to say about `cards`?
 
-Now change the declaration, not merely the value:
+**Recorded observation**
+
+```text
+┌────┬────┬───────┐
+│ id │ id │ label │
+├────┼────┼───────┤
+│ 7  │ 7  │ blank │
+└────┴────┴───────┘
+┌───────┬───────┐
+│ type  │ name  │
+├───────┼───────┤
+│ table │ cards │
+└───────┴───────┘
+```
+
+In this declaration, `id INTEGER PRIMARY KEY` makes `id` an alias for the rowid. Both references reach the same integer key, and SQLite labels both columns `id` in this result. The INSERT omits `label`, so the column takes its default, `blank`. The second SELECT reads the schema catalog. Its row records an object of type `table` named `cards`. The first SELECT reads the data stored in that object. [SQLite schema catalog](https://www.sqlite.org/schematab.html)
+
+### Compare two integer declarations
+
+[The second file](../lessons/013/02-primary-key-affinity.sql) starts with a new `cards` table. In [Chapter 02](02-storage-affinity-and-comparison.md), the type name `INT` and the type name `INTEGER` both give a column INTEGER affinity. See what changing the spelling does to row identity.
 
 ```sql
 CREATE TABLE cards(id INT PRIMARY KEY);
@@ -40,32 +46,86 @@ INSERT INTO cards(id) VALUES(NULL),(NULL);
 SELECT rowid,id FROM cards ORDER BY rowid;
 ```
 
-The result was `[(1, None), (2, None)]`. INT has INTEGER affinity, but this
-primary key is **not** the rowid alias. The rows have distinct hidden identities
-while their declared keys are both NULL. The same variation creates
-`CREATE TABLE labels(code TEXT PRIMARY KEY);`, inserts two NULLs, and observes
-count 2. Ordinary rowid tables retain this primary-key NULL exception; do not
-translate “PRIMARY KEY” into an unconditional implicit NOT NULL rule for every
-SQLite table. Explicit NOT NULL, the rowid alias and the specialized table
-contracts in [Chapter 09](09-strict-and-generated-columns.md) must be considered
-separately.
+**Predict.** Can both rows be inserted with NULL for `id`? What will the two columns reveal about their identities?
 
-Names can also hide identity. The variation's `CREATE TABLE shadow(rowid TEXT);`
-and `INSERT INTO shadow VALUES('label');` make
-`SELECT rowid,_rowid_ FROM shadow;` return `[('label', 1)]`. The declared `rowid`
-shadows that spelling; the unshadowed `_rowid_` still accesses hidden identity.
-The lesson does not establish that every spelling is always unshadowed.
+**Recorded observation**
 
-Finally, attempting a second `INSERT INTO cards VALUES(7);` in the separate
-INTEGER PRIMARY KEY boundary fails with `IntegrityError`, extended code 1555 /
-`SQLITE_CONSTRAINT_PRIMARYKEY`. The observed message says
-`UNIQUE constraint failed: cards.id`; the word UNIQUE in that message does not
-change the extended category. That case stops at the error, so it supplies no
-post-error state query.
+```text
+┌───────┬──────┐
+│ rowid │  id  │
+├───────┼──────┤
+│ 1     │ NULL │
+│ 2     │ NULL │
+└───────┴──────┘
+```
 
-## CHECK is not WHERE, and uniqueness is not presence
+`INT PRIMARY KEY` leaves the declared key separate from the hidden rowid. In this ordinary table, both declared keys can be NULL. SQLite assigned hidden rowids 1 and 2, which still distinguish the stored rows.
 
-The constraint example makes independent constraints visible:
+The rest of the same file tests two more declarations. The first uses a text primary key. The second uses the name `rowid` for a declared column.
+
+```sql
+CREATE TABLE labels(code TEXT PRIMARY KEY);
+INSERT INTO labels VALUES(NULL),(NULL);
+SELECT count(*) FROM labels;
+CREATE TABLE shadow(rowid TEXT);
+INSERT INTO shadow VALUES('label');
+SELECT rowid,_rowid_ FROM shadow;
+```
+
+**Predict.** How many labels can the first table hold with these inserts? In `shadow`, which SELECT expression names the stored text and which reaches the hidden integer?
+
+**Recorded observation**
+
+```text
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 2        │
+└──────────┘
+┌───────┬───────┐
+│ rowid │ rowid │
+├───────┼───────┤
+│ label │ 1     │
+└───────┴───────┘
+```
+
+The TEXT primary key also admitted two NULLs. This behavior applies to the nullable keys in the ordinary non-STRICT rowid tables shown here. An INTEGER PRIMARY KEY alias always resolves to the row's integer identity. A separate key can explicitly require NOT NULL. [Chapter 09](09-strict-and-generated-columns.md) covers STRICT and WITHOUT ROWID tables, which impose primary-key rules of their own.
+
+In `shadow`, the declared column takes over the spelling `rowid`. The unshadowed name `_rowid_` still reaches the hidden integer identity. The shell's headings happen to match. Here the SQL expressions and the two values tell you which is which. [SQLite rowid and column declarations](https://www.sqlite.org/lang_createtable.html)
+
+### Try a key twice
+
+[The third file](../lessons/013/03-duplicate-rowid.sql) starts another ordinary `cards` table and uses the INTEGER PRIMARY KEY alias again. Each of the two INSERTs proposes the same key.
+
+```sql
+CREATE TABLE cards(id INTEGER PRIMARY KEY);
+INSERT INTO cards VALUES(7);
+INSERT INTO cards VALUES(7);
+SELECT id FROM cards ORDER BY id;
+```
+
+**Predict.** Can the table give 7 to both rows? What should the SELECT show after both attempts?
+
+**Recorded observation**
+
+```text
+Runtime error near line 3: UNIQUE constraint failed: cards.id (19)
+┌────┐
+│ id │
+├────┤
+│ 7  │
+└────┘
+```
+
+The second INSERT violates uniqueness on the aliased key `cards.id`. The same connection still has the first card, so the final SELECT displays one 7. The readback tells you which row survived the rejected statement.
+
+## Decide which values a table accepts
+
+[Lesson 014](../lessons/014/README.md) follows three different rules. A CHECK tests an expression on the proposed row. UNIQUE rules out repeated equal keys. NOT NULL requires a value to be present. Each numbered file creates its own `score` table on a fresh connection.
+
+### Give both constraints a value to test
+
+[File 01](../lessons/014/01-check-and-unique.sql) gives `x` a CHECK and `tag` a UNIQUE constraint.
 
 ```sql
 CREATE TABLE score(x INTEGER CHECK(x>0), tag TEXT UNIQUE);
@@ -73,61 +133,216 @@ INSERT INTO score VALUES(1,'a');
 SELECT x,tag FROM score;
 ```
 
-It returned `[(1, 'a')]`. In a fresh variation with the same CREATE, the exact
-`INSERT INTO score VALUES(NULL,NULL),(NULL,NULL);` succeeds, and
-`SELECT count(*) FROM score;` returns `[(2,)]`.
+**Predict.** What does `x>0` evaluate to, and has the table already seen a tag that could conflict? Which row should you be able to read?
 
-This is not an exception to SQL's unknown comparison. `NULL>0` remains NULL.
-Rather, CHECK rejects a zero/false result and permits NULL, while WHERE retains
-only true rows. The same unknown predicate therefore has different consequences
-in these two contexts. UNIQUE also permits multiple NULLs. Neither constraint
-requires a value to be present.
+**Recorded observation**
 
-Separate negative fixtures establish what each rule rejects:
+```text
+┌───┬─────┐
+│ x │ tag │
+├───┼─────┤
+│ 1 │ a   │
+└───┴─────┘
+```
 
-| Rule and exact failing INSERT | Recorded error category |
-|---|---|
-| `CHECK(x>0)`; `INSERT INTO score VALUES(0);` | 275 / `SQLITE_CONSTRAINT_CHECK` |
-| `x INTEGER NOT NULL`; `INSERT INTO score VALUES(NULL);` | 1299 / `SQLITE_CONSTRAINT_NOTNULL` |
-| `tag TEXT UNIQUE`; a second `INSERT INTO score VALUES('a');` | 2067 / `SQLITE_CONSTRAINT_UNIQUE` |
+The comparison is true for 1. The table had no other tag, so `a` passes the uniqueness rule and the SELECT reads the inserted row.
 
-All were `IntegrityError` through the binding, but they are not one undifferentiated
-failure. Presence, positivity and uniqueness are separate requirements. Combining
-appropriate native constraints is simpler and more reliable than assuming a
-type name or an application check supplies all three. This is design reasoning,
-not an additional combined-schema experiment.
+### Give both constraints NULL
 
-## Judge a change by surviving rows
+[File 02](../lessons/014/02-null-constraints.sql) keeps the same declaration and starts over. Recall from [Chapter 01](01-expressions-null-and-errors.md) how a comparison with NULL works.
 
-The data change example starts with:
+```sql
+CREATE TABLE score(x INTEGER CHECK(x>0), tag TEXT UNIQUE);
+INSERT INTO score VALUES(NULL,NULL),(NULL,NULL);
+SELECT count(*) FROM score;
+```
+
+**Predict.** What can SQLite conclude about `x>0` when `x` is NULL? How many rows might the table admit when both proposed tags are NULL?
+
+**Recorded observation**
+
+```text
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 2        │
+└──────────┘
+```
+
+A CHECK rejects when its expression evaluates to zero. Here `NULL>0` evaluates to NULL, so the CHECK permits the missing value. A WHERE predicate keeps only true rows and would filter out a row under that same unknown condition. UNIQUE treats NULL values as distinct for the constraint, so both proposed tags also pass.
+
+### Test the condition with zero
+
+[File 03](../lessons/014/03-false-check.sql) uses only the CHECK column and proposes a known value. The SELECT counts whatever rows survive.
+
+```sql
+CREATE TABLE score(x INTEGER CHECK(x>0));
+INSERT INTO score VALUES(0);
+SELECT count(*) FROM score;
+```
+
+**Predict.** What does `x>0` say about zero, and what will the count reveal if the INSERT fails?
+
+**Recorded observation**
+
+```text
+Runtime error near line 2: CHECK constraint failed: x>0 (19)
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 0        │
+└──────────┘
+```
+
+The expression is false. SQLite rejects the INSERT during execution, and the count shows that no row was added.
+
+### Require a present value
+
+[File 04](../lessons/014/04-not-null.sql) declares a different rule on `x`. This case also reads the table after the insertion attempt.
+
+```sql
+CREATE TABLE score(x INTEGER NOT NULL);
+INSERT INTO score VALUES(NULL);
+SELECT count(*) FROM score;
+```
+
+**Predict.** Recall that the CHECK admitted a NULL. What will this declaration do when the proposed value is NULL?
+
+**Recorded observation**
+
+```text
+Runtime error near line 2: NOT NULL constraint failed: score.x (19)
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 0        │
+└──────────┘
+```
+
+NOT NULL rejects the missing value directly. The readback again counts zero stored rows, this time after a violation of the presence rule.
+
+### Test a repeated tag
+
+[File 05](../lessons/014/05-duplicate-tag.sql) isolates UNIQUE. Both inserts propose the same known tag.
+
+```sql
+CREATE TABLE score(tag TEXT UNIQUE);
+INSERT INTO score VALUES('a');
+INSERT INTO score VALUES('a');
+SELECT tag FROM score;
+```
+
+**Predict.** Will the repeated `'a'` behave like the two NULL tags? How many tags should the final SELECT show?
+
+**Recorded observation**
+
+```text
+Runtime error near line 3: UNIQUE constraint failed: score.tag (19)
+┌─────┐
+│ tag │
+├─────┤
+│ a   │
+└─────┘
+```
+
+The second `a` conflicts with the first and is rejected. The original tag survives. The three failed INSERTs give distinct diagnostics because they violate distinct rules. Each SELECT reads the consequences on the connection that attempted the change. [SQLite table constraints](https://www.sqlite.org/lang_createtable.html)
+
+## Follow changes through the surviving rows
+
+[Lesson 015](../lessons/015/README.md) uses the same [stock fixture](../lessons/015/setup.sql) in three fresh connections, one per numbered file. Load it once on each connection. The INSERT supplies the two starting rows.
 
 ```sql
 CREATE TABLE stock(id INTEGER PRIMARY KEY,n INTEGER NOT NULL);
 INSERT INTO stock VALUES(1,4),(2,7);
+```
+
+### Read the baseline
+
+[File 01](../lessons/015/01-read-stock.sql) asks for an ordered view of the stock.
+
+```sql
 SELECT id,n FROM stock ORDER BY id;
 ```
 
-The baseline is `[(1, 4), (2, 7)]`. The variation adds 3 to id 1 with
-`UPDATE stock SET n=n+3 WHERE id=1;`, deletes id 2 with
-`DELETE FROM stock WHERE id=2;`, then runs the same SELECT. It returns `[(1, 7)]`.
-This derives the final state from both operations rather than treating a change
-count as the data itself.
+**Predict.** Which quantities belong to the two ids, and which id will be displayed first?
 
-The boundary instead attempts `UPDATE stock SET n=NULL WHERE id=1;`. It fails
-with code 1299 / `SQLITE_CONSTRAINT_NOTNULL`. The host deliberately catches this
-specific expected error and continues on the **same connection**. The following
-ordered SELECT still returns `[(1, 4), (2, 7)]`. Next,
-`UPDATE stock SET n=9 WHERE id=99;` succeeds, but the subsequent SELECT returns
-those same rows again. A successful statement need not match any row, while a
-rejected statement is not successful merely because it also leaves data unchanged.
+**Recorded observation**
 
-The final host status remains 1 after the expected error, even though later
-statements succeed. That status records host error policy, not the final quantity,
-the number of rows or a claim that the connection became unusable.
+```text
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 4 │
+│ 2  │ 7 │
+└────┴───┘
+```
 
-## Automatic allocation does not mean gap-free numbering
+The query establishes the starting quantities, 4 for id 1 and 7 for id 2. The ORDER BY gives a consistent order for comparing the readbacks.
 
-The allocation example holds the data changes constant and changes the allocation contract:
+### Change one row and remove another
+
+[File 02](../lessons/015/02-update-and-delete.sql) applies an UPDATE to the fresh fixture, then a DELETE. Each WHERE identifies the row eligible for that operation.
+
+```sql
+UPDATE stock SET n=n+3 WHERE id=1;
+DELETE FROM stock WHERE id=2;
+SELECT id,n FROM stock ORDER BY id;
+```
+
+**Predict.** Which quantity does the UPDATE use for `n+3`? How many rows will the final SELECT display after the DELETE?
+
+**Recorded observation**
+
+```text
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 7 │
+└────┴───┘
+```
+
+The UPDATE matches id 1 and changes its quantity from 4 to 7. The DELETE matches and removes id 2. The survivor readback shows where the 7 came from. The starting 7 belonged to a different row.
+
+### Compare two attempts to update
+
+[File 03](../lessons/015/03-rejected-and-unmatched-update.sql) also starts with the original fixture. It tries two UPDATEs, checking the rows immediately after each one on that same connection.
+
+```sql
+UPDATE stock SET n=NULL WHERE id=1;
+SELECT id,n FROM stock ORDER BY id;
+UPDATE stock SET n=9 WHERE id=99;
+SELECT id,n FROM stock ORDER BY id;
+```
+
+**Predict.** Which ids does each WHERE match? Can either assignment change a stored quantity? What should the two readbacks have in common?
+
+**Recorded observation**
+
+```text
+Runtime error near line 1: NOT NULL constraint failed: stock.n (19)
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 4 │
+│ 2  │ 7 │
+└────┴───┘
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 4 │
+│ 2  │ 7 │
+└────┴───┘
+```
+
+The first UPDATE finds id 1 and proposes a NULL for its quantity. SQLite rejects that value under NOT NULL, and the first SELECT finds both starting rows. The second UPDATE succeeds. Its WHERE matches zero rows, so it changes zero rows and the second SELECT finds the same stock. The matching predicate tells you which rows are candidates. The diagnostic tells you that a proposed write failed. The SELECT tells you which rows and quantities survived. [SQLite UPDATE](https://www.sqlite.org/lang_update.html)
+
+## Ask SQLite to allocate the next identity
+
+[Lesson 016](../lessons/016/README.md) varies the declaration of a `ticket` table. The first two files insert ids 1 and 2, delete id 2, then INSERT without supplying an id. Each file creates its table on a fresh connection.
+
+### Allocate with an ordinary integer key
+
+[File 01](../lessons/016/01-reuse-largest-rowid.sql) uses the same type of identity as the first `cards` table.
 
 ```sql
 CREATE TABLE ticket(id INTEGER PRIMARY KEY);
@@ -137,62 +352,82 @@ INSERT INTO ticket DEFAULT VALUES;
 SELECT id FROM ticket ORDER BY id;
 ```
 
-The result was `[(1,), (2,)]`. In this bounded ordinary fixture, deleting the
-largest identity permits its reuse. It does not prove that every deleted identity
-will be filled or that ordinary allocation always reuses a particular number.
+**Predict.** What is the largest id still in the table when SQLite has to choose a key? Which ids will the final query find?
 
-The variation uses the exact declaration
-`CREATE TABLE ticket(id INTEGER PRIMARY KEY AUTOINCREMENT);` with the same
-INSERT, DELETE and default insertion. The result becomes `[(1,), (3,)]`, and
-`SELECT seq FROM sqlite_sequence WHERE name='ticket';` returns `[(3,)]`.
-AUTOINCREMENT retains a committed allocation high-water mark: deleting 2 does
-not erase its relevance to the next automatic choice. The lesson reads the
-sequence table; it does not edit it or test integer exhaustion.
+**Recorded observation**
 
-This stronger non-reuse policy is not a promise of consecutive identifiers.
-The missing 2 is already a gap. If ordinary row identity suffices, INTEGER
-PRIMARY KEY is the simpler native contract; add AUTOINCREMENT only for its
-specific allocation requirement, not because it sounds necessary for automatic
-IDs. No performance comparison was measured here.
+```text
+┌────┐
+│ id │
+├────┤
+│ 1  │
+│ 2  │
+└────┘
+```
 
-The invalid declaration `CREATE TABLE ticket(id INT PRIMARY KEY AUTOINCREMENT);`
-fails with `OperationalError`, code 1 / `SQLITE_ERROR`, and observed message
-`AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY`. Affinity alone still
-does not supply the required identity contract.
+After the deletion, 1 is the current maximum. Ordinary automatic allocation here uses the next integer, reusing 2. In this fixture, deleting the largest id allowed that id to be used again.
 
-## Reasoning checkpoint
+### Allocate with AUTOINCREMENT
 
-Explain these pairs without adding SQL:
+[File 02](../lessons/016/02-autoincrement-sequence.sql) adds AUTOINCREMENT to the key declaration and reads one more value from an internal table.
 
-- Why can two INT PRIMARY KEY NULLs coexist, but a repeated INTEGER PRIMARY KEY
-  value 7 cannot? Locate hidden identity versus declared-key uniqueness.
-- Why does CHECK permit NULL while NOT NULL rejects it? Contrast the rule's
-  acceptance condition with WHERE's.
-- Why do the failed NULL UPDATE and successful id=99 UPDATE have equal surviving
-  rows but different outcomes?
-- Why does sequence 3 not mean that three ticket rows exist?
+```sql
+CREATE TABLE ticket(id INTEGER PRIMARY KEY AUTOINCREMENT);
+INSERT INTO ticket VALUES(1),(2);
+DELETE FROM ticket WHERE id=2;
+INSERT INTO ticket DEFAULT VALUES;
+SELECT id FROM ticket ORDER BY id;
+SELECT seq FROM sqlite_sequence WHERE name='ticket';
+```
 
-A sound answer separates identity, accepted values, statement outcome and current
-row state. The next chapter adds a fifth question: **which unit can be undone?**
+**Predict.** Which id is the largest still present, and which is the largest already inserted? What would the two SELECTs show if SQLite remembered the latter when it chose the next id?
 
-## Replay and sources
+**Recorded observation**
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+```text
+┌────┐
+│ id │
+├────┤
+│ 1  │
+│ 3  │
+└────┘
+┌─────┐
+│ seq │
+├─────┤
+│ 3   │
+└─────┘
+```
 
-Read the catalog or surviving rows after a failed declaration or write. Lesson 015 uses the stock fixture, while Lesson 016's allocation branches declare their own tables.
+The automatic insert uses 3 because the committed insertion of 2 still counts after deletion. SQLite maintains that high-water mark for the table in `sqlite_sequence`. Raising the mark takes an extra write, and the second SELECT reads the new mark of 3. The two surviving ids are 1 and 3. With AUTOINCREMENT, automatically allocated ids stay above the high-water mark set by committed inserts. It allows gaps, as the missing 2 demonstrates. Ordinary allocation also allows gaps because it generally chooses above the current maximum, with no rule to fill holes. [SQLite AUTOINCREMENT](https://www.sqlite.org/autoinc.html)
 
-- [Identity and catalog](../lessons/013/README.md) · [01-integer-primary-key.sql](../lessons/013/01-integer-primary-key.sql) · [02-primary-key-affinity.sql](../lessons/013/02-primary-key-affinity.sql) · [03-duplicate-rowid.sql](../lessons/013/03-duplicate-rowid.sql)
-- [Constraint truth](../lessons/014/README.md) · [01-check-and-unique.sql](../lessons/014/01-check-and-unique.sql) · [02-null-constraints.sql](../lessons/014/02-null-constraints.sql) · [03-false-check.sql](../lessons/014/03-false-check.sql) · [04-not-null.sql](../lessons/014/04-not-null.sql) · [05-duplicate-tag.sql](../lessons/014/05-duplicate-tag.sql)
-- [Surviving DML state](../lessons/015/README.md) · [setup.sql](../lessons/015/setup.sql) · [01-read-stock.sql](../lessons/015/01-read-stock.sql) · [02-update-and-delete.sql](../lessons/015/02-update-and-delete.sql) · [03-rejected-and-unmatched-update.sql](../lessons/015/03-rejected-and-unmatched-update.sql)
-- [Allocation](../lessons/016/README.md) · [01-reuse-largest-rowid.sql](../lessons/016/01-reuse-largest-rowid.sql) · [02-autoincrement-sequence.sql](../lessons/016/02-autoincrement-sequence.sql) · [03-invalid-autoincrement-key.sql](../lessons/016/03-invalid-autoincrement-key.sql)
+### Try the keyword on the other declaration
 
-Official background: [CREATE TABLE](https://www.sqlite.org/lang_createtable.html),
-[schema catalog](https://www.sqlite.org/schematab.html),
-[UPDATE](https://www.sqlite.org/lang_update.html),
-[DELETE](https://www.sqlite.org/lang_delete.html) and
-[AUTOINCREMENT](https://www.sqlite.org/autoinc.html). These live pages may include
-newer features; this explanation is bounded to the fixed 3.43.2 examples above.
+[File 03](../lessons/016/03-invalid-autoincrement-key.sql) uses the `INT PRIMARY KEY` spelling from the identity exercise. It follows the declaration with a catalog query.
 
-**Takeaway:** define identity and constraints explicitly, then inspect surviving
-rows. Next, [transactions and failure scopes](06-transactions-and-failure-scopes.md)
-explain why a failed statement need not undo an earlier successful change.
+```sql
+CREATE TABLE ticket(id INT PRIMARY KEY AUTOINCREMENT);
+SELECT count(*) FROM sqlite_schema WHERE name='ticket';
+```
+
+**Predict.** Does INTEGER affinity make this key eligible for AUTOINCREMENT? What would the catalog count reveal about whether the table was created?
+
+**Recorded observation**
+
+```text
+Parse error near line 1: AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 0        │
+└──────────┘
+```
+
+The declaration fails during preparation. AUTOINCREMENT requires the INTEGER PRIMARY KEY rowid alias, which this INT key lacks. The successful catalog query confirms there is no `ticket` object on this connection.
+
+## Replay and source trail
+
+The displays are contiguous excerpts from whole-file loads on the qualified Linux/ARM64 SQLite 3.49.2 shell, with headers, box mode, visible NULL and `.bail off`. Follow the linked lessons for the confined non-safe `:memory:` route. After each file returns to the prompt, quit and wait before opening a fresh connection. The separate whole-file batch runs followed the same fixture order. [Native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+The files with an intentional diagnostic exited 1 in both routes. That includes the duplicate identity, the three rejected constraint INSERTs, the stock file that first attempts a NULL update, and the invalid AUTOINCREMENT declaration. Each finished its in-file readback. The other files exited 0.
+
+Here a failed statement and a successful statement can leave the same rows. When several changes belong to a single unit of work, what can you keep or undo together? Continue to [Transactions and failure scopes](06-transactions-and-failure-scopes.md).
