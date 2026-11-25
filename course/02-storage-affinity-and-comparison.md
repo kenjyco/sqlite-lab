@@ -1,75 +1,94 @@
 # 02 — Storage, affinity and comparison
 
-[Course index](README.md) · Previous: [Expressions, NULL and errors](01-expressions-null-and-errors.md) · Next: [Rows, sets and joins](03-rows-sets-and-joins.md)
+[Course index](README.md) · [Previous chapter](01-expressions-null-and-errors.md) · [Next chapter](03-rows-sets-and-joins.md)
 
-The previous chapter used `typeof()` to distinguish integer arithmetic from
-real arithmetic. Now put values in columns. Does the word INTEGER in a schema
-mean every stored value must be an integer? In an ordinary SQLite table, no.
-To reason correctly, keep three layers separate:
+If a label on a jar reads `003`, the two zeros might matter to you. If you're counting jars, the same spelling represents a quantity. What happens to those zeros when you put the value into SQLite?
 
-1. A **value's storage class** says what kind of value it is now.
-2. A column's **declared type** determines its **affinity**, a conversion
-   preference applied in specified contexts.
-3. A **collation** supplies text-comparison rules.
+Start with the value. Its **storage class** tells you what kind of value SQLite has. A column's **declared type** gives the column an **affinity**, a preference SQLite uses when storing values in an ordinary table. Such a column can hold values of several classes. When you compare two operands, a separate set of rules decides whether to convert either value for that comparison. If both are text, a **collation** supplies the rule for comparing their characters. [SQLite datatypes](https://www.sqlite.org/datatype3.html)
 
-In the native storage exercise, the same text `'003'` becomes integer 3 in one column and stays text in another. Then compare `n='3'` and `+n='3'` to see what affinity an expression brings to a predicate.
+## Ask a value for its storage class
 
-Historical tuples and binding diagnostics in the explanations come from Python 3.12.7 linked to SQLite 3.43.2. Use the numbered lesson files for the verified Linux/ARM64 SQLite 3.49.2 routes.
-
-## A storage class belongs to the value
-
-The affinity example starts without a table:
+Chapter 01 used `typeof()` to inspect the result of division. Here its argument is a literal each time. A quoted string supplies text, and the `x'…'` spelling supplies bytes written in hexadecimal. This is the entire [first file in Lesson 006](../lessons/006/01-literal-storage-classes.sql), loaded on an empty in-memory connection.
 
 ```sql
 SELECT typeof(NULL),typeof(3),typeof(3.5),typeof('3'),typeof(x'33');
 ```
 
-It returned `[('null', 'integer', 'real', 'text', 'blob')]`, exposing SQLite's
-five storage classes. The quotes on `'3'` matter: this is text, not integer 3.
-The `x'33'` literal is a blob containing a byte, not text merely because that
-byte could encode a character. `typeof()` reports lowercase text names; the
-string `'null'` in this result is not itself SQL NULL.
+**Predict.** What class name will appear under each heading? In particular, what will distinguish the three ways the last three arguments are written?
 
-Now inspect conversion as values enter a table. The stored-affinity file starts on a fresh connection after this fixture is loaded:
+**Recorded observation**
+
+```text
+┌──────────────┬───────────┬─────────────┬─────────────┬───────────────┐
+│ typeof(NULL) │ typeof(3) │ typeof(3.5) │ typeof('3') │ typeof(x'33') │
+├──────────────┼───────────┼─────────────┼─────────────┼───────────────┤
+│ null         │ integer   │ real        │ text        │ blob          │
+└──────────────┴───────────┴─────────────┴─────────────┴───────────────┘
+```
+
+The five cells are text labels. The first says `null` because its argument was SQL NULL. The unquoted numbers give integer and real values. Quotes preserve the character in `'3'` as text. The blob contains one byte, hexadecimal 33, which can encode that same character. You can tell them apart even without a column declaration.
+
+## Store a spelling in jars
+
+The literal session closed. On a fresh connection the shell loaded this [whole fixture](../lessons/006/setup.sql) once. Read the declarations alongside the first row's values.
 
 ```sql
 CREATE TABLE jars(id INTEGER, n INTEGER, t TEXT, b BLOB);
 INSERT INTO jars VALUES(1,'003','003',x'303033');
+```
+
+The [stored-affinities file](../lessons/006/02-stored-affinities.sql) begins by reading that row. INTEGER affinity can turn well-formed numeric text into a number. TEXT affinity can preserve the spelling. The last two expressions ask different questions about `b`: `hex()` renders the bytes as pairs of digits, and `typeof()` inspects the stored value.
+
+```sql
 SELECT n,typeof(n),t,typeof(t),hex(b),typeof(b) FROM jars ORDER BY id;
 ```
 
-The recorded SELECT rows were
-`[(3, 'integer', '003', 'text', '303033', 'blob')]`.
-The same text literal `'003'` was supplied to `n` and `t`, yet their stored
-values differ. INTEGER affinity converts that well-formed numeric text to
-integer 3, losing its leading-zero spelling. TEXT affinity retains the text
-`003`. The blob retains its bytes; `hex(b)` displays those bytes as the text
-`303033`, without changing the stored blob into text.
+**Predict.** Which column lets you recover the leading zeros as text? Read the last two headings together. What do you expect each to show?
 
-This gives a practical distinction: a quantity and an identifier that happens
-to contain digits are not necessarily the same modeling problem. The observed
-conversion preserves the numeric quantity 3, not the textual spelling `003`.
-Choose the intended representation rather than treating conversion as validation.
+**Recorded observation**
 
-## A preference is not a restriction
+```text
+┌───┬───────────┬─────┬───────────┬────────┬───────────┐
+│ n │ typeof(n) │  t  │ typeof(t) │ hex(b) │ typeof(b) │
+├───┼───────────┼─────┼───────────┼────────┼───────────┤
+│ 3 │ integer   │ 003 │ text      │ 303033 │ blob      │
+└───┴───────────┴─────┴───────────┴────────┴───────────┘
+```
 
-The controlled variation recreates the baseline fixture, adds the following
-row and selects only that row:
+Both `n` and `t` received `'003'`. The integer in `n` preserves the quantity 3. The text in `t` preserves all three characters. The blob holds three bytes, 30, 30 and 33 in hexadecimal. Rendering them gives the text `303033`; the final cell confirms that the stored value is a blob.
+
+### Give the same columns a letter
+
+The rest of the file uses the same table on the same connection. This time even the value supplied to `b` is quoted text.
 
 ```sql
 INSERT INTO jars VALUES(2,'x','x','x');
 SELECT n,typeof(n),typeof(b) FROM jars WHERE id=2;
 ```
 
-It returned `[('x', 'text', 'text')]`, with no error. Nonnumeric text remains
-text in the ordinary INTEGER-affinity column. BLOB affinity likewise does not
-force inserted text to become a blob; it leaves the supplied text alone.
-This directly refutes “declaring INTEGER rejects text.” The earlier NOT NULL
-failure enforced a different rule: a constraint explicitly prohibited NULL.
-An affinity is not that constraint.
+**Predict.** Can the table accept this row? If it can, what will the two calls to `typeof()` report?
 
-The boundary case is successful too, but it exposes why type names must be
-interpreted by SQLite's rules rather than by their English meaning:
+**Recorded observation**
+
+```text
+┌───┬───────────┬───────────┐
+│ n │ typeof(n) │ typeof(b) │
+├───┼───────────┼───────────┤
+│ x │ text      │ text      │
+└───┴───────────┴───────────┘
+```
+
+The read found row 2. There was no numeric quantity to extract from `'x'`, so `n` retained text. BLOB affinity applies no conversion and `b` also retained text. Compare this insert with the rejected NULL in Chapter 01. There the table had an explicit constraint on what it could accept.
+
+### Read an unfamiliar declaration
+
+The jars session closed. The [third file](../lessons/006/03-type-name-affinity.sql), shown in full, creates its own table on another empty connection. To derive an ordinary column's affinity, scan its declared type for these case-insensitive matches **in rule order**. Stop at the first applicable rule. [Determining column affinity](https://www.sqlite.org/datatype3.html#determination_of_column_affinity)
+
+1. `INT` gives INTEGER affinity.
+2. `CHAR`, `CLOB` or `TEXT` gives TEXT affinity.
+3. `BLOB` or an absent type gives BLOB affinity.
+4. `REAL`, `FLOA` or `DOUB` gives REAL affinity.
+5. Otherwise the affinity is NUMERIC. Like INTEGER affinity, it can store numeric text as an integer when the value fits.
 
 ```sql
 CREATE TABLE odd(a FLOATING POINT, b STRING);
@@ -77,21 +96,23 @@ INSERT INTO odd VALUES('003','003');
 SELECT typeof(a),typeof(b) FROM odd;
 ```
 
-The result was `[('integer', 'integer')]`. For ordinary tables, affinity is
-derived by ordered name matching: `INT` first; then `CHAR`, `CLOB` or `TEXT`;
-then `BLOB` or no declared type; then `REAL`, `FLOA` or `DOUB`; otherwise NUMERIC.
-Thus `POINT` contains `INT`, so FLOATING POINT matches the INTEGER rule before
-its apparent floating-point meaning can matter. STRING matches none of the
-special names and gets NUMERIC affinity, not TEXT. Both convert `'003'` here.
+**Predict.** Which rule wins for each declaration? Now predict the classes of the two stored values.
 
-No error was expected or observed in the affinity example. A boundary can be a counterexample
-to a mistaken mental model, not necessarily a rejected statement. Later study
-of STRICT tables adds a distinct table contract; it does not retroactively
-change these ordinary-table observations.
+**Recorded observation**
 
-## Affinity can change comparison without changing stored data
+```text
+┌───────────┬───────────┐
+│ typeof(a) │ typeof(b) │
+├───────────┼───────────┤
+│ integer   │ integer   │
+└───────────┴───────────┘
+```
 
-The collation example narrows the problem to one stored integer:
+Look at the end of `POINT`. Its `INT` wins before SQLite considers the `FLOA` at the beginning. The column has INTEGER affinity. `STRING` misses all the matches and takes NUMERIC affinity. Both stored this particular input as an integer. The row tells you the classes of these values. Applying the rules to the declarations tells you why two different affinities produced them.
+
+## Compare a stored value with text
+
+[Lesson 007's file](../lessons/007/01-comparisons-and-collations.sql) runs on a new, empty connection and supplies its own table. A bare column reference carries the column's affinity into a comparison. Applying unary `+` keeps the operand's value but makes an expression with no affinity. A numeric literal and a quoted text literal also lack expression affinity. When one side supplies numeric affinity and the other has none, SQLite tries to convert well-formed numeric text on the other side to a number for comparison. Without such a conversion, an integer and a text value compare unequal. [Affinity of expressions](https://www.sqlite.org/datatype3.html#affinity_of_expressions)
 
 ```sql
 CREATE TABLE measures(n INTEGER);
@@ -99,93 +120,77 @@ INSERT INTO measures VALUES(3);
 SELECT n='3', +n='3', 3='3' FROM measures;
 ```
 
-The SELECT returned `[(1, 0, 0)]`. Why are three comparisons that appear to
-involve “three” not equivalent?
+**Predict.** Which left operand can cause the text on the right to undergo numeric conversion? Read across the three comparisons using 1 for true and 0 for false.
 
-- `n='3'` has a column operand with INTEGER affinity. That numeric affinity
-  causes the other operand's text `'3'` to be converted for comparison, so
-  numeric 3 equals numeric 3.
-- `+n='3'` still has the integer value 3 on the left, but unary plus removes
-  the column's expression affinity. Without affinity prompting conversion,
-  integer 3 and text `'3'` remain different storage classes and compare unequal.
-- `3='3'` likewise has no column affinity to cause conversion.
+**Recorded observation**
 
-Unary plus is therefore not a neutral rewrite of every SQL expression, even
-though it leaves this operand's value unchanged. Conversely, a true comparison
-does not prove that text was stored in `n` or that stored data was rewritten.
-Storage-time conversion and comparison-time conversion answer different
-questions.
+```text
+┌───────┬────────┬───────┐
+│ n='3' │ +n='3' │ 3='3' │
+├───────┼────────┼───────┤
+│ 1     │ 0      │ 0     │
+└───────┴────────┴───────┘
+```
 
-This is also why inspecting only host display is insufficient. Use SQLite's
-own value/type and expression rules to reason about the comparison; do not
-substitute a host language's equality or coercion rules.
+In the first cell, `n` supplies INTEGER affinity. SQLite can compare the stored 3 with the numeric value of `'3'`. In the second, `+n` still supplies the integer 3, but neither operand calls for conversion. An integer and text compare unequal here. The literal pair in the third cell does the same. All three expressions read from the same row, and none changes the stored value. [Conversions before comparison](https://www.sqlite.org/datatype3.html#type_conversions_prior_to_comparison)
 
-## Text equality needs a text rule
+## Choose a rule for text equality
 
-The variation removes columns and chooses explicit collations:
+The next two statements compare text literals. `COLLATE` selects the comparison rule. BINARY compares byte sequences. Built-in NOCASE folds the uppercase ASCII letters to lowercase when comparing text. Consider the alphabet that rule covers.
 
 ```sql
 SELECT 'a'='A' COLLATE BINARY, 'a'='A' COLLATE NOCASE;
 SELECT 'æ'='Æ' COLLATE NOCASE, typeof(x'61'), typeof('a');
 ```
 
-The recorded rows were `[(0, 1)]`, then `[(0, 'blob', 'text')]`.
-BINARY distinguishes the lowercase and uppercase ASCII letters. Built-in NOCASE
-folds ASCII letters and regards `a` and `A` as equal. But it does **not** fold
-`æ` into `Æ`. “Case-insensitive” here is a specifically bounded built-in rule,
-not a general Unicode or locale-aware comparison service.
+**Predict.** For the first query, will changing the rule change equality? For the second, will the same case rule cover the letters in that pair? Identify the two storage classes alongside the comparison.
 
-The second query also reminds us that a blob containing byte `61` and text
-`a` have different storage classes. Collation is a rule for text comparison,
-not permission to treat every byte representation as the same text.
+**Recorded observation**
 
-Choosing a collation name requires the collation to exist. The boundary is:
+```text
+┌────────────────────────┬────────────────────────┐
+│ 'a'='A' COLLATE BINARY │ 'a'='A' COLLATE NOCASE │
+├────────────────────────┼────────────────────────┤
+│ 0                      │ 1                      │
+└────────────────────────┴────────────────────────┘
+┌────────────────────────┬───────────────┬─────────────┐
+│ 'æ'='Æ' COLLATE NOCASE │ typeof(x'61') │ typeof('a') │
+├────────────────────────┼───────────────┼─────────────┤
+│ 0                      │ blob          │ text        │
+└────────────────────────┴───────────────┴─────────────┘
+```
+
+Read one box per query. The ASCII pair differs under BINARY and compares equal under NOCASE. The second pair, æ and Æ, falls outside ASCII. Built-in NOCASE leaves them distinct. In that same row the two `typeof()` calls identify a blob and a text character. Choosing a collation governs text comparison and leaves those classes alone. [SQLite collating sequences](https://www.sqlite.org/datatype3.html#collating_sequences)
+
+### Ask for a rule by name
+
+SQLite must resolve the rule a query requests. Read the last two lines of the file together. The second returns to the original comparison on `measures`.
 
 ```sql
 SELECT 'a' = 'a' COLLATE absent_collation;
+SELECT n='3', +n='3', 3='3' FROM measures;
 ```
 
-Despite identical text operands, SQLite must resolve the requested comparison
-rule. Preparation failed, with no result columns or rows. The recorded binding
-reported `OperationalError`, **extended code 257 / `SQLITE_ERROR_MISSING_COLLSEQ`**,
-and `no such collation sequence: absent_collation`. Its primary code is 1
-(the low byte of 257), but flattening this observation to only code 1 loses the
-specific missing-collation information. Exact wording is runtime-specific;
-code/category and the failing SQL identify the boundary. No external collation
-was installed or loaded.
+**Predict.** Can matching spellings alone settle the first query if the named rule is unavailable? With the shell set to continue after errors, what should the second query do?
 
-## Inspectable checkpoint: which layer explains the surprise?
+**Recorded observation**
 
-Use the source to assign each observation to its cause:
+```text
+Parse error near line 6: no such collation sequence: absent_collation
+┌───────┬────────┬───────┐
+│ n='3' │ +n='3' │ 3='3' │
+├───────┼────────┼───────┤
+│ 1     │ 0      │ 0     │
+└───────┴────────┴───────┘
+```
 
-| Observation | Explanation to check |
-|---|---|
-| `003` becomes integer 3 in `n` | Storage-time affinity conversion |
-| `'x'` remains text in `n` and `b` | Ordinary affinity is not rigid enforcement |
-| `n='3'` differs from `+n='3'` | Expression affinity changes comparison coercion |
-| ASCII equality changes under NOCASE | Text collation, not numeric conversion |
-| Missing collation fails even for equal literals | A comparison rule must be resolved before evaluation |
-
-As a reasoning exercise, ask whether the single observed `('integer','integer')`
-result proves FLOATING POINT and STRING have identical affinities. It does not:
-the rules derive INTEGER and NUMERIC respectively, and this particular input
-converts the same way under both. Equal outcomes for one input do not establish
-equivalent mechanisms.
+Line 6 failed during preparation. The next statement found the original row and returned the same three truth values. Both statements ran during one whole-file load. The historical Python 3.12.7 binding linked to SQLite 3.43.2 reported extended code 257 (`SQLITE_ERROR_MISSING_COLLSEQ`, primary code 1). The native shell printed the diagnostic above. [Goal 007](../goals/007.md) · [Missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq)
 
 ## Replay and sources
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+The displays are excerpts from the qualified Linux/ARM64 SQLite 3.49.2 shell. Its `.read` command loaded each file in full with headers, box display, visible NULL and `.bail off`. Follow the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt) and the lesson procedures for the confined non-safe `:memory:` route.
 
-Lesson 006 uses an empty connection for literals, one fresh jars fixture for both stored-affinity reads, and a third empty connection for the unusual declarations. In Lesson 007, compare the collation error with the valid comparison that follows inside the file.
+- [Lesson 006](../lessons/006/README.md) uses three connections. Only the middle file needs the jars fixture. Each shell exited 0 after `.quit`.
+- [Lesson 007](../lessons/007/README.md) uses one connection without a separate fixture. Its shell returned to the prompt and exited 1 after `.quit`. The separate batch runs also exited 0 for each 006 file and 1 for 007.
 
-- [Storage and affinity](../lessons/006/README.md) · [setup.sql](../lessons/006/setup.sql) · [01-literal-storage-classes.sql](../lessons/006/01-literal-storage-classes.sql) · [02-stored-affinities.sql](../lessons/006/02-stored-affinities.sql) · [03-type-name-affinity.sql](../lessons/006/03-type-name-affinity.sql)
-- [Comparison and collation](../lessons/007/README.md) · [01-comparisons-and-collations.sql](../lessons/007/01-comparisons-and-collations.sql)
-
-Official background: [SQLite datatypes, affinity and collations](https://www.sqlite.org/datatype3.html)
-and [missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq).
-These live documents may include later features; this chapter applies only the
-ordinary-table and comparison rules used by the fixed 3.43.2 lesson examples.
-
-**Takeaway:** ask separately what was stored, what conversion a comparison
-requests, and how text is compared. Next, [rows, sets and joins](03-rows-sets-and-joins.md)
-uses predicates to decide not only equality but how many rows a query constructs.
+You can now explain how a comparison gets its truth value. What happens to an input row when a query uses that comparison as a filter or as a condition for matching two tables? Continue to [Rows, sets and joins](03-rows-sets-and-joins.md).
