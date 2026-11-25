@@ -1,25 +1,16 @@
 # 07 — Foreign keys and UPSERT
 
-[Course index](README.md) · Previous: [Transactions and failure scopes](06-transactions-and-failure-scopes.md) · Next: [Views, triggers and schema evolution](08-views-triggers-and-schema-evolution.md)
+[Course index](README.md) · [Previous chapter](06-transactions-and-failure-scopes.md) · [Next chapter](08-views-triggers-and-schema-evolution.md)
 
-Some rules describe a value in one row; others require a relationship between
-rows. Some write policies reject a conflict; others deliberately update an
-existing row. These distinctions build on constraints and transaction lifetime,
-not on a general rule that every error ends a transaction.
+Chapter 05 used constraints to decide whether a table could accept a row. Chapter 06 followed the changes that survived a statement error or a rollback. Now ask when a relationship between two rows must be valid, and what an insert can do when its key belongs to an existing row.
 
-Foreign-key enforcement builds on constraints and transactions.
-UPSERT builds on conflict actions and uses **conditional syntax, optional
-to the essential path**: UPSERT needs SQLite 3.24.0+, RETURNING 3.35.0+, and the
-chosen build must support the behavior. Neither is a prerequisite for later
-file/planner/API core study.
+## Declare a relationship and enable its check
 
-Native readback shows that an immediate foreign-key error leaves zero child rows. A failed deferred COMMIT leaves one pending child until ROLLBACK. In the UPSERT exercise check both the RETURNING row and the independent SELECT.
+A **foreign key** links columns in a child table to a key in a parent table. Here `child.pid` refers to `parent.id`. With enforcement enabled, a non-NULL `pid` needs a matching parent at the time SQLite checks the constraint. `REFERENCES` declares the relationship. `PRAGMA foreign_keys` sets or reports whether the current connection enforces foreign keys. SQLite can change that setting while no transaction or savepoint is open. [Foreign-key support](https://www.sqlite.org/foreignkeys.html) · [Enforcement setting](https://www.sqlite.org/pragma.html#pragma_foreign_keys)
 
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
+Each [Lesson 020](../lessons/020/README.md) file starts on its own fresh, empty `:memory:` connection and creates its own tables. Before each file load, the recorded session manually set `PRAGMA foreign_keys=1;`, then `PRAGMA foreign_keys=0;`, then `PRAGMA foreign_keys=1;`. A separate `PRAGMA foreign_keys;` after each assignment verified 1, 0 and 1 on that same connection. Follow the lesson's check and stop before loading a file if a readback is missing or wrong. Foreign-key enforcement needs SQLite 3.6.19 or newer and a build with foreign-key and trigger support.
 
-## A declaration is not connection configuration
-
-The foreign key example begins with activation **outside** a transaction and reads it back:
+The whole [valid-parent file](../lessons/020/01-valid-parent.sql) repeats the enablement and readback before it creates either table.
 
 ```sql
 PRAGMA foreign_keys=ON;
@@ -31,28 +22,54 @@ INSERT INTO child VALUES(1,1);
 SELECT id,pid FROM child ORDER BY id;
 ```
 
-The PRAGMA query returned `[(1,)]`, and the SELECT returned `[(1, 1)]`.
-REFERENCES names the relationship; foreign_keys controls its enforcement per
-connection. The assignment has no result set, so its success alone is not the
-readback. Version metadata is insufficient too: foreign-key support requires
-3.6.19+ and a build without the relevant FOREIGN_KEY/TRIGGER omissions.
+**Predict.** One statement reads the connection setting and another reads the child table. What value and what pair of IDs will those two statements display?
 
-The controlled variation keeps parent 1 but attempts the exact
-`INSERT INTO child VALUES(1,9);`. It fails with `IntegrityError`, 787 /
-`SQLITE_CONSTRAINT_FOREIGNKEY`, message `FOREIGN KEY constraint failed`.
-The same connection then runs `SELECT count(*) FROM child;` and gets `[(0,)]`.
-Readback plus rejected-data evidence establishes actual enforcement on this
-build; declaring a REFERENCES clause or observing successful valid data alone
-would not establish rejection.
+**Recorded observation**
 
-## Deferred means checked later, not optional
+```text
+┌──────────────┐
+│ foreign_keys │
+├──────────────┤
+│ 1            │
+└──────────────┘
+┌────┬─────┐
+│ id │ pid │
+├────┼─────┤
+│ 1  │ 1   │
+└────┴─────┘
+```
 
-The deferred boundary changes the child contract and the point of failure:
+The first box shows enforcement at 1. The second shows child id 1 with `pid` 1. That `pid` matches the row in `parent`. The setting assignment itself produces no result row, so each setting check uses a separate query.
+
+### Try a child with no matching parent
+
+The separate [immediate-orphan file](../lessons/020/02-immediate-orphan.sql) again reads back enforcement at 1, creates the same tables and inserts only parent 1. The excerpt begins where the two inputs diverge.
 
 ```sql
-PRAGMA foreign_keys=ON;
-PRAGMA foreign_keys;
-CREATE TABLE parent(id INTEGER PRIMARY KEY);
+INSERT INTO child VALUES(1,9);
+SELECT count(*) FROM child;
+```
+
+**Predict.** The child still has id 1, but which parent would it need now? What count would distinguish a rejected insert from a stored child?
+
+**Recorded observation**
+
+```text
+Runtime error near line 6: FOREIGN KEY constraint failed (19)
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 0        │
+└──────────┘
+```
+
+The INSERT reports a foreign-key constraint failure at line 6. The read returns one result row containing 0, the number of child rows after the error. This foreign key is **immediate**, so SQLite checks it by the end of the INSERT. Whether this write can proceed depends on foreign-key enforcement and the missing parent.
+
+## Leave a relationship incomplete until commit
+
+A **deferred** foreign key lets an explicit transaction build up a relationship across several statements. A successful `COMMIT` requires the relationship to be valid at that boundary. In the [third file](../lessons/020/03-failed-deferred-commit.sql), a fresh empty connection again enables enforcement and reads back 1. The file creates `parent` with its `id` key, then continues with this excerpt. There are no parent rows in this branch. [Deferred foreign keys](https://www.sqlite.org/foreignkeys.html)
+
+```sql
 CREATE TABLE child(pid INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED);
 BEGIN;
 INSERT INTO child VALUES(9);
@@ -62,21 +79,33 @@ ROLLBACK;
 SELECT count(*) FROM child;
 ```
 
-Readback is again 1. The INSERT succeeds, but COMMIT fails with the same FK
-category 787. The first count is **1**: the failed COMMIT left the transaction
-active with the pending child row. Explicit ROLLBACK succeeds, and the second
-count is **0**. The host catches only the expected error to allow these state
-checks, retaining final status 1.
+**Predict.** Does the INSERT or the COMMIT encounter the missing parent? If COMMIT fails, use the two counts to distinguish an immediate rollback from an open transaction you can still roll back yourself.
 
-This is a critical counterexample to “COMMIT was attempted, so the transaction
-must be finished.” Deferral allows temporary inconsistency within a transaction;
-it does not permit that inconsistency to become committed state. A failed
-COMMIT is not the same operation as a successful ROLLBACK.
+**Recorded observation**
 
-The separate repair case demonstrates valid temporary inconsistency:
+```text
+Runtime error near line 7: FOREIGN KEY constraint failed (19)
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 1        │
+└──────────┘
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 0        │
+└──────────┘
+```
+
+The error is at line 7, the `COMMIT`. The first count is 1 because the failed commit left the transaction active with its uncommitted child. The explicit `ROLLBACK` ends the transaction, and the second count is 0. In the immediate branch, the INSERT itself was rejected. Here the INSERT succeeded inside a transaction and its change survived until the explicit recovery.
+
+### Supply the parent before committing
+
+The whole [repair file](../lessons/020/04-repair-deferred-key.sql) starts over on an empty connection. It reads the enforcement setting twice, once before `BEGIN` and once after attempting to switch it off inside the transaction.
 
 ```sql
 PRAGMA foreign_keys=ON;
+PRAGMA foreign_keys;
 CREATE TABLE parent(id INTEGER PRIMARY KEY);
 CREATE TABLE child(pid INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED);
 BEGIN;
@@ -88,50 +117,73 @@ COMMIT;
 SELECT pid FROM child;
 ```
 
-The OFF assignment inside BEGIN is a no-op: readback remains `[(1,)]`. The child
-can nevertheless be inserted before its parent because the constraint is
-deferred. Supplying parent 9 repairs the relationship before COMMIT, which then
-succeeds; the final result is `[(9,)]`. The repair is the added parent, **not**
-disabling enforcement. This case has empty stderr and host status 0.
+**Predict.** Track the setting outside and inside the transaction. As the transaction reaches COMMIT, which rows will exist and can the child's `pid` find a match?
 
-## The relationship contract has further boundaries
+**Recorded observation**
 
-The following are documentary rules explained in Lesson 020, not extra executed
-fixtures:
+```text
+┌──────────────┐
+│ foreign_keys │
+├──────────────┤
+│ 1            │
+└──────────────┘
+┌──────────────┐
+│ foreign_keys │
+├──────────────┤
+│ 1            │
+└──────────────┘
+┌─────┐
+│ pid │
+├─────┤
+│ 9   │
+└─────┘
+```
 
-- A nullable child key does not require a parent when NULL. For a composite
-  child key, any NULL component removes the matching-parent requirement.
-  REFERENCES alone therefore does not require a relationship to be present.
-- The referenced parent key must be named PRIMARY KEY or collectively UNIQUE
-  columns, not the anonymous rowid. A supporting UNIQUE index must use those
-  parent columns' declared collations.
-- Parent affinity is applied to child values for comparison, and the parent's
-  collation governs equality. This is not a requirement that the child's
-  declared collation match the parent's.
-- RESTRICT acts immediately even when the constraint is deferred. Deferred
-  NO ACTION can instead leave a violation to COMMIT. The action name and
-  constraint timing must both be understood.
+Both setting reads return 1. The in-transaction assignment has no effect. The child can precede the parent because the check is deferred. Inserting parent 9 makes the relationship valid before COMMIT, and the last read finds `pid` 9 after the successful commit.
 
-These rules connect referential integrity back to NULL and comparison affinity.
-They are not evidence that this lesson executed composite-key, collation or
-referential-action tests. Likewise, the UNIQUE conflict algorithms from the
-previous chapter do not all carry over to FK errors.
+### Read other relationship rules in a schema
 
-## UPSERT expresses an update, not replacement deletion
+These rules come from SQLite's foreign-key contract. The numbered branches above exercise activation and timing with a single numeric key.
 
-The UPSERT example first shows DML producing a result set:
+- A nullable child key can leave the relationship unspecified. Any NULL component in a composite child key exempts that row from needing a matching parent.
+- A foreign key refers to named parent columns. They must be a primary key or collectively unique. If a UNIQUE index supplies that rule, its collations must match those declared for the parent columns. Comparison applies the parent's affinity to the child value and uses the parent's collation.
+- A `RESTRICT` action on a parent update or deletion checks for dependent child rows immediately, even on a deferred foreign key. With `NO ACTION`, the constraint's normal timing applies, so a deferred violation can wait until COMMIT. [SQLite foreign-key rules](https://www.sqlite.org/foreignkeys.html)
+
+## Read a row returned by a write
+
+The rest of this chapter is optional depth. It uses UPSERT (SQLite 3.24.0 or later) and RETURNING (3.35.0 or later) on a build that supports both. Later chapters can proceed without this syntax.
+
+With `RETURNING`, a top-level write can produce result rows. A subsequent `SELECT` is a separate read of the table after that write finishes. Each branch of [Lesson 021](../lessons/021/README.md) loads the [tally fixture](../lessons/021/setup.sql) on a fresh connection. It creates an empty table with key `k` and a `NOT NULL` quantity `n`. This is the whole [insert-returning file](../lessons/021/01-insert-returning.sql). [SQLite RETURNING](https://www.sqlite.org/lang_returning.html)
 
 ```sql
-CREATE TABLE tally(k TEXT PRIMARY KEY,n INTEGER NOT NULL);
 INSERT INTO tally VALUES('red',1) RETURNING k,n;
 SELECT k,n FROM tally ORDER BY k;
 ```
 
-The INSERT's returned rows were `[('red', 1)]`; the independent SELECT's stored
-rows were also `[('red', 1)]`. A statement being DML no longer implies it has no
-result set. The historical Python run fetched all RETURNING rows before issuing the SELECT.
+**Predict.** Which statement produces each box? What values should appear if the write and the read both succeed?
 
-In the variation, the same CREATE is followed by:
+**Recorded observation**
+
+```text
+┌─────┬───┐
+│  k  │ n │
+├─────┼───┤
+│ red │ 1 │
+└─────┴───┘
+┌─────┬───┐
+│  k  │ n │
+├─────┼───┤
+│ red │ 1 │
+└─────┴───┘
+```
+
+The first box comes from the INSERT and reports the inserted row. The second shows the row the later SELECT reads on this connection. A RETURNING row reports values from the write. To establish a commit when a transaction is open, check how that transaction ends. These readings come from one memory connection per file.
+
+### Update a row when its key already exists
+
+Chapter 06's `INSERT OR REPLACE` resolved a UNIQUE conflict through deletion and insertion. SQLite also uses `ON CONFLICT` to name constraint algorithms in a schema. In an **UPSERT**, `ON CONFLICT(k)` names the uniqueness rule the INSERT is prepared to handle. `DO UPDATE` changes the existing row that caused the conflict. Its expression can use values from that row alongside the proposed values, which are qualified with `excluded`. [SQLite UPSERT](https://www.sqlite.org/lang_upsert.html) · [Constraint conflict algorithms](https://www.sqlite.org/lang_conflict.html)
+
+The whole [upsert-returning file](../lessons/021/02-upsert-returning.sql) starts with an empty `tally` on another connection. The first INSERT supplies a row for the second INSERT to encounter.
 
 ```sql
 INSERT INTO tally VALUES('red',1);
@@ -139,65 +191,52 @@ INSERT INTO tally VALUES('red',2) ON CONFLICT(k) DO UPDATE SET n=tally.n+exclude
 SELECT k,n FROM tally ORDER BY k;
 ```
 
-Both returned and selected rows are `[('red', 3)]`. The uniqueness conflict on
-`k` directs execution into DO UPDATE. `tally.n` is the stored 1; `excluded.n`
-is the proposed insertion's 2. Adding them produces 3 in the existing row.
-`excluded` is not another stored table or the row that REPLACE deleted.
+**Predict.** Which number comes from `tally.n`, and which from `excluded.n`? Work out the value for each display and count how many stored rows the last SELECT will find.
 
-Choose this native policy when the desired operation really is a uniqueness-
-driven update. REPLACE's deletion/insertion contract is different, even when
-some final values happen to look alike. The lesson supplies no trigger or
-foreign-key comparison between the two policies.
+**Recorded observation**
 
-## DO NOTHING is not “ignore every problem”
+```text
+┌─────┬───┐
+│  k  │ n │
+├─────┼───┤
+│ red │ 3 │
+└─────┴───┘
+┌─────┬───┐
+│  k  │ n │
+├─────┼───┤
+│ red │ 3 │
+└─────┴───┘
+```
 
-The boundary starts with red 1, then attempts:
+The stored 1 and proposed 2 add to 3 when the second INSERT takes the `DO UPDATE` branch. The first box shows `RETURNING` from that update. The second shows the single `red` row in the table. SQLite restricts RETURNING to top-level INSERT, UPDATE and DELETE statements. Its rows go directly to the caller and are unavailable as input to a subquery. Each of these examples returns one row, so there is no multirow order to compare. [RETURNING limits](https://www.sqlite.org/lang_returning.html)
+
+### Check which constraint DO NOTHING handles
+
+`DO NOTHING` skips an insertion when its specified uniqueness conflict occurs. In the whole [DO NOTHING file](../lessons/021/03-do-nothing-constraint.sql), the fresh fixture again has a primary key on `k` and a `NOT NULL` constraint on `n`. Inspect what the second INSERT proposes for each column.
 
 ```sql
+INSERT INTO tally VALUES('red',1);
 INSERT INTO tally VALUES('blue',NULL) ON CONFLICT(k) DO NOTHING;
 SELECT k,n FROM tally ORDER BY k;
 ```
 
-It fails with 1299 / `SQLITE_CONSTRAINT_NOTNULL`, and the same-connection SELECT
-returns only `[('red', 1)]`. Blue is not a duplicate key in this fixture; its
-required quantity is missing. The specified UPSERT policy handles uniqueness,
-not every constraint failure. A broad exception-swallowing interpretation would
-hide precisely the data defect the schema was meant to reject.
+**Predict.** Does the proposed key match the row you already have? Does the proposed quantity satisfy its own column rule? What will the final read find?
 
-RETURNING reports top-level statement values, not proof of a durable commit.
-The later SELECT independently inspects stored state on this memory connection;
-it is not a file reopen or a crash-survival test. Each RETURNING produces one
-row here, so there is no measured multirow ordering rule. The documented
-non-composability of RETURNING as a DML subquery is a source contract, not an
-additional query executed by the lesson.
+**Recorded observation**
 
-## Reasoning checkpoint
+```text
+Runtime error near line 2: NOT NULL constraint failed: tally.n (19)
+┌─────┬───┐
+│  k  │ n │
+├─────┼───┤
+│ red │ 1 │
+└─────┴───┘
+```
 
-Why does an immediate FK failure leave count 0, while a deferred failed COMMIT
-leaves count 1 until rollback? Locate the point of rejection, not just the common
-error code. In the repair case, which statement changes an invalid relationship
-into a valid one? Then explain why the proposed blue row cannot reach DO NOTHING
-as a solution to its missing quantity.
-
-These questions need only the supplied source and observations. Do not add SQL
-or disable constraints to make an invalid fixture appear successful.
+The proposed key `blue` is new. The proposed NULL violates the required quantity, so the runtime error names `tally.n`. `ON CONFLICT(k) DO NOTHING` handles a uniqueness conflict on `k`. The later SELECT still finds only `red` with quantity 1.
 
 ## Replay and sources
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+The boxes and diagnostics come from complete file loads in the Linux/ARM64 SQLite 3.49.2 shell. Use the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt) and the full [Lesson 020](../lessons/020/README.md) or [Lesson 021](../lessons/021/README.md) procedure for each fresh connection. Keep the activation check, branch, and any recovery on the connection where they belong. `.bail off` lets the source continue through its reads and recovery after an intentional error. The immediate orphan, failed deferred commit and rejected NULL runs returned to the prompt and exited with status 1 after `.quit`. Their separate batch runs also exited 1. All other branches exited 0 on both routes.
 
-Read back `PRAGMA foreign_keys` as 1 before running each relationship branch. The deferred repair and rollback checks belong on the connection where the transaction began. Use the UPSERT syntax only when the build supports it.
-
-- [FK activation and timing](../lessons/020/README.md) · [01-valid-parent.sql](../lessons/020/01-valid-parent.sql) · [02-immediate-orphan.sql](../lessons/020/02-immediate-orphan.sql) · [03-failed-deferred-commit.sql](../lessons/020/03-failed-deferred-commit.sql) · [04-repair-deferred-key.sql](../lessons/020/04-repair-deferred-key.sql)
-- [UPSERT and RETURNING](../lessons/021/README.md) · [setup.sql](../lessons/021/setup.sql) · [01-insert-returning.sql](../lessons/021/01-insert-returning.sql) · [02-upsert-returning.sql](../lessons/021/02-upsert-returning.sql) · [03-do-nothing-constraint.sql](../lessons/021/03-do-nothing-constraint.sql)
-
-Official background: [foreign keys](https://www.sqlite.org/foreignkeys.html),
-[foreign_keys PRAGMA](https://www.sqlite.org/pragma.html#pragma_foreign_keys),
-[UPSERT](https://www.sqlite.org/lang_upsert.html) and
-[RETURNING](https://www.sqlite.org/lang_returning.html). These are live pages;
-only behavior applicable to the fixed 3.43.2 examples and the explicitly labeled
-documentary distinctions is used here.
-
-**Takeaway:** distinguish activation, relationship validity, check timing and
-write policy. Next, [views, triggers and schema evolution](08-views-triggers-and-schema-evolution.md)
-show how stored schema definitions affect reads, side effects and rollback.
+Next, [views, triggers and schema evolution](08-views-triggers-and-schema-evolution.md) use the same habit of tracing a statement and its transaction to see how a stored definition affects what you read, what changes together and what an outer rollback can undo.
