@@ -1,104 +1,171 @@
 # 03 — Rows, sets and joins
 
-[Course index](README.md) · Previous: [Storage, affinity and comparison](02-storage-affinity-and-comparison.md) · Next: [Subqueries and aggregation](04-subqueries-and-aggregation.md)
+[Course index](README.md) · [Previous chapter](02-storage-affinity-and-comparison.md) · [Next chapter](04-subqueries-and-aggregation.md)
 
-A query is not simply a lookup that returns “the matching record.” It constructs
-a result whose **multiplicity** matters: a value may occur more than once,
-several matching pairs may be produced, or no row may survive a predicate.
-Before reaching for DISTINCT to repair an unexpected result, account for where
-each output row came from.
+A table can store a row once and a query can return it several times, once for each match in another table. A query can also start with several rows and return none. To account for a result, first ask where its **input rows** come from. A stored table is one possible source. SQL can also supply rows directly or form pairs from two sources.
 
-The previous chapters established predicates and explicit ordering. Here we
-combine those ideas with row sources. The derivations describe logical SQL
-semantics, not a promise about the engine's physical evaluation or join order.
+**Projection** chooses the values to show in each result row. A filter keeps rows whose condition is true. Two input rows can yield identical projected rows, so it matters whether a query keeps repeated occurrences. An explicit `ORDER BY` gives you a rule for reading the result in order. These are ways to reason about the answer. SQLite can choose its own physical order for the work. [How SQLite processes a SELECT](https://www.sqlite.org/lang_select.html#simple_select_processing)
 
-Try the native left join with `flag=1` first in ON, then in WHERE. The first gives `(1,1)` and `(2,NULL)`. The second keeps only `(1,1)`. Account for blue as an unmatched row before applying the outer filter.
+## Count rows from a written list
 
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
-
-## Rows are not automatically a mathematical set
-
-The row source example supplies a row source directly with VALUES, without a stored table:
+The [Lesson 008 file](../lessons/008/01-row-order-and-alias-scope.sql) starts with an empty in-memory database. In its first query, each parenthesized value in `VALUES` supplies a row. SQLite gives the input column the name `column1`. The name after `AS` labels the projected column. Here `ORDER BY` uses that result name for sorting.
 
 ```sql
 SELECT column1 AS n FROM (VALUES(2),(1),(2)) ORDER BY n;
 ```
 
-The source exposes a column named `column1`; projection renames it `n` in the
-result. The recorded rows were `[(1,), (2,), (2,)]`. Ordinary SELECT retains
-both copies of 2. ORDER BY sorts the result but does not remove duplicates.
+**Predict.** What heading will appear? Count the data rows you expect under it and put them in display order.
 
-The controlled variation is:
+**Recorded observation**
+
+```text
+┌───┐
+│ n │
+├───┤
+│ 1 │
+│ 2 │
+│ 2 │
+└───┘
+```
+
+There are three rows under `n`. Sorting moves the 1 ahead of the two occurrences of 2. Each occurrence still contributes a row. Without an applicable `ORDER BY`, the written order of the values gives no guarantee about the display.
+
+### Take a slice
+
+`DISTINCT` keeps one copy of each distinct projected row. For an ordered result, `OFFSET` tells you how many rows to skip from the beginning and `LIMIT` caps how many to take.
 
 ```sql
 SELECT DISTINCT column1 AS n FROM (VALUES(2),(1),(2)) ORDER BY n LIMIT 1 OFFSET 1;
 ```
 
-Reason in terms of successive result properties: the projected values are
-2, 1, 2; DISTINCT reduces them to the distinct values 1 and 2; explicit ordering
-places 1 before 2; OFFSET skips one and LIMIT keeps one. The recorded result
-was `[(2,)]`. This is a semantic derivation, not an instrumented pipeline of
-internal engine operations. DISTINCT concerns the projected rows: it should
-not be added merely because two rows happen to look alike without first asking
-whether they represent two meaningful occurrences.
+**Predict.** Cross out the repeat in your first result. After you skip one row, which row can the query still return?
 
-The boundary separates a valid empty slice from invalid name resolution:
+**Recorded observation**
+
+```text
+┌───┐
+│ n │
+├───┤
+│ 2 │
+└───┘
+```
+
+The distinct rows in order are 1 and 2. The offset skips 1, leaving 2 for the one-row slice. This source changes both duplicate handling and the slice. Counting the rows at each step explains why this box is shorter.
+
+### Check the slice and the name
+
+The last three statements share the connection. The first and third take a slice of a one-row source. The middle query tries to use its output name inside a second expression in the same list. The shell command `.echo on` makes the statements visible as the shell reads the file.
 
 ```sql
 SELECT column1 AS n FROM (VALUES(1)) LIMIT 0;
 SELECT column1 AS n, n+1 FROM (VALUES(1));
+SELECT column1 AS n FROM (VALUES(1)) LIMIT 0;
 ```
 
-The first returned column `n` and `[]`, successfully. The second failed with
-code 1 / `SQLITE_ERROR`, `no such column: n`, and no result. In this SELECT,
-`n` is an output alias, not an input column that a sibling output expression
-can reference. The baseline's ORDER BY can use that alias; this does not make
-aliases available everywhere. The safe habit is to identify each clause's
-actual source names rather than assume left-to-right assignment among result
-expressions.
+**Predict.** For each statement, ask whether SQLite can resolve its names and, if it can, how many rows it returns. Does an alias available to `ORDER BY` also supply an input to its sibling expression?
 
-## Compound queries make multiplicity an explicit choice
+**Recorded observation**
 
-The compound query example constructs the same repeated values from separate SELECTs:
+```text
+SELECT column1 AS n FROM (VALUES(1)) LIMIT 0;
+SELECT column1 AS n, n+1 FROM (VALUES(1));
+Parse error near line 4: no such column: n
+  SELECT column1 AS n, n+1 FROM (VALUES(1));
+                       ^--- error here
+SELECT column1 AS n FROM (VALUES(1)) LIMIT 0;
+sqlite>
+```
+
+After the first echoed statement comes the next statement, with no box in between. The source supplied one row and the limit allowed zero. The middle statement failed while SQLite was looking up `n` in `n+1`. The source supplies only `column1`. Naming a result expression does not assign a variable for the next expression. After the caret, you can see the final query run and the prompt return with no intervening box. That is a second successful empty result on this connection.
+
+## Combine results from several SELECTs
+
+A **compound query** combines the rows of two or more SELECTs. Think of each SELECT as an arm supplying rows of its own. `UNION ALL` collects every occurrence. `UNION` keeps one copy of each distinct result row. In the [Lesson 009 file](../lessons/009/01-compound-query-shapes.sql), the first two statements give you the same inputs to compare on a fresh connection. [Compound SELECT statements](https://www.sqlite.org/lang_select.html#compound_select_statements)
 
 ```sql
 SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;
+SELECT 2 AS n UNION SELECT 1 UNION SELECT 2 ORDER BY n;
 ```
 
-Recorded result: `[(1,), (2,), (2,)]`. UNION ALL combines all occurrences.
-Replace it with the source's set-operation variation:
+**Predict.** Trace the 2 supplied by the last arm. For each query, count the rows and then apply the final ordering.
+
+**Recorded observation**
+
+```text
+┌───┐
+│ n │
+├───┤
+│ 1 │
+│ 2 │
+│ 2 │
+└───┘
+┌───┐
+│ n │
+├───┤
+│ 1 │
+│ 2 │
+└───┘
+```
+
+The first box includes both occurrences of 2. In the second, the last arm supplies a row already represented in the result. The final `ORDER BY n` sorts the entire compound in each case. It tells you nothing about the order SQLite visited the arms. In Lesson 008, `DISTINCT` acted on the projection of one SELECT. Here the operator determines how rows from separate SELECTs combine.
+
+### Remove rows or find rows in common
+
+`EXCEPT` keeps distinct left-side rows absent from the right. `INTERSECT` keeps distinct rows present on both sides. SQLite groups a chain of compound operators from left to right. In these examples every arm supplies an integer. For duplicate comparisons in compound SELECTs, SQLite applies no affinity transformations to the values. [Compound comparison rules](https://www.sqlite.org/lang_select.html#compound_select_statements)
 
 ```sql
-SELECT 2 AS n UNION SELECT 1 UNION SELECT 2 ORDER BY n;
 SELECT 1 AS n UNION SELECT 2 EXCEPT SELECT 1 ORDER BY n;
 SELECT 1 AS n INTERSECT SELECT 1 ORDER BY n;
 ```
 
-These three independent queries returned `[(1,), (2,)]`, then `[(2,)]`, then
-`[(1,)]`. UNION removes duplicate rows. EXCEPT retains left-side values not
-present on the right; INTERSECT retains common values. These set operations
-remove duplicates, unlike UNION ALL.
+**Predict.** In the first query, which rows are available on the left when you reach `EXCEPT`? In the second, which row do both arms supply?
 
-SQLite groups a chain of compound operators left to right. In the second
-statement, first combine 1 and 2 with UNION, then remove 1 with EXCEPT. Do not
-import an assumed precedence rule from arithmetic or another SQL dialect.
-The final ORDER BY applies to the complete compound result. None of these
-observations establishes any intermediate set-operation order, nor should
-apparent sorting from deduplication be used in place of a final ORDER BY.
+**Recorded observation**
 
-Every arm must supply the same number of output columns. The exact boundary
-`SELECT 1 UNION SELECT 1,2;` failed preparation with code 1 / `SQLITE_ERROR`.
-The observed message identified SELECTs on the two sides of UNION with different
-numbers of result columns. That is an invalid result shape, not an empty set.
+```text
+┌───┐
+│ n │
+├───┤
+│ 2 │
+└───┘
+┌───┐
+│ n │
+├───┤
+│ 1 │
+└───┘
+```
 
-A useful design question is therefore: are repeated occurrences meaningful?
-If they are, UNION ALL directly expresses that requirement. If the desired
-answer is distinct rows, UNION expresses a different requirement. The lesson
-measures values and counts, not a speed comparison between the operators.
+The `UNION` supplies 1 and 2. Removing the 1 found on the right of `EXCEPT` leaves 2. In the next query both arms supply 1, so the intersection contains 1. Membership determines what can appear in each box. Ordering only arranges the surviving rows.
 
-## A join constructs pairs, not just a flag
+### Check the shape of each arm
 
-The join example uses two tiny relations:
+A compound result has a fixed number of columns. Compare the widths of the two arms in the next statement. Then read the final statement in the file.
+
+```sql
+SELECT 1 UNION SELECT 1,2;
+SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;
+```
+
+**Predict.** Can SQLite prepare the first compound? If the shell continues with the second, what should appear under `n`?
+
+**Recorded observation**
+
+```text
+Parse error near line 5: SELECTs to the left and right of UNION do not have the same number of result columns
+┌───┐
+│ n │
+├───┤
+│ 1 │
+│ 2 │
+│ 2 │
+└───┘
+```
+
+The first arm of the failing statement supplied one column and the second supplied two. SQLite could not form a result of that shape. The last statement repeated the ordered `UNION ALL` on the same connection and returned all three rows.
+
+## Match rows across two tables
+
+Compounds combine results vertically. A **join** pairs rows from its inputs so one result row can draw columns from both. Lesson 010 starts on a fresh connection with its own [whole fixture](../lessons/010/setup.sql), loaded once.
 
 ```sql
 CREATE TABLE colors(id INTEGER, name TEXT);
@@ -107,91 +174,100 @@ INSERT INTO colors VALUES(1,'red'),(2,'blue');
 INSERT INTO tags VALUES(1,1);
 ```
 
-An inner join selects matching pairs:
+There are two colors, red with id 1 and blue with id 2. The only tag has id 1 and flag 1. The [numbered join file](../lessons/010/01-join-predicates.sql) starts with an inner join. The aliases `c` and `t` let you name the source of each column. Each pair for which `ON` is true contributes a row.
 
 ```sql
 SELECT c.id,c.name,t.flag FROM colors AS c JOIN tags AS t ON t.id=c.id ORDER BY c.id;
 ```
 
-Only red has a matching tag, giving the recorded `[(1, 'red', 1)]`. The aliases
-`c` and `t` qualify which input supplies a column. A join does not inherently
-return one output row per left row: each matching pair contributes a row.
-For example, **unexecuted reasoning**, if two right-hand tag rows matched red,
-there would be two matching red/tag pairs. That extra fixture was not run.
-Sorting by `c.id` alone would not distinguish two such equal-id output rows;
-a meaningful total order would require further keys if their relative order
-mattered. The actual fixture has only one tag.
+**Predict.** Try each color against the tag. How many pairs satisfy the condition, and which table supplies each of the three displayed values?
 
-LEFT JOIN changes what happens when there is no matching pair. It preserves
-the unmatched left row, filling right-hand columns with SQL NULL. The two
-variation queries differ only in the placement of the flag restriction:
+**Recorded observation**
+
+```text
+┌────┬──────┬──────┐
+│ id │ name │ flag │
+├────┼──────┼──────┤
+│ 1  │ red  │ 1    │
+└────┴──────┴──────┘
+```
+
+Red supplies its id and name, and its matching tag supplies the flag. Blue has no matching tag. The count follows from matching pairs. If a second tag matched red, it would make another pair even with the same color. That is a prediction about a changed fixture.
+
+### Decide what counts as a match and what passes a filter
+
+A `LEFT JOIN` first accounts for the matches allowed by `ON`. For a left row with no match it supplies one row with NULL in the right-side columns. A `WHERE` condition then applies to the joined rows. Recall from Chapter 01 that equality with NULL is unknown and a filter keeps only true conditions. [Join and WHERE processing](https://www.sqlite.org/lang_select.html#whereclause)
 
 ```sql
 SELECT c.id,t.flag FROM colors AS c LEFT JOIN tags AS t ON t.id=c.id AND t.flag=1 ORDER BY c.id;
 SELECT c.id,t.flag FROM colors AS c LEFT JOIN tags AS t ON t.id=c.id WHERE t.flag=1 ORDER BY c.id;
 ```
 
-The first returned `[(1, 1), (2, None)]`; the second returned `[(1, 1)]`.
-Track blue through the logical rules:
+**Predict.** Follow blue through each query. Where does the query test the flag, and what value is available when it does? Count the rows in each result.
 
-1. With the flag predicate in ON, it restricts which right-hand rows can match.
-   Blue has none, so LEFT JOIN supplies a NULL-extended output row.
-2. With the flag predicate in WHERE, blue is still initially preserved by the
-   outer join, but its NULL flag compared with 1 is UNKNOWN.
-3. WHERE keeps only true predicates, so that NULL-extended row is removed.
+**Recorded observation**
 
-This is the earlier NULL lesson at a larger scale. Moving a predicate from ON
-to WHERE is not merely cosmetic for an outer join. Choose whether it defines
-an acceptable **match** or filters the **joined result**.
+```text
+┌────┬──────┐
+│ id │ flag │
+├────┼──────┤
+│ 1  │ 1    │
+│ 2  │ NULL │
+└────┴──────┘
+┌────┬──────┐
+│ id │ flag │
+├────┼──────┤
+│ 1  │ 1    │
+└────┴──────┘
+```
 
-## Equal join keys do not erase ambiguous names
+In the first box, the condition on the flag helped decide which tags could match. Blue had no partner, so the join supplied its id with a NULL flag. You can tell where that NULL came from by checking the fixture. The only stored flag is 1.
 
-The boundary query is:
+In the second query the id match still leaves blue without a tag. This time the joined row must also pass `WHERE t.flag=1`. Its NULL flag makes the test unknown, so only red reaches the display. Both queries read the same tables. Moving one condition changed which result rows survived.
+
+### Name the column you want
+
+The three statements in the numbered file have finished. At the returned prompt the learner entered this query **by hand**, on the connection that still held both tables.
 
 ```sql
 SELECT id FROM colors JOIN tags ON colors.id=tags.id;
 ```
 
-Both inputs expose `id`, so the unqualified projected name is ambiguous.
-The equality in ON does not tell SQLite which column the output expression
-names. The recorded `OperationalError`, code 1 / `SQLITE_ERROR`, had message
-`ambiguous column name: id`; no query result was produced. Qualifying columns,
-as the successful source queries do, makes intent explicit without a custom
-query wrapper or inference rule.
+**Predict.** Both ids appear in the match condition. Can SQLite tell which one the bare `id` in the SELECT list names?
 
-## Check cardinality before inspecting display
+**Recorded observation**
 
-Trace the actual fixtures on paper, then compare with the source and measured
-lesson tables:
+```text
+Parse error: ambiguous column name: id
+  SELECT id FROM colors JOIN tags ON colors.id=tags.id;
+         ^--- error here
+```
 
-- Why are there three baseline rows in both the VALUES and compound SELECT examples, despite only two
-  distinct numeric values? Which exact keyword changes that property?
-- Why does LIMIT 0 succeed while the sibling-alias expression fails, although
-  neither prints a data row?
-- In the two LEFT JOIN variations, where does blue cease to have an output
-  row? Explain using SQL UNKNOWN rather than Python `None` truthiness.
+The equality requires the two values to match. It still leaves two input columns named `id`, and the caret points at the unqualified reference in the projection. For recovery the learner manually repeated the first inner join from the file.
 
-A correct explanation should account for every row, not merely match the first
-printed value. It should also identify the final ORDER BY in each multirow
-example. No output order follows from VALUES order, insertion order, a chosen
-join plan or an incidental set-operation implementation.
+```sql
+SELECT c.id,c.name,t.flag FROM colors AS c JOIN tags AS t ON t.id=c.id ORDER BY c.id;
+```
+
+**Predict.** Which input does each output expression now name? What result should the same fixture give you?
+
+**Recorded observation**
+
+```text
+┌────┬──────┬──────┐
+│ id │ name │ flag │
+├────┼──────┼──────┤
+│ 1  │ red  │ 1    │
+└────┴──────┴──────┘
+```
+
+The qualified query again returned the red pair. It also restored the original three-column projection, so it does more than add a qualifier to the failing query.
 
 ## Replay and source trail
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+These are excerpts from whole-file loads and the two manual entries on the qualified Linux/ARM64 SQLite 3.49.2 shell. Each lesson uses its own fresh, confined non-safe `:memory:` process, box mode, headers, visible NULL and `.bail off`. The lesson READMEs give the operating sequence. [Native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
-First compare VALUES, UNION and UNION ALL. In Lesson 010 load the join fixture and recover from the ambiguous `id` by qualifying the two inputs.
+- [Lesson 008](../lessons/008/README.md) enables echo before loading its file. [Lesson 009](../lessons/009/README.md) loads its compound queries without a fixture. Each file includes its deliberate failure and the statement that follows. Both interactive shells exited 1 after `.quit`, and the separate whole-file batch runs also exited 1.
+- [Lesson 010](../lessons/010/README.md) loads the colors/tags fixture before the three joins. Its separate batch process ran the fixture and file and exited 0. The interactive session also included the two manual queries. It exited 1 after `.quit` despite the successful recovery.
 
-- [Row sources and slicing](../lessons/008/README.md) · [01-row-order-and-alias-scope.sql](../lessons/008/01-row-order-and-alias-scope.sql)
-- [Compound multiplicity](../lessons/009/README.md) · [01-compound-query-shapes.sql](../lessons/009/01-compound-query-shapes.sql)
-- [Joins and predicates](../lessons/010/README.md) · [setup.sql](../lessons/010/setup.sql) · [01-join-predicates.sql](../lessons/010/01-join-predicates.sql)
-
-Official background: SQLite [SELECT](https://www.sqlite.org/lang_select.html)
-explains simple and compound results, joins and ordering. It is a live document,
-not a frozen 3.43.2 manual; this chapter uses only the fixed lesson syntax and
-recorded runtime, with no dependence on newer join or SELECT features.
-
-**Takeaway:** keep duplicates, set operations, matching pairs and NULL-extended
-rows conceptually separate. Next, [subqueries and aggregation](04-subqueries-and-aggregation.md)
-asks a different question: when do you want all matching pairs, only an answer
-about existence, one selected value, or a summary of many rows?
+You can account for every row a join produces. What if you need only to know whether any partner exists, or want one count for a whole group of matches? Continue to [Subqueries and aggregation](04-subqueries-and-aggregation.md).
