@@ -1,65 +1,101 @@
 # 06 — Transactions and failure scopes
 
-[Course index](README.md) · Previous: [Schema, identity and constraints](05-schema-identity-and-constraints.md) · Next: [Foreign keys and UPSERT](07-foreign-keys-and-upsert.md)
+[Course index](README.md) · [Previous chapter](05-schema-identity-and-constraints.md) · [Next chapter](07-foreign-keys-and-upsert.md)
 
-A constraint tells us why a change is invalid. It does not, by itself, tell us
-how much work is undone. A row, a statement and a transaction are different
-units. The transaction, savepoint and conflict examples make those scopes observable before we introduce files or
-concurrency. The prerequisites are data changes, then explicit transactions and
-savepoints—not the allocation policy of AUTOINCREMENT.
+In Chapter 05, an ordered SELECT showed which rows survived an update. Suppose one change succeeds and the next runs into a constraint. Which changes survive the failure? The answer depends on where each change happened and how far SQLite rolled back.
 
-The native conflict exercise places stamp 1 before BEGIN, stamp 2 in an earlier statement and stamp 3 in the failing statement. ABORT leaves IDs 1 and 2, FAIL leaves 1, 2 and 3, and ROLLBACK leaves only 1. The survivor SELECT on the same connection tells you which scope the error affected.
+A **transaction** is a unit of work. SQLite starts an implicit transaction for a statement that accesses the database when there is no transaction already running. In these examples, `BEGIN` opens an explicit transaction across statements. A successful `COMMIT` keeps its changes, and a plain `ROLLBACK` discards its pending changes. A read on the same connection can see those changes while the transaction is open. [SQLite transactions](https://www.sqlite.org/lang_transaction.html)
 
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
+## Compare the two ways to end a transaction
 
-## Undoing 4 → 8 is a transaction decision
-
-The transaction example's exact baseline is:
+The [Lesson 017 fixture](../lessons/017/setup.sql) creates `stock` with `id INTEGER PRIMARY KEY` and a required quantity `n`. It inserts quantity 4 for id 1 and quantity 7 for id 2. Each branch loads that fixture before `BEGIN` on its own fresh `:memory:` connection. The following is the whole [rollback file](../lessons/017/01-rollback.sql).
 
 ```sql
-CREATE TABLE stock(id INTEGER PRIMARY KEY,n INTEGER NOT NULL);
-INSERT INTO stock VALUES(1,4),(2,7);
 BEGIN;
 UPDATE stock SET n=8 WHERE id=1;
 ROLLBACK;
 SELECT id,n FROM stock ORDER BY id;
 ```
 
-The CREATE and initial INSERT finish before BEGIN. ROLLBACK therefore restores
-the transaction's starting data, not an empty database. The SELECT returned
-`[(1, 4), (2, 7)]`. Replace only the ROLLBACK with `COMMIT;`, as the separate
-variation does, and the result is `[(1, 8), (2, 7)]`.
+**Predict.** At the final `SELECT`, what quantity will each id have? Which statements took effect before the transaction began?
 
-The arithmetic here is not an increment or a change to 5: id 1 starts at **4**
-and is assigned **8**. Both operations complete the explicit transaction, but
-one discards its update and one retains it. These are same-connection memory
-observations, not a file reopen, crash test or power-loss durability guarantee.
+**Recorded observation**
 
-The boundary uses the same setup and update, then attempts:
+```text
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 4 │
+│ 2  │ 7 │
+└────┴───┘
+```
+
+The update belonged to the explicit transaction. Rolling back that transaction restored 4 for id 1. The fixture rows were already in place when `BEGIN` ran, and id 2 never matched the update.
+
+### Keep the update
+
+On a new connection with the same fixture, the whole [commit file](../lessons/017/02-commit.sql) changes just the transaction ending.
 
 ```sql
+BEGIN;
+UPDATE stock SET n=8 WHERE id=1;
+COMMIT;
+SELECT id,n FROM stock ORDER BY id;
+```
+
+**Predict.** Which cell would you change in the previous result to reflect this choice?
+
+**Recorded observation**
+
+```text
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 8 │
+│ 2  │ 7 │
+└────┴───┘
+```
+
+The same ordered read now finds 8 for id 1. In both branches the read follows a successful end to the explicit transaction. The difference is whether its update was kept. The database lives only for the life of its connection.
+
+### Read before and after recovery
+
+The [error-and-recovery file](../lessons/017/03-error-and-recovery.sql) starts from a fresh copy of the fixture. It tries another write after the update and adds a read before the plain `ROLLBACK`. The two reads are on the same connection.
+
+```sql
+BEGIN;
+UPDATE stock SET n=8 WHERE id=1;
 INSERT INTO stock VALUES(1,9);
 SELECT id,n FROM stock ORDER BY id;
 ROLLBACK;
 SELECT id,n FROM stock ORDER BY id;
 ```
 
-The INSERT fails with code 1555 / `SQLITE_CONSTRAINT_PRIMARYKEY`, because id 1
-already exists. Default conflict handling is ABORT: reject that statement,
-not the preceding UPDATE or the whole explicit transaction. After the host
-catches this exact expected error, the first SELECT returns `[(1, 8), (2, 7)]`.
-The transaction is still usable and its update still pending. The explicit
-ROLLBACK then succeeds, and the second SELECT returns `[(1, 4), (2, 7)]`.
+**Predict.** Which constraint does the insert encounter? Look for id 1 in both reads. If the insert fails, what would tell you whether the earlier update was still pending?
 
-The boundary's final host status is 1 despite later successes. Error reporting
-and database state are separate evidence. Likewise, closing the memory connection
-would discard everything, but closure is not a substitute for observing the
-specified SQL ROLLBACK.
+**Recorded observation**
 
-## A savepoint is a rollback marker, not another BEGIN
+```text
+Runtime error near line 3: UNIQUE constraint failed: stock.id (19)
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 8 │
+│ 2  │ 7 │
+└────┴───┘
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 4 │
+│ 2  │ 7 │
+└────┴───┘
+```
 
-The savepoint example reuses the stock shape in a fresh connection, then performs this exact
-baseline sequence after inserting `(1,4),(2,7)`:
+The statement tried to insert a second row with primary key 1. The default conflict policy, **ABORT**, rejected the insert and kept the explicit transaction open. The first read sees 8, the earlier update still pending. The successful `ROLLBACK` then ends the transaction and the second read sees 4. The shell continued through the recovery with `.bail off`.
+
+## Put a rollback marker inside a transaction
+
+A **savepoint** gives you a named position to return to within a transaction. SQLite uses savepoints for nested rollback positions, since a transaction started with `BEGIN` cannot contain another `BEGIN`. The separate [Lesson 018 fixture](../lessons/018/setup.sql) gives each branch the same two initial stock rows on a fresh connection. In the whole [rollback-to file](../lessons/018/01-rollback-to-savepoint.sql), mark where `inner_work` falls between the two updates. [SQLite savepoints](https://www.sqlite.org/lang_savepoint.html)
 
 ```sql
 BEGIN;
@@ -73,120 +109,202 @@ COMMIT;
 SELECT n FROM stock WHERE id=1;
 ```
 
-Both SELECTs returned `[(5,)]`. The marker lies **after** the change to 5.
-ROLLBACK TO reverses work after that marker, removing the assignment to 6 but
-not the earlier assignment to 5. It retains the target savepoint: the following
-RELEASE succeeds. COMMIT finishes the outer transaction with 5 retained.
+**Predict.** Which assignment belongs to the work after the marker? What will the two reads show, and will the marker still be available to `RELEASE`?
 
-RELEASE removes a rollback marker; it does not necessarily commit. In the
-variation, the sequence is BEGIN, SAVEPOINT, change 4 to 6, RELEASE, outer
-ROLLBACK, SELECT. The SELECT returns `[(4,)]`. Work whose inner marker was
-released still belongs to the outer transaction and can be undone there.
-This qualifier matters: a savepoint used as the outermost transaction has a
-different release boundary. The measured variation explicitly has an outer BEGIN.
+**Recorded observation**
 
-The boundary releases `inner_work` and then attempts
-`ROLLBACK TO inner_work;`. It fails with `OperationalError`, code 1 /
-`SQLITE_ERROR`, message `no such savepoint: inner_work`. After the expected
-error, the outer ROLLBACK and SELECT still succeed, yielding `[(4,)]`.
-That boundary has no intervening UPDATE; the variation, not this unchanged
-fixture, demonstrates outer undo of released inner work.
-
-BEGIN does not nest into another transaction. Savepoints supply nested rollback
-positions instead. This is source-backed transaction reasoning, not a separately
-executed nested-BEGIN test. Native transactions and savepoints are already the
-appropriate mechanism; no custom stack of compensating updates is needed for
-these database-only changes.
-
-## One error code can accompany three different surviving states
-
-The conflict action example makes the failed statement contain more than one proposed row. Its
-ABORT, FAIL and ROLLBACK cases each start with these exact statements:
-
-```sql
-CREATE TABLE stamps(id INTEGER PRIMARY KEY,code TEXT UNIQUE);
-INSERT INTO stamps VALUES(1,'a');
-BEGIN;
-INSERT INTO stamps VALUES(2,'b');
+```text
+┌───┐
+│ n │
+├───┤
+│ 5 │
+└───┘
+┌───┐
+│ n │
+├───┤
+│ 5 │
+└───┘
 ```
 
-The pre-BEGIN row is `(1,'a')`. Row `(2,'b')` belongs to the transaction. Now
-compare the three exact failed statements, each in its own fresh case:
+`ROLLBACK TO` undoes the assignment to 6 and leaves the transaction open with 5 pending. The target marker stays active, so `RELEASE` can remove it. The outer `COMMIT` then keeps 5, as the second read confirms.
 
-| Conflict action and source statement | Recorded rows from `SELECT id,code FROM stamps ORDER BY id;` |
-|---|---|
-| `INSERT OR ABORT INTO stamps VALUES(3,'c'),(4,'a');` | `[(1, 'a'), (2, 'b')]` |
-| `INSERT OR FAIL INTO stamps VALUES(3,'c'),(4,'a');` | `[(1, 'a'), (2, 'b'), (3, 'c')]` |
-| `INSERT OR ROLLBACK INTO stamps VALUES(3,'c'),(4,'a');` | `[(1, 'a')]` |
+### Release the marker, then undo the outer work
 
-Each reports `IntegrityError`, 2067 / `SQLITE_CONSTRAINT_UNIQUE`, for the conflict
-on `stamps.code`. The diagnostic category alone cannot identify surviving work:
-
-- **ABORT** undoes the failed statement, including its earlier successful
-  proposal `(3,'c')`. The earlier statement inserting `(2,'b')` survives pending.
-- **FAIL** stops at the violation without undoing earlier successful rows of
-  that statement. Thus `(3,'c')` survives pending too. A failing statement is
-  not always all-or-nothing under this explicitly chosen policy.
-- **ROLLBACK** undoes the entire explicit transaction, including `(2,'b')`.
-  The pre-BEGIN row survives. The transaction has already ended, so this case
-  does not issue another ROLLBACK.
-
-ABORT and FAIL inspect their rows before a final explicit ROLLBACK. That final
-rollback succeeds; the lesson adds no post-rollback SELECT. All three retain
-host status 1. Do not silently reinterpret FAIL's surviving row as a committed
-row, or use these UNIQUE results as rules for foreign-key violations.
-
-## Skipping a conflict and replacing a row are different successes
-
-The fourth conflict-action case has no explicit BEGIN:
+The [release-then-rollback file](../lessons/018/02-release-then-rollback.sql) starts a new explicit transaction after loading the fixture on another connection. This excerpt starts immediately after `BEGIN`.
 
 ```sql
-CREATE TABLE stamps(id INTEGER PRIMARY KEY,code TEXT UNIQUE);
-INSERT INTO stamps VALUES(1,'a');
+SAVEPOINT inner_work;
+UPDATE stock SET n=6 WHERE id=1;
+RELEASE inner_work;
+ROLLBACK;
+SELECT n FROM stock WHERE id=1;
+```
+
+**Predict.** Is the assignment to 6 still subject to the outer rollback after the marker is released? What will the read show?
+
+**Recorded observation**
+
+```text
+┌───┐
+│ n │
+├───┤
+│ 4 │
+└───┘
+```
+
+The read shows 4. Releasing `inner_work` removed the marker while the outer transaction still owned the change to 6. Only the plain `ROLLBACK` ended that transaction. SQLite also allows a savepoint to start a transaction when none is open. Releasing an outermost savepoint in that arrangement acts like `COMMIT`. Here each file explicitly starts an outer transaction with `BEGIN`. [Release and rollback rules](https://www.sqlite.org/lang_savepoint.html)
+
+### Refer to a released marker
+
+The whole [released-savepoint error file](../lessons/018/03-released-savepoint-error.sql) runs on a fresh copy of the fixture. It changes only the transaction structure, leaving the rows untouched.
+
+```sql
+BEGIN;
+SAVEPOINT inner_work;
+RELEASE inner_work;
+ROLLBACK TO inner_work;
+ROLLBACK;
+SELECT n FROM stock WHERE id=1;
+```
+
+**Predict.** Which rollback command needs the marker? After that command runs, can the shell still finish the outer transaction?
+
+**Recorded observation**
+
+```text
+Runtime error near line 4: no such savepoint: inner_work
+┌───┐
+│ n │
+├───┤
+│ 4 │
+└───┘
+```
+
+`ROLLBACK TO inner_work` fails because the name was removed. The outer transaction remains open and the plain `ROLLBACK` succeeds. The 4 in this read is the unchanged fixture value. The previous branch, which assigned 6, is the one that shows an outer rollback undoing released work.
+
+## Locate each row before comparing conflict actions
+
+In [Lesson 019](../lessons/019/README.md), each branch loads its own [stamps fixture](../lessons/019/setup.sql) on a fresh connection. The fixture creates `stamps` with a unique `code` and stores id 1 with code `a` before any `BEGIN`. The first three files then place changes at three different points.
+
+- Id 2 with code `b` is inserted in a separate statement inside the transaction.
+- Id 3 with code `c` is the first proposal in the two-row insert.
+- Id 4 proposes the existing code `a` in that same insert.
+
+Follow those scopes at the `SELECT` in each branch. [SQLite conflict actions](https://www.sqlite.org/lang_conflict.html)
+
+### Try ABORT
+
+The whole [ABORT file](../lessons/019/01-abort-conflict.sql) reads the survivors before ending the transaction.
+
+```sql
+BEGIN;
+INSERT INTO stamps VALUES(2,'b');
+INSERT OR ABORT INTO stamps VALUES(3,'c'),(4,'a');
+SELECT id,code FROM stamps ORDER BY id;
+ROLLBACK;
+```
+
+**Predict.** If the failed statement is the unit that is undone, which ids should the read still find?
+
+**Recorded observation**
+
+```text
+Runtime error near line 3: UNIQUE constraint failed: stamps.code (19)
+┌────┬──────┐
+│ id │ code │
+├────┼──────┤
+│ 1  │ a    │
+│ 2  │ b    │
+└────┴──────┘
+```
+
+ABORT backs out the two-row insert, including its earlier change for id 3. The read sees id 1 from the fixture and id 2 pending from the preceding statement. The file then rolls back the open transaction.
+
+### Try FAIL
+
+The [FAIL file](../lessons/019/02-fail-conflict.sql) also starts with `BEGIN` and inserts id 2. The excerpt shows the rest of the file.
+
+```sql
+INSERT OR FAIL INTO stamps VALUES(3,'c'),(4,'a');
+SELECT id,code FROM stamps ORDER BY id;
+ROLLBACK;
+```
+
+**Predict.** Suppose processing stops at the first offending row and SQLite keeps the work done up to that point. Which additional id would the read find?
+
+**Recorded observation**
+
+```text
+Runtime error near line 3: UNIQUE constraint failed: stamps.code (19)
+┌────┬──────┐
+│ id │ code │
+├────┼──────┤
+│ 1  │ a    │
+│ 2  │ b    │
+│ 3  │ c    │
+└────┴──────┘
+```
+
+The same UNIQUE diagnostic appears, but id 3 is visible too. FAIL stops at id 4 and keeps the earlier successful insertion within that statement. Ids 2 and 3 are both pending at the read. The final plain `ROLLBACK` ends the transaction in both the ABORT and FAIL files. Their recordings stop without a post-rollback read.
+
+### Try ROLLBACK as the conflict action
+
+The [ROLLBACK policy file](../lessons/019/03-rollback-conflict.sql) has the same `BEGIN` and earlier insert of id 2. This is the rest of that file.
+
+```sql
+INSERT OR ROLLBACK INTO stamps VALUES(3,'c'),(4,'a');
+SELECT id,code FROM stamps ORDER BY id;
+```
+
+**Predict.** If the policy ends the whole transaction at the failed insert, which id was stored early enough to survive?
+
+**Recorded observation**
+
+```text
+Runtime error near line 3: UNIQUE constraint failed: stamps.code (19)
+┌────┬──────┐
+│ id │ code │
+├────┼──────┤
+│ 1  │ a    │
+└────┴──────┘
+```
+
+Only id 1 survives. The conflict action already rolled back the transaction, including the earlier statement that inserted id 2. The survivor read follows that automatic rollback. The source ends there.
+
+### Skip or replace the conflicting row
+
+On a fresh connection, load the same fixture before running the [IGNORE and REPLACE file](../lessons/019/04-ignore-and-replace.sql). Its statements run without an explicit `BEGIN`. The two writes share that connection with the reads that follow them.
+
+```sql
 INSERT OR IGNORE INTO stamps VALUES(2,'a');
 SELECT id,code FROM stamps ORDER BY id;
 INSERT OR REPLACE INTO stamps VALUES(2,'a');
 SELECT id,code FROM stamps ORDER BY id;
 ```
 
-The first SELECT returns `[(1, 'a')]`; the second returns `[(2, 'a')]`.
-IGNORE skips the conflicting insertion. REPLACE resolves this uniqueness
-conflict by deleting the conflicting row before inserting the proposed row.
-The identity change from 1 to 2 is not an UPDATE of the old row's quantity or
-label. Both statements succeed here, and the case has empty stderr and status 0.
+**Predict.** Each insert proposes id 2 for the existing code `a`. Track which id owns `a` after each policy. Which readback would distinguish keeping the original row from inserting the proposed row?
 
-This fixture measures rows, not trigger firings, foreign-key effects or change
-counts. Those cannot be inferred just from the final pair. In particular,
-REPLACE is not a generic spelling for “update the existing record.” The next
-chapter's UPSERT supplies an explicit update policy for a uniqueness conflict.
+**Recorded observation**
 
-## Reasoning checkpoint: locate every row in an undo scope
+```text
+┌────┬──────┐
+│ id │ code │
+├────┼──────┤
+│ 1  │ a    │
+└────┴──────┘
+┌────┬──────┐
+│ id │ code │
+├────┼──────┤
+│ 2  │ a    │
+└────┴──────┘
+```
 
-Place `(1,'a')`, `(2,'b')` and `(3,'c')` in three regions: before BEGIN, an
-earlier statement after BEGIN, and an earlier row of the failing statement.
-Then explain why ABORT, FAIL and ROLLBACK leave two, three and one rows.
-For the savepoint baseline, draw the marker between assignments to 5 and 6.
-Why does ROLLBACK TO preserve 5 while outer ROLLBACK after RELEASE can restore 4?
-
-These are reading exercises. The important habit is to locate a change's scope
-before choosing recovery, rather than issuing ROLLBACK blindly after every error.
+IGNORE skips the proposal, leaving id 1. For this UNIQUE conflict, REPLACE deletes the conflicting row and inserts the proposed row, so the second read finds id 2. Both statements succeed here. The next chapter uses an explicit update of a matching row and introduces foreign-key checks, which follow their own enforcement rules. [Conflict policy conditions](https://www.sqlite.org/lang_conflict.html)
 
 ## Replay and sources
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+The boxes and diagnostics come from complete file loads in the Linux/ARM64 SQLite 3.49.2 shell. For replay, use a fresh literal `:memory:` session per file, load the matching fixture once and run the whole numbered file. The [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt) and [Lesson 017](../lessons/017/README.md), [Lesson 018](../lessons/018/README.md) and [Lesson 019](../lessons/019/README.md) give the shell settings and load order.
 
-Load a new fixture for each policy in Lesson 019. Follow the branch's final ROLLBACK for ABORT and FAIL. The ROLLBACK policy already ended its transaction, so its survivor read completes that branch.
+In the recordings, `.bail off` let each file continue to its recovery statements after an intentional error. After `.quit`, those shell processes exited with status 1, as did their separate batch runs. The other branches exited with status 0 on both routes. Check each survivor read before interpreting the exit status. A process status describes how the run ended. The rows show what was visible at the point where each read ran.
 
-- [Explicit transaction](../lessons/017/README.md) · [setup.sql](../lessons/017/setup.sql) · [01-rollback.sql](../lessons/017/01-rollback.sql) · [02-commit.sql](../lessons/017/02-commit.sql) · [03-error-and-recovery.sql](../lessons/017/03-error-and-recovery.sql)
-- [Savepoint scope](../lessons/018/README.md) · [setup.sql](../lessons/018/setup.sql) · [01-rollback-to-savepoint.sql](../lessons/018/01-rollback-to-savepoint.sql) · [02-release-then-rollback.sql](../lessons/018/02-release-then-rollback.sql) · [03-released-savepoint-error.sql](../lessons/018/03-released-savepoint-error.sql)
-- [Conflict actions](../lessons/019/README.md) · [setup.sql](../lessons/019/setup.sql) · [01-abort-conflict.sql](../lessons/019/01-abort-conflict.sql) · [02-fail-conflict.sql](../lessons/019/02-fail-conflict.sql) · [03-rollback-conflict.sql](../lessons/019/03-rollback-conflict.sql) · [04-ignore-and-replace.sql](../lessons/019/04-ignore-and-replace.sql)
-
-Official background: [transactions](https://www.sqlite.org/lang_transaction.html),
-[savepoints](https://www.sqlite.org/lang_savepoint.html) and
-[conflict handling](https://www.sqlite.org/lang_conflict.html). These live
-references may describe newer features; the discussion uses the fixed lesson
-syntax and 3.43.2 observations, not newly tested interfaces.
-
-**Takeaway:** failure category and undo scope are independent questions. Next,
-[foreign keys and UPSERT](07-foreign-keys-and-upsert.md) add connection-level
-enforcement, commit-time rejection and an explicit alternative to replacement.
+Carry that distinction into [foreign keys and UPSERT](07-foreign-keys-and-upsert.md). There the statement that reports the error might be `COMMIT` itself.
