@@ -1,6 +1,6 @@
 # VACUUM as a bounded database rewrite
 
-Read this documentary lesson alongside its [canonical goal](../../goals/043.md). Predict the 7-, 5- and 4-statement cases on paper. VACUUM execution remains parked.
+Predict the 7-, 5- and 4-statement cases on paper. VACUUM execution remains parked.
 
 Will rewriting a database preserve a surviving row's identity? Follow the
 three hypothetical phases on one toy fixture. Predict what happens to the
@@ -111,7 +111,7 @@ database open or SQL:
 - No other connection, active transaction or unfinalized cursor/statement before
   the variation; all participating handles have an explicit close lifecycle.
 
-The specification's directory shorthand does not create missing ancestors:
+The directory shorthand does not create missing ancestors:
 a future authorized procedure must create `.scratch` only if absent and safe,
 then `g043`, then `tmp`, as separate checked creations without `mkdir -p`.
 A failed gate parks execution rather than substituting an in-memory database,
@@ -119,7 +119,7 @@ other path, larger fixture or different maintenance operation.
 
 ## Initial predictions — unexecuted, preserved separately from review
 
-These are the exact **7 / 5 / 4 SQL statements** from the specification.
+The three hypothetical phases contain **7 / 5 / 4 SQL statements**.
 Baseline, variation and boundary are successive phases on the same newly owned
 fixture, not three independent databases. These fences document future inputs;
 they are **not instructions to run now**.

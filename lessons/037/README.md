@@ -47,4 +47,6 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 037](../../goals/037.md) · [Course chapter](../../course/13-json-fts5-and-rtree.md) · [Lesson 038](../038/README.md)
+Prerequisites: [Count inner and outer join rows](../010/README.md) · [Separate index eligibility from results and enforcement](../032/README.md).
+
+[Course chapter](../../course/13-json-fts5-and-rtree.md) · [Lesson 038](../038/README.md)

@@ -31,11 +31,11 @@ at least 10240). Check space at the clone root before creating a missing
 
 Require `.scratch/g030` to be absent, even as an empty directory or dangling
 link. After passing the checks and verifying free space in `.scratch`, create
-the goal directory with `mkdir -m 700 .scratch/g030`. Verify current ownership,
+the scratch directory with `mkdir -m 700 .scratch/g030`. Verify current ownership,
 mode 0700, directory type, the absence of symlinks and an empty inventory
 before reserving a file. Use the reviewed shell's no-clobber mode only if its
 creation of a missing path is exclusive and does not follow a symlink. With
-the goal directory verified empty, reserve the file from the clone root:
+the scratch directory verified empty, reserve the file from the clone root:
 
 ```sh
 (umask 077 && set -C && : > .scratch/g030/locks.db)

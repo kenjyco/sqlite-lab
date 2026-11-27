@@ -53,4 +53,6 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 033](../../goals/033.md) · [Course chapter](../../course/12-indexes-query-plans-and-vdbe.md) · [Lesson 034](../034/README.md)
+Prerequisites: [Separate index eligibility from results and enforcement](../032/README.md).
+
+[Course chapter](../../course/12-indexes-query-plans-and-vdbe.md) · [Lesson 034](../034/README.md)

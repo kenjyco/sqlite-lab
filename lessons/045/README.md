@@ -1,6 +1,6 @@
 # Defensive connection policy and bounded execution
 
-Read this documentary lesson alongside its [canonical goal](../../goals/045.md). Compare the effective connection limits with the statement’s byte length.
+Compare the effective connection limits with the statement’s byte length.
 
 Parameter binding, authorization, schema trust and resource limits address
 different parts of connection policy. This documentary study combines their
@@ -291,7 +291,7 @@ are **not a complete sandbox or production-hardening proof**.
 
 | Evidence item | Actual status |
 | --- | --- |
-| Initial predictions and cited case table | Historical documentary review on 2026-11-17 checked the original specification and official sources |
+| Initial predictions and cited case table | Historical documentary review on 2026-11-17 checked the case contract and official sources |
 | Source date/version applicability | Official references reviewed **2026-11-17**; exact 3.43.2 header input and named source conditions cross-checked |
 | Baseline, DELETE, budget and length cases | **NOT RUN**; no SQL or native callback execution |
 | Configuration returns/readbacks, callback phase, diagnostics and cleanup | **NOT RUN**; predictions only |

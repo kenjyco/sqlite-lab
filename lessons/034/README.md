@@ -50,4 +50,6 @@ Run the whole file on the empty connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 034](../../goals/034.md) · [Course chapter](../../course/12-indexes-query-plans-and-vdbe.md) · [Lesson 035](../035/README.md)
+Prerequisites: [Trace explicit commit, rollback and statement failure](../017/README.md) · [Relate clean reopens, page metadata and the pager](../029/README.md) · [Separate index eligibility from results and enforcement](../032/README.md).
+
+[Course chapter](../../course/12-indexes-query-plans-and-vdbe.md) · [Lesson 035](../035/README.md)

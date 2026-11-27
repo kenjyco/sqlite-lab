@@ -66,4 +66,6 @@ is part of the native teaching route.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 044](../../goals/044.md) · [Course chapter](../../course/16-attach-and-defensive-connections.md) · [Lesson 045](../045/README.md)
+Prerequisites: [Count inner and outer join rows](../010/README.md) · [Trace explicit commit, rollback and statement failure](../017/README.md) · [Distinguish WAL snapshots, one writer and checkpoint progress](../031/README.md).
+
+[Course chapter](../../course/16-attach-and-defensive-connections.md) · [Lesson 045](../045/README.md)

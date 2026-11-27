@@ -14,7 +14,6 @@ Use the standalone clone root and a direct, reviewed `sqlite3` executable.
 Discover it with `command -v sqlite3` and set `SQLITE_BIN` to its absolute
 path after ruling out aliases, functions, shims and wrappers. The original
 compatibility target is SQLite 3.43.2. Follow the
-[startup gate](../../goals/CONVENTIONS.md#runtime-and-startup-gate) and the
 [operator's startup checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 before invoking the binary, even for version information.
 
@@ -40,7 +39,7 @@ Inspect every ancestor of both the lexical path you used to enter the clone
 and the physical path from `pwd -P`, including the clone root and `.scratch`
 if present. Inspect without following symlinks, including dangling links.
 Ancestors must be ordinary directories owned by root or your user. Require
-current-user ownership of the clone root, `.scratch` and the goal directory.
+current-user ownership of the clone root, `.scratch` and the scratch directory.
 Reject world-writable ancestors except root-owned sticky temporary
 ancestors. Check that group access and ACLs preserve exclusive use. Leave
 permissions alone if the gate fails.
@@ -52,7 +51,7 @@ space at the clone root first, then create `.scratch` with
 and exclusive-use checks above. Recheck the directory and space with
 `df -k .scratch`. Require
 `.scratch/g029` to be absent, even as an empty directory or dangling link.
-After those checks, create and verify only the goal directory:
+After those checks, create and verify only the scratch directory:
 
 ```sh
 mkdir -m 700 .scratch/g029
@@ -62,7 +61,7 @@ df -k .scratch/g029
 ```
 
 Verify mode 0700, ownership, ordinary directory type and empty inventory.
-The only database paths in the goal directory are `state.db`,
+The only database paths in the scratch directory are `state.db`,
 `state.db-journal`, `state.db-wal` and `state.db-shm`. Inventory before and
 after every open and close, and during the run if a file appears. Each present
 file must be regular, current-user-owned, non-symlink, single-linked and
@@ -99,7 +98,7 @@ process is responsive and has an open transaction, roll it back. Confirm
 closure or retain the files for review.
 
 Start the only connection allowed to create the database, with an empty
-goal directory:
+scratch directory:
 
 ```sh
 "$SQLITE_BIN" -init /dev/null .scratch/g029/state.db
@@ -229,7 +228,7 @@ rm -- .scratch/g029/state.db-shm
 rm -- .scratch/g029/state.db
 ```
 
-Verify the empty goal directory, use `rmdir .scratch/g029`, and record the
+Verify the empty scratch directory, use `rmdir .scratch/g029`, and record the
 closing inventory of `.scratch`. Retain the scratch root. A fresh run starts
 by establishing the entire gate again.
 

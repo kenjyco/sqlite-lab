@@ -89,7 +89,7 @@ transaction or active statement may span the backup.
 
 ## Baseline · Back up the one-row source
 
-Start the sole source-creating connection in the empty goal directory.
+Start the sole source-creating connection in the empty scratch directory.
 
 ```sh
 "$SQLITE_BIN" -init /dev/null .scratch/g042/source.db
@@ -195,9 +195,9 @@ closure, replacement, an unexpected entry or unexplained companion blocks
 removal. Use only the corresponding literal commands from the
 [exact cleanup inventory](../../goals/042.md#exact-cleanup-command-inventory)
 for individually verified owned files. Skip absent companions and never
-remove a live sidecar. Remove only the empty goal directory with
+remove a live sidecar. Remove only the empty scratch directory with
 `rmdir .scratch/g042`, retain `.scratch` and record the closing inventory.
-A repeat needs a new, empty goal directory through the same checks.
+A repeat needs a new, empty scratch directory through the same checks.
 
 Continue to [Lesson 043 — VACUUM as a bounded rewrite](../043/README.md).
 [Course chapter](../../course/15-integrity-backup-and-vacuum.md)

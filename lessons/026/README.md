@@ -56,4 +56,6 @@ Expressions can use constants, same-row columns and deterministic scalar functio
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 026](../../goals/026.md) · [Course chapter](../../course/09-strict-and-generated-columns.md) · [Lesson 027](../027/README.md)
+Prerequisites: [Identify constraint truth and rejection](../014/README.md) · [Read the surviving rows after DML](../015/README.md).
+
+[Course chapter](../../course/09-strict-and-generated-columns.md) · [Lesson 027](../027/README.md)

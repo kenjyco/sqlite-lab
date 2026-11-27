@@ -45,4 +45,6 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 023](../../goals/023.md) · [Course chapter](../../course/08-views-triggers-and-schema-evolution.md) · [Lesson 024](../024/README.md)
+Prerequisites: [Trace a view back to its base table](../022/README.md) · [Distinguish the five conflict policies](../019/README.md).
+
+[Course chapter](../../course/08-views-triggers-and-schema-evolution.md) · [Lesson 024](../024/README.md)

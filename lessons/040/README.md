@@ -1,6 +1,6 @@
 # VFS and the limits of durability evidence
 
-Read this documentary lesson alongside its [canonical goal](../../goals/040.md). Follow the pager’s requests through the VFS and per-file methods.
+Follow the pager’s requests through the VFS and per-file methods.
 
 SQLite relies on host storage and locking services. This contract study maps
 rollback-journal and WAL responsibilities across that boundary and explains

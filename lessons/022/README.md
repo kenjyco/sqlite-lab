@@ -43,4 +43,6 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 022](../../goals/022.md) · [Course chapter](../../course/08-views-triggers-and-schema-evolution.md) · [Lesson 023](../023/README.md)
+Prerequisites: [Predict scalar and correlated subquery results](../011/README.md) · [Read the surviving rows after DML](../015/README.md).
+
+[Course chapter](../../course/08-views-triggers-and-schema-evolution.md) · [Lesson 023](../023/README.md)

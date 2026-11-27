@@ -18,4 +18,6 @@ Run the whole file on the empty connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 027](../../goals/027.md) · [Course chapter](../../course/10-ctes-and-window-frames.md) · [Lesson 028](../028/README.md)
+Prerequisites: [Predict scalar and correlated subquery results](../011/README.md) · [Trace compound-query multiplicities](../009/README.md).
+
+[Course chapter](../../course/10-ctes-and-window-frames.md) · [Lesson 028](../028/README.md)

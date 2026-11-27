@@ -31,4 +31,6 @@ The ROWS frame orders by the unique id. RANGE orders by k and includes peers wit
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 028](../../goals/028.md) · [Course chapter](../../course/10-ctes-and-window-frames.md) · [Lesson 029](../029/README.md)
+Prerequisites: [Compute aggregates over NULLs, groups and empty input](../012/README.md) · [Predict ordered multiplicity and LIMIT](../008/README.md).
+
+[Course chapter](../../course/10-ctes-and-window-frames.md) · [Lesson 029](../029/README.md)

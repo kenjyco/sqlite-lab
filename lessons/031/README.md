@@ -29,7 +29,7 @@ space at the clone root before creating it with `mkdir -m 700 .scratch`.
 Verify the scratch root before creating anything within it.
 
 Require `.scratch/g031` to be absent, including as an empty directory or
-dangling link. After checking space in `.scratch`, create the goal directory
+dangling link. After checking space in `.scratch`, create the scratch directory
 with `mkdir -m 700 .scratch/g031`. Verify its ownership, mode 0700, ordinary
 directory type and empty inventory. Before any SQLite open, reserve the
 main file. Use a reviewed shell whose no-clobber creation of a missing path

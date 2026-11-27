@@ -1,6 +1,6 @@
 # Native extensibility crosses into host code
 
-Read this documentary lesson alongside its [canonical goal](../../goals/039.md). Identify who registers each callback and who invokes it.
+Identify who registers each callback and who invokes it.
 
 SQL can cross into host code through functions, collations and virtual tables.
 This contract study traces dispatch, trust and resource ownership across those

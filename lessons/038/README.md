@@ -1,6 +1,6 @@
 # Prepared statements and native API lifetime
 
-Read this documentary lesson alongside its [canonical goal](../../goals/038.md). Trace one prepared statement through its owned and borrowed resources.
+Trace one prepared statement through its owned and borrowed resources.
 
 A prepared statement can be reused without rebuilding its SQL. The key is to
 separate execution state, bound values, borrowed result pointers and the

@@ -56,4 +56,6 @@ The historical Python 3.12.7 binding on SQLite 3.43.2 reported extended code 309
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 025](../../goals/025.md) · [Course chapter](../../course/09-strict-and-generated-columns.md) · [Lesson 026](../026/README.md)
+Prerequisites: [Identify constraint truth and rejection](../014/README.md) · [Separate comparison affinity from collation](../007/README.md).
+
+[Course chapter](../../course/09-strict-and-generated-columns.md) · [Lesson 026](../026/README.md)

@@ -84,4 +84,6 @@ route. The outcomes above are also the predictions to compare at a native prompt
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 0 for this file. Closing the connection discards its memory database.
 
-[Goal 041](../../goals/041.md) · [Course chapter](../../course/15-integrity-backup-and-vacuum.md) · [Lesson 042](../042/README.md)
+Prerequisites: [Activate foreign keys and locate the enforcement boundary](../020/README.md) · [Relate clean reopens, page metadata and the pager](../029/README.md).
+
+[Course chapter](../../course/15-integrity-backup-and-vacuum.md) · [Lesson 042](../042/README.md)

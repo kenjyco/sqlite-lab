@@ -18,4 +18,6 @@ Run the whole file on the empty connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 035](../../goals/035.md) · [Course chapter](../../course/13-json-fts5-and-rtree.md) · [Lesson 036](../036/README.md)
+Prerequisites: [Predict scalar and correlated subquery results](../011/README.md) · [Predict unknown in a predicate](../003/README.md) · [Derive column affinity and identify stored types](../006/README.md).
+
+[Course chapter](../../course/13-json-fts5-and-rtree.md) · [Lesson 036](../036/README.md)
