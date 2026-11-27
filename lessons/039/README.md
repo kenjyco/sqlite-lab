@@ -197,7 +197,7 @@ loading mode or manual native-library lifetime procedure is used here.
 | Registration, callbacks, extension loading and session capture/apply | **NOT RUN** |
 | Runtime release / artifact evidence | **NOT RUN**; no runtime resources created, no runtime cleanup required |
 
-The historical documentary review covered the cases below. All runtime entries remain NOT RUN. It checked the predicted INTEGER values, chosen error
+The historical documentary review covered the cases above. All runtime entries remain NOT RUN. It checked the predicted INTEGER values, chosen error
 policy versus name-resolution failure, all five dispatch boundaries, flag
 limitations, capability uncertainty and asymmetric destructor rules.
 No module was tested or enabled, and no callback was sandboxed. Optional
