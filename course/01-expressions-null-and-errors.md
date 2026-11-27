@@ -648,6 +648,6 @@ For the five memory-based lessons linked below, start each independent file-prac
 
 These observations came from the native shell. In the earlier Python 3.12.7 binding with SQLite 3.43.2, one host call handled both preparation and the start of evaluation. [Evidence conventions](../goals/CONVENTIONS.md#historical-binding-evidence)
 
-The Linux pilot also ran the exact successful Lesson 001 and 002 inputs in batch. The original Goal 001 variation uses `1 + 1`. The numbered source uses literal `2`. The original Goals 001–002 checks for separate batch invocations remain open, as does ordinary macOS replay. See the [native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+The recorded Linux batch runs used the complete successful inputs for Lessons 001 and 002. The Lesson 001 file selects the literal `2`. An earlier exercise calls for `1 + 1` in a separate invocation. Running each case in Lessons 001 and 002 in its own batch process remains unverified, as does ordinary macOS replay. [Native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
 Continue to [Chapter 02, Storage, affinity and comparison](02-storage-affinity-and-comparison.md), to see how the kind of a value interacts with a column declaration.

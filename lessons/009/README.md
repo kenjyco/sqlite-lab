@@ -2,11 +2,23 @@
 
 Three SELECTs each supply one row. Predict the number of rows when you combine them with `UNION ALL` and when you combine them with `UNION`.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 008](../008/README.md).
+
+From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+
+```text
+.mode box
+.headers on
+.nullvalue NULL
+.bail off
+.show
+```
+
+Check the settings and `filename: :memory:` at `.show`. No setup fixture is needed. Load the complete numbered file, or type all its statements in order without `.read`. The deliberate error and recovery are inside that file.
+
+The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/03-rows-sets-and-joins.md)
 
 ## [01-compound-query-shapes.sql](01-compound-query-shapes.sql)
-
-UNION ALL keeps both copies of 2. UNION removes the duplicate. A compound with unequal column counts fails preparation. The final ordered UNION ALL returns 1, 2, 2.
 
 Run the whole file on the empty connection.
 
@@ -16,44 +28,18 @@ Run the whole file on the empty connection.
 
 ## Combine every occurrence
 
-```sql
-SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;
-```
-
-Expect **1, 2, 2** under `n`. `UNION ALL` keeps every occurrence from each SELECT. The final `ORDER BY` applies to the whole result and puts the 1 first.
+Check the first result from the file: `1, 2, 2` as three rows under `n`. [Compound-query explanation](../../course/03-rows-sets-and-joins.md#combine-results-from-several-selects)
 
 ## Combine distinct rows, remove rows, find shared rows
 
-For each query, trace the rows after each operator before applying the final sort.
-
-```sql
-SELECT 2 AS n UNION SELECT 1 UNION SELECT 2 ORDER BY n;
-SELECT 1 AS n UNION SELECT 2 EXCEPT SELECT 1 ORDER BY n;
-SELECT 1 AS n INTERSECT SELECT 1 ORDER BY n;
-```
-
-- The first gives **1, 2**. `UNION` eliminates duplicate rows, so the third SELECT adds no new value.
-- The second gives **2**. SQLite groups the operators from left to right. `UNION` combines 1 and 2, then `EXCEPT` removes the 1 found on its right.
-- The third gives **1**. `INTERSECT` keeps the distinct rows shared by both inputs.
-
-The set operators determine which rows survive. The final `ORDER BY` determines their output order.
+Check the next three results in order: `1, 2`; then `2`; then `1`. [Recorded set comparisons](../../course/03-rows-sets-and-joins.md#remove-rows-or-find-rows-in-common)
 
 ## Try incompatible output columns
 
-Count the columns on each side of the failing statement.
+The file next reports that the SELECTs on the sides of UNION have different numbers of result columns. Its final ordered UNION ALL returns `1, 2, 2` again. The error and recovery are inside the complete file; enter no separate manual SQL. [Diagnostic and recovery](../../course/03-rows-sets-and-joins.md#check-the-shape-of-each-arm)
 
-```sql
-SELECT 1 UNION SELECT 1,2;
-```
+At the returned prompt, enter `.quit` and wait for exit. Expect status 1 despite the successful final query. Closing the connection discards its memory database.
 
-Expect a diagnostic saying the SELECTs have different numbers of result columns. SQLite requires each arm of the compound to supply the same number. The following query in the file checks recovery.
+A separately qualified batch must also continue after the in-file error and check the final readback; the recorded whole-file batch exits 1. [Batch input requirements](../../OPERATORS-GUIDE.md#replay-a-fixed-memory-case)
 
-```sql
-SELECT 2 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 ORDER BY n;
-```
-
-Expect **1, 2, 2** again.
-
-At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
-
-[Goal 009](../../goals/009.md) · [Course chapter](../../course/03-rows-sets-and-joins.md) · [Lesson 010](../010/README.md)
+[Course chapter](../../course/03-rows-sets-and-joins.md) · [Lesson 010](../010/README.md)

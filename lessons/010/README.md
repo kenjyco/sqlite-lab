@@ -2,11 +2,23 @@
 
 Where does blue disappear when a condition moves from ON to WHERE?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 008](../008/README.md), [Lesson 003](../003/README.md).
+
+From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+
+```text
+.mode box
+.headers on
+.nullvalue NULL
+.bail off
+.show
+```
+
+Check the settings and `filename: :memory:` at `.show`. Load setup once, then the complete numbered file on this handle. For typing, enter the same fixture and file SQL in that order; omit `.read`. Continue with the marked manual exercise on the same handle.
+
+The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/03-rows-sets-and-joins.md)
 
 ## [01-join-predicates.sql](01-join-predicates.sql)
-
-The inner join gives `(1,red,1)`. Blue survives the LEFT JOIN when the condition belongs to ON. Moving the condition to WHERE drops its NULL-extended row.
 
 Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
@@ -17,26 +29,11 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 ## Count the matching pairs
 
-Which color has the same `id` as the one tag?
-
-```sql
-SELECT c.id,c.name,t.flag FROM colors AS c JOIN tags AS t ON t.id=c.id ORDER BY c.id;
-```
-
-Expect one row with **1, red, 1**. The inner join returns one row per matching pair. If there were two tags with `id=1`, each could form a separate pair with red, producing two output rows. The number of pairs follows from the match condition, regardless of the order SQLite visits the inputs.
+Check the first result from the file: one row with `1, red, 1`. [Join cardinality](../../course/03-rows-sets-and-joins.md#match-rows-across-two-tables)
 
 ## Follow blue through the LEFT JOIN
 
-Predict where blue has a row and what its flag will be.
-
-```sql
-SELECT c.id,t.flag FROM colors AS c LEFT JOIN tags AS t ON t.id=c.id AND t.flag=1 ORDER BY c.id;
-SELECT c.id,t.flag FROM colors AS c LEFT JOIN tags AS t ON t.id=c.id WHERE t.flag=1 ORDER BY c.id;
-```
-
-The first query returns **(1, 1)** and **(2, NULL)**. The `ON` condition defines matches. Blue has none, so `LEFT JOIN` supplies its row with a NULL flag.
-
-The second query returns only **(1, 1)**. Its `ON` still leaves blue unmatched and the join supplies a NULL flag. The `WHERE` condition then asks whether that flag equals 1. The result is unknown, so blue fails the filter.
+Check the next two results: `(1, 1)` and `(2, NULL)` in the first, then only `(1, 1)` in the second. The three numbered queries have now finished. Keep this connection, with its `colors` and `tags` tables, open for the manual exercise below. [ON and WHERE comparison](../../course/03-rows-sets-and-joins.md#decide-what-counts-as-a-match-and-what-passes-a-filter)
 
 ## Leave a column name unqualified
 
@@ -52,8 +49,10 @@ Expect an **ambiguous column name** diagnostic for `id`. Equating the two ids in
 SELECT c.id,c.name,t.flag FROM colors AS c JOIN tags AS t ON t.id=c.id ORDER BY c.id;
 ```
 
-Expect **1, red, 1** again.
+Expect **1, red, 1** again. This qualified query restores the original three-column projection as well as naming each source explicitly. Both manual statements are outside the numbered file. [Recorded manual error and correction](../../course/03-rows-sets-and-joins.md#name-the-column-you-want)
 
 At the returned prompt, enter `.quit` and wait for exit. The manual error exercise gives this session status 1. Closing the connection discards its memory database.
 
-[Goal 010](../../goals/010.md) · [Course chapter](../../course/03-rows-sets-and-joins.md) · [Lesson 011](../011/README.md)
+The separate batch input contains the fixture followed by the complete numbered file, with no manual exercise; it exits 0.
+
+[Course chapter](../../course/03-rows-sets-and-joins.md) · [Lesson 011](../011/README.md)

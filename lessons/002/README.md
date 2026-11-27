@@ -2,11 +2,23 @@
 
 How can one table produce two rows, one row and zero rows?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 001](../001/README.md).
+
+From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+
+```text
+.mode box
+.headers on
+.nullvalue NULL
+.bail off
+.show
+```
+
+Check the settings and `filename: :memory:` at `.show`. Load setup once, then the complete numbered file on this handle. For typing, enter the same fixture and file SQL in that order; omit `.read`. Continue with the marked manual exercise on the same handle.
+
+The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/01-expressions-null-and-errors.md)
 
 ## [01-order-and-filter.sql](01-order-and-filter.sql)
-
-The insert lists beta first. Sorting by `n` returns alpha then beta. The filters return beta alone and then zero rows.
 
 Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
@@ -17,33 +29,15 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 ## Put the labels in order
 
-Which label should come first when you sort by `n`?
-
-```sql
-SELECT label FROM sample ORDER BY n;
-```
-
-`SELECT label` chooses the column you see. That choice is called *projection*. Both rows contribute a label. `ORDER BY n` puts the smaller number first, so expect **alpha, then beta**, even though beta was inserted first. A column can determine the order without appearing in the result. Without an explicit order, SQLite makes no promise about which label comes first.
+Check the first result from the file: `alpha`, then `beta`, under `label`. [Projection and order](../../course/01-expressions-null-and-errors.md#choose-what-to-show-and-how-to-sort-it)
 
 ## Keep numbers greater than one
 
-The first query used both rows. Which label survives this new condition?
-
-```sql
-SELECT label FROM sample WHERE n > 1 ORDER BY n;
-```
-
-`WHERE` keeps each row for which the condition is true. Alpha has 1, and beta has 2. Only 2 is greater than 1, so expect **one row, beta**. The column and ordering rule are the same as before.
+Check the second result: one row, `beta`. [Recorded filter](../../course/01-expressions-null-and-errors.md#filter-the-rows)
 
 ## Raise the threshold to two
 
-Beta passed the last filter. Does its 2 pass this one?
-
-```sql
-SELECT label FROM sample WHERE n > 2 ORDER BY n;
-```
-
-Two equals the threshold. Neither row exceeds it, so expect **zero rows**. The query succeeds with an empty result. Both rows are still in the table. As a check, predict their order if you lower the threshold to 0.
+Check the third result: zero rows, with no box before the returned prompt. All three queries have now run; continue below without reloading the fixture. [Recorded empty result](../../course/01-expressions-null-and-errors.md#raise-the-threshold)
 
 ## Try a rejected row
 
@@ -63,4 +57,6 @@ Expect **alpha, then beta** again. The filter selected zero rows from the table.
 
 At the returned prompt, enter `.quit` and wait for exit. The manual error exercise gives this session status 1. Closing the connection discards its memory database.
 
-[Goal 002](../../goals/002.md) · [Course chapter](../../course/01-expressions-null-and-errors.md) · [Lesson 003](../003/README.md)
+The separate positive whole-file batch exits 0; its input omits the manual error exercise. Running each original case in its own batch process remains unverified.
+
+[Course chapter](../../course/01-expressions-null-and-errors.md) · [Lesson 003](../003/README.md)

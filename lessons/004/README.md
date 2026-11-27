@@ -2,11 +2,23 @@
 
 What will change when you write the divisor as `2.0` instead of `2`? Predict both the quotient and its storage class.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 003](../003/README.md).
+
+From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+
+```text
+.mode box
+.headers on
+.nullvalue NULL
+.bail off
+.show
+```
+
+Check the settings and `filename: :memory:` at `.show`. No setup fixture is needed. Load the complete numbered file, or type all its statements in order without `.read`. The deliberate error and recovery are inside that file.
+
+The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/01-expressions-null-and-errors.md)
 
 ## [01-arithmetic-and-overflow.sql](01-arithmetic-and-overflow.sql)
-
-Integer division gives 2 and changing the divisor to 2.0 gives 2.5. The minimum signed integer overflows in `abs()`. After that diagnostic the final query again returns `NULL, 0`.
 
 Run the whole file on the empty connection.
 
@@ -16,44 +28,18 @@ Run the whole file on the empty connection.
 
 ## Divide integers and cast text
 
-```sql
-SELECT 5/2, typeof(5/2), CAST('12x' AS INTEGER);
-```
-
-Expect **2, integer, 12**. With two integer operands, division truncates toward zero. The cast reads the numeric prefix of `'12x'`. Its success tells you SQLite could produce an integer from the input. A check for well-formed integer text needs to examine the whole string.
+Check the first result from the file: `2, integer, 12`. [Conversion explanation](../../course/01-expressions-null-and-errors.md#convert-text-to-an-integer)
 
 ## Change one operand to real
 
-```sql
-SELECT 5/2.0, typeof(5/2.0), typeof(9223372036854775807+1);
-```
-
-Expect **2.5, real, real**. The divisor `2.0` makes this real division. In the last expression, adding 1 to the largest signed 64-bit integer produces a result outside the integer range, so SQLite uses real arithmetic. The query asks only for its storage class. A real value at this scale can lose integer precision.
+Check the second result: `2.5, real, real`. [Recorded arithmetic boundary](../../course/01-expressions-null-and-errors.md#step-past-the-integer-range)
 
 ## Compare a NULL cell with an overflow error
 
-Predict what happens when the divisor is zero and when a string has no integer prefix.
+The rest of the file returns `NULL, 0`, reports **integer overflow** from `abs(-9223372036854775808)`, then returns `NULL, 0` again. The intentional error and recovery are both inside the complete file; enter no separate manual SQL. Check the final row before accepting the run. [Diagnostic and recovery](../../course/01-expressions-null-and-errors.md#take-an-absolute-value)
 
-```sql
-SELECT 1/0, CAST('x' AS INTEGER);
-```
+At the returned prompt, enter `.quit` and wait for exit. Expect status 1 despite the successful final query. Closing the connection discards its memory database.
 
-Expect a successful row with **NULL, 0**. Division by zero yields NULL, and the cast returns 0 when there is no integer prefix.
+A separately qualified batch must also continue after the in-file error and check the final readback; the recorded whole-file batch exits 1. [Batch input requirements](../../OPERATORS-GUIDE.md#replay-a-fixed-memory-case)
 
-The file next tests this statement.
-
-```sql
-SELECT abs(-9223372036854775808);
-```
-
-Expect an **integer overflow** diagnostic. The positive magnitude of the minimum signed 64-bit integer lies outside that range. The following query in the file checks recovery.
-
-```sql
-SELECT 1/0, CAST('x' AS INTEGER);
-```
-
-Expect **NULL, 0** again. The error interrupted the `abs` statement, and the connection can still evaluate the next statement.
-
-At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
-
-[Goal 004](../../goals/004.md) · [Course chapter](../../course/01-expressions-null-and-errors.md) · [Lesson 005](../005/README.md)
+[Course chapter](../../course/01-expressions-null-and-errors.md) · [Lesson 005](../005/README.md)

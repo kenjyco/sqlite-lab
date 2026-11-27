@@ -2,11 +2,23 @@
 
 In [Lesson 006](../006/README.md), affinity could change a value as it entered a column. What changes when you put a plus sign in front of `n` in a comparison?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 006](../006/README.md), [Lesson 003](../003/README.md).
+
+From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+
+```text
+.mode box
+.headers on
+.nullvalue NULL
+.bail off
+.show
+```
+
+Check the settings and `filename: :memory:` at `.show`. No setup fixture is needed. Load the complete numbered file, or type all its statements in order without `.read`. The deliberate error and recovery are inside that file.
+
+The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/02-storage-affinity-and-comparison.md)
 
 ## [01-comparisons-and-collations.sql](01-comparisons-and-collations.sql)
-
-Compare the bare column, unary plus and a literal. Expect `1, 0, 0`. NOCASE folds the ASCII pair and leaves the non-ASCII pair distinct. The missing collation fails, then the original comparison returns `1, 0, 0` again.
 
 Run the whole file on the empty connection.
 
@@ -16,43 +28,18 @@ Run the whole file on the empty connection.
 
 ## Compare the same integer three ways
 
-The table holds one integer. Predict where SQLite will convert the text `'3'` for comparison.
-
-```sql
-CREATE TABLE measures(n INTEGER);
-INSERT INTO measures VALUES(3);
-SELECT n='3', +n='3', 3='3' FROM measures;
-```
-
-Expect **1, 0, 0**. The column's INTEGER affinity converts the text operand to a number in the first comparison. Unary plus leaves the integer value intact and removes the expression's column affinity. In the second and third comparisons the integer and text retain their different storage classes, so they compare unequal. The table still holds integer 3.
+Check the first result from the file: `1, 0, 0`. The file creates and populates `measures` itself; do not run a separate fixture or repeat its CREATE. [Comparison rules](../../course/02-storage-affinity-and-comparison.md#compare-a-stored-value-with-text)
 
 ## Change the rule for comparing text
 
-Predict which pairs compare equal with the built-in collations.
-
-```sql
-SELECT 'a'='A' COLLATE BINARY, 'a'='A' COLLATE NOCASE;
-SELECT 'æ'='Æ' COLLATE NOCASE, typeof(x'61'), typeof('a');
-```
-
-Expect **0, 1**, then **0, blob, text**. BINARY distinguishes `a` and `A`. Built-in NOCASE folds ASCII letters only, so it equates `a` and `A` and leaves `æ` and `Æ` distinct. The byte in `x'61'` and the character in `'a'` still belong to different storage classes.
+Check the next two results: `0, 1`, then `0, blob, text`. This exercise uses built-in BINARY and ASCII NOCASE; it needs no Unicode extension. [Collation explanation](../../course/02-storage-affinity-and-comparison.md#choose-a-rule-for-text-equality)
 
 ## Ask for a missing collation
 
-Even the two identical literals need a known comparison rule. The file next tests this statement.
+The file next reports **no such collation sequence** for `absent_collation`. Its final query reads the existing `measures` row and returns `1, 0, 0` again. Both the error and recovery are inside the complete file; enter no separate manual SQL. [Recorded diagnostic](../../course/02-storage-affinity-and-comparison.md#ask-for-a-rule-by-name)
 
-```sql
-SELECT 'a' = 'a' COLLATE absent_collation;
-```
+At the returned prompt, enter `.quit` and wait for exit. Expect status 1 despite the successful final query. Closing the connection discards its memory database.
 
-Expect a **no such collation sequence** diagnostic naming `absent_collation`. SQLite needs to resolve that collation before it can compare the values. The following query in the file checks recovery.
+A separately qualified batch must also continue after the in-file error and check the final readback; the recorded whole-file batch exits 1. [Batch input requirements](../../OPERATORS-GUIDE.md#replay-a-fixed-memory-case)
 
-```sql
-SELECT n='3', +n='3', 3='3' FROM measures;
-```
-
-Expect **1, 0, 0** again.
-
-At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
-
-[Goal 007](../../goals/007.md) · [Course chapter](../../course/02-storage-affinity-and-comparison.md) · [Lesson 008](../008/README.md)
+[Course chapter](../../course/02-storage-affinity-and-comparison.md) · [Lesson 008](../008/README.md)

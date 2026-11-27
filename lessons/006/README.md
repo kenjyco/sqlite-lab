@@ -2,11 +2,23 @@
 
 How can inserting `'003'` into two columns produce integer `3` in one and text `003` in the other? Open the numbered SQL files and [setup.sql](setup.sql) and look at the declarations for `n` and `t`.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 004](../004/README.md).
+
+From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:` for each numbered file. Never switch protection modes mid-session. At each new prompt enter:
+
+```text
+.mode box
+.headers on
+.nullvalue NULL
+.bail off
+.show
+```
+
+Check the settings and `filename: :memory:` at `.show`. Use three fresh connections, one for each complete numbered file in order. Only file 02 needs setup, once on its own connection. For typing, enter the same complete fixture and file SQL in the branch order below; omit `.read`.
+
+The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/02-storage-affinity-and-comparison.md)
 
 ## [01-literal-storage-classes.sql](01-literal-storage-classes.sql)
-
-Predict the storage class before introducing any column. The five expressions yield `null, integer, real, text, blob`.
 
 Run the whole file on the empty connection.
 
@@ -14,13 +26,11 @@ Run the whole file on the empty connection.
 .read lessons/006/01-literal-storage-classes.sql
 ```
 
-Quotes make `'3'` text. The literal `x'33'` is one byte in a blob. The word `null` returned by `typeof()` is a text label for the storage class.
+Check the one-row result: `null, integer, real, text, blob`. [Literal storage classes](../../course/02-storage-affinity-and-comparison.md#ask-a-value-for-its-storage-class)
 
 Enter `.quit` and wait for status 0 before opening the next connection.
 
 ## [02-stored-affinities.sql](02-stored-affinities.sql)
-
-A single `jars` fixture shows both conversions. The first row gives `3, integer, 003, text, 303033, blob`. Inserting nonnumeric text into the same table gives `x, text, text` for the second row.
 
 Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
@@ -29,15 +39,11 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 .read lessons/006/02-stored-affinities.sql
 ```
 
-INTEGER affinity converts the numeric text to the quantity 3. TEXT affinity preserves the spelling `003`. Each 30 is the ASCII byte for 0 and 33 is the byte for 3. The hex function renders the bytes as text, and the stored value in `b` keeps its blob storage class.
-
-The insert succeeds. INTEGER affinity leaves the nonnumeric text as text, and BLOB affinity leaves the supplied value as text too.
+Check the first row: `3, integer, 003, text, 303033, blob`. The file then inserts row 2 and reads `x, text, text`. Do not reload the fixture between these statements. [Stored spelling and nonnumeric text](../../course/02-storage-affinity-and-comparison.md#store-a-spelling-in-jars)
 
 Enter `.quit` and wait for status 0 before opening the next connection.
 
 ## [03-type-name-affinity.sql](03-type-name-affinity.sql)
-
-Both declarations produce `integer`. The end of FLOATING POINT matches INT first. STRING falls through to NUMERIC affinity.
 
 Run the whole file on the empty connection.
 
@@ -45,8 +51,10 @@ Run the whole file on the empty connection.
 .read lessons/006/03-type-name-affinity.sql
 ```
 
-SQLite checks for `INT` before it checks for `FLOA`, and the end of `POINT` contains `INT`. `STRING` matches none of the special substrings, so it gets the fallback NUMERIC affinity. Both affinities convert `'003'` to integer 3 in this ordinary table.
+Check the final row: `integer, integer`. This file creates and populates its own table on the third fresh connection. [Type-name rules](../../course/02-storage-affinity-and-comparison.md#read-an-unfamiliar-declaration)
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 0 for this file. Closing the connection discards its memory database.
 
-[Goal 006](../../goals/006.md) · [Course chapter](../../course/02-storage-affinity-and-comparison.md) · [Lesson 007](../007/README.md)
+Each separately qualified whole-file batch also exits 0. Use a fresh process for each file and include setup only for file 02.
+
+[Course chapter](../../course/02-storage-affinity-and-comparison.md) · [Lesson 007](../007/README.md)

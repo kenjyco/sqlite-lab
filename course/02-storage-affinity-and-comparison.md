@@ -184,7 +184,7 @@ Parse error near line 6: no such collation sequence: absent_collation
 └───────┴────────┴───────┘
 ```
 
-Line 6 failed during preparation. The next statement found the original row and returned the same three truth values. Both statements ran during one whole-file load. The historical Python 3.12.7 binding linked to SQLite 3.43.2 reported extended code 257 (`SQLITE_ERROR_MISSING_COLLSEQ`, primary code 1). The native shell printed the diagnostic above. [Goal 007](../goals/007.md) · [Missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq)
+Line 6 failed during preparation. The next statement found the original row and returned the same three truth values. Both statements ran during one whole-file load. The historical Python 3.12.7 binding linked to SQLite 3.43.2 reported extended code 257 (`SQLITE_ERROR_MISSING_COLLSEQ`, primary code 1). The native shell printed the diagnostic above. [Historical binding result](../goals/007.md#capabilities-and-evidence) · [Missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq)
 
 ## Replay and sources
 
