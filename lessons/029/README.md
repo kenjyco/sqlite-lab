@@ -107,7 +107,7 @@ scratch directory:
 Enter `.read lessons/029/setup.sql` once. The journal-mode assignment and
 readback should each produce a `journal_mode` heading and a `delete` row.
 The `synchronous` heading should show `2`, meaning FULL. Check the readbacks
-before proceeding. Enter `.read lessons/029/01-commit-marker.sql`. They should succeed without result rows. Quit and
+before proceeding. Enter `.read lessons/029/01-commit-marker.sql`. The transaction should finish without result rows. Quit and
 require exit status 0.
 
 Now launch a separate read-only process. Use this exact launch each time a
@@ -137,7 +137,7 @@ file to exist:
 "$SQLITE_BIN" -init /dev/null 'file:.scratch/g029/state.db?mode=rw'
 ```
 
-Enter `.read lessons/029/03-rollback-second-marker.sql`. They should succeed without result
+Enter `.read lessons/029/03-rollback-second-marker.sql`. The transaction should finish without result
 rows. Quit and require status 0, then launch a new read-only process with the
 same read-only command as above. Enter `.read lessons/029/04-inspect-pages.sql`. Check
 for the `id|n` heading and only `1|7` again. Record the single integer below

@@ -1,53 +1,43 @@
 # 11 — Persistence, locking and WAL
 
-[Course index](README.md) · Previous: [CTEs and window frames](10-ctes-and-window-frames.md) · Next: [Indexes, query plans and VDBE](12-indexes-query-plans-and-vdbe.md)
+[Course index](README.md) · [Previous chapter](10-ctes-and-window-frames.md) · [Next chapter](12-indexes-query-plans-and-vdbe.md)
 
-A successful query in memory establishes a logical result. A committed row
-read after closing and reopening a file establishes something more: clean
-persistence. Neither observation alone proves recovery after a crash. And once
-two connections share a database, transaction lifetime determines not just what
-can be undone, but who can write, who can read, and which committed version a
-reader sees.
+In an earlier transaction you could roll back a change and query the surviving row on the same connection. What evidence would convince you that a *different process* can read that row after the first one closes? And while both processes are still open, what determines which value each one sees?
 
-This branch needs [row identity](05-schema-identity-and-constraints.md) and
-[transactions](06-transactions-and-failure-scopes.md), not windows or the
-optional STRICT/generated-column chapter. Start with clean reopen on an owned file, then compare two-process schedules in rollback-journal and WAL modes.
+Start with [row identity](05-schema-identity-and-constraints.md) and [transactions](06-transactions-and-failure-scopes.md). This branch can be read independently of STRICT tables and windows. Each lesson below uses a different owned file. The observations come from the native Linux/ARM64 SQLite 3.49.2 shell. Follow the changes on paper using the named connections. For a local replay, each lesson's complete procedure governs the database, process and cleanup steps. [File lesson guide](../OPERATORS-GUIDE.md#treat-file-lessons-as-a-separate-operation)
 
-The owned-file native runs on Linux/ARM64 SQLite 3.49.2 use real distinct processes for locking and WAL. In Lesson 031 A reads 0 even after B commits 1, then reads 1 after ending its old transaction. The two FULL checkpoints return `1|1|0` and `0|1|1` under `busy|log|checkpointed`. The first row describes incomplete checkpoint progress. The later stale write and writer contention each print `database is locked (5)`. Their timing distinguishes them.
+## Which row reaches the next connection?
 
-Where shown below, Python 3.12.7 / SQLite 3.43.2 observations record the earlier binding's rows, codes or policies. The native and documentary lessons give their own evidence.
+A transaction groups changes that can commit or roll back together. A file lets us test the result independently of the connection that made it. Lesson 029 uses six foreground processes in succession. Each exits before the next opens the same identified file. The first process creates the database and loads the [fixture](../lessons/029/setup.sql) once. It requests DELETE journaling and FULL synchronization, reads the settings, and creates an empty marker table keyed by integer ID. [Lesson 029 procedure](../lessons/029/README.md)
 
-## Commit, close, reopen: what actually persisted?
-
-The clean reopen example owns only `.scratch/g029/state.db` and its enumerated companions.
-Its first connection requests DELETE journaling and FULL synchronization,
-then reads the settings back:
+On that creating connection the whole [commit file](../lessons/029/01-commit-marker.sql) contains:
 
 ```sql
-PRAGMA journal_mode=DELETE;
-PRAGMA synchronous=FULL;
-PRAGMA journal_mode;
-PRAGMA synchronous;
-CREATE TABLE marker(id INTEGER PRIMARY KEY,n INTEGER);
 BEGIN;
 INSERT INTO marker VALUES(1,7);
 COMMIT;
 ```
 
-Journal-mode assignment and readback each returned `[('delete',)]`;
-synchronous readback returned `[(2,)]`, meaning FULL. A successful assignment
-alone would not be the same evidence as observing configuration. After closing
-this connection, a new URI `mode=ro` connection ran:
+The second process opens the existing file read-only. Its whole [read file](../lessons/029/02-read-committed-marker.sql) asks:
 
 ```sql
 SELECT id,n FROM marker ORDER BY id;
 ```
 
-It returned `[(1, 7)]`. This is not a second SELECT from a still-open memory
-connection. The state survived a clean COMMIT, closure and independent reopen.
+**Predict.** Which input can display the marker? What would that row establish about the create, commit and close sequence?
 
-The variation opens the same owned file with `mode=rw`, executes the following,
-and closes again:
+**Recorded observation.** During setup the journal-mode assignment and its readback each displayed `delete`; synchronous readback displayed `2` (FULL). The commit file returned no rows. The first process exited 0. The second displayed the following result and exited 0.
+
+```text
+id|n
+1|7
+```
+
+That second read had to find a committed row in the reopened database. DELETE mode uses a rollback journal to preserve original pages during changes. FULL requests synchronization in the commit protocol. The observed row establishes persistence through a clean close. A crash or power failure would test the storage system under different conditions. [Atomic commit](https://www.sqlite.org/atomiccommit.html)
+
+### Change the transaction ending
+
+The third process opens that existing file for writing. Compare the final statement of its whole [rollback file](../lessons/029/03-rollback-second-marker.sql) with the first process's transaction.
 
 ```sql
 BEGIN;
@@ -55,116 +45,78 @@ INSERT INTO marker VALUES(2,9);
 ROLLBACK;
 ```
 
-A new read-only connection's ordered SELECT still returns only `[(1, 7)]`.
-The transaction's proposed id 2 did not become surviving committed data.
-Finally, another `mode=ro` connection attempts
-`INSERT INTO marker VALUES(3,11);`. It reports `OperationalError`, code **8** /
-`SQLITE_READONLY`, message `attempt to write a readonly database`. After closing
-that connection, a fresh read-only SELECT again returns only `(1,7)`.
-Rejection and unchanged reopened state are separate observations.
+The fourth opens read-only and runs the whole [page inspection file](../lessons/029/04-inspect-pages.sql).
 
-The whole experiment has host status 0 despite the caught read-only exception:
-the fixed program expected that failure and completed its later state check.
-That is Python error-handling policy, not evidence of a successful INSERT or
-an observed CLI exit status.
+```sql
+SELECT id,n FROM marker ORDER BY id;
+PRAGMA page_size;
+PRAGMA page_count;
+```
 
-## Pages explain the file, but page count is not row count
+**Predict.** Which IDs should the fourth process see? Can counting the returned rows tell you the page count?
 
-The reopened connection also executes `PRAGMA page_size;` and
-`PRAGMA page_count;`. The recorded values were **4096** and **2**. After closure,
-a bounded read of the first 18 bytes, independently compared with a native
-byte read, found:
+**Recorded observation.** The rollback file completed silently. The next read displayed only `1|7`, followed by page size `4096` and page count `2`. Both processes exited 0. A bounded read of the first 18 bytes of the *closed* file found:
 
 ```text
 53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00 10 00
 ```
 
-The first 16 bytes encode `SQLite format 3` plus NUL. The following two bytes
-are a big-endian page-size field: `0x1000` is 4096, agreeing with the PRAGMA.
-The documented special encoding 1 means 65536. These are header contracts;
-4096 bytes and two pages are observations, not required defaults or a portable
-allocation formula.
+The first 16 bytes are the SQLite file signature including its terminating zero. The next two form a big-endian page-size field. Here `10 00` hexadecimal is 4096, agreeing with the SQL readback. The field also has a special encoding of 1 for 65536. This is a check between independent measurements. [File format](https://www.sqlite.org/fileformat2.html)
 
-An ordinary rowid table such as marker uses a **table B-tree**: the integer
-rowid is its key and records carry row values. INTEGER PRIMARY KEY makes id
-that rowid alias. A secondary index, if one existed, would use an **index
-B-tree** whose encoded keys include indexed values and the rowid in this
-rowid-table case. No secondary index is created or inspected here.
+The table B-tree uses the integer primary key as its rowid and stores the row's record. The pager manages pages beneath the B-trees, including pages used for the schema. A secondary index would have its own B-tree. Page count alone cannot tell you a row count or identify the page containing a particular row. The virtual file system (VFS) supplies the underlying file operations. [SQLite architecture](https://www.sqlite.org/arch.html)
 
-The pager sits below B-tree operations. It deals in cached pages and
-transactional page changes rather than application rows or SQL expressions;
-the VFS supplies operating-system file and locking services. Schema storage
-and other allocations mean two pages do not mean two rows. The 18-byte header
-read does not inspect B-tree cells or prove a physical row layout.
+### A read-only handle
 
-Rollback journaling preserves original page contents needed for undo. FULL
-synchronization requests part of the documented commit/flush protocol; it does
-not measure whether the filesystem or storage hardware honors every promise.
-The experiment proves **clean reopen persistence**, not power-loss durability,
-process-kill recovery or safe handling of an arbitrary existing database.
+The fifth process opens read-only. The operator **manually** enters `INSERT INTO marker VALUES(3,11);`. The sixth opens read-only after the fifth exits and runs the whole [final read](../lessons/029/05-final-read.sql), the same ordered SELECT as the second process.
 
-## In DELETE mode, reserving a writer does not remove readers
+**Predict.** Which process would report a failed write? Which can tell whether id 3 survived?
 
-The rollback journal example initializes a new `.scratch/g030/locks.db` with:
+**Recorded observation.** The fifth displayed `Runtime error: attempt to write a readonly database (8)` and exited 1. The sixth displayed only `1|7` and exited 0. A diagnostic and a clean independent read answer different questions. Now keep two processes open to see how long one transaction can constrain the other.
+
+## Who can proceed in rollback-journal mode?
+
+The [Lesson 030 initializer](../lessons/030/setup.sql) sets DELETE mode and creates a one-row counter at 0, then closes. Terminals **A** and **B** are distinct foreground processes on the same reserved file. Each uses the whole [readiness check](../lessons/030/01-check-journal-mode.sql), which returned `delete`. Both use zero busy timeout. A returned prompt and an acknowledgment from the named terminal separate adjacent steps. The [twelve-step procedure](../lessons/030/README.md#run-the-schedule) supplies the exact acknowledgments.
+
+A reader needs a shared lock. A writer can reserve its place before it needs exclusive access. Track the operation that tries to acquire each lock and the connection that already holds one. [Rollback locking](https://www.sqlite.org/lockingv3.html)
+
+**Predict for steps 1–4.** A runs `BEGIN IMMEDIATE;`. B also enters `BEGIN IMMEDIATE;`. Will that BEGIN succeed now? What changes after A rolls back? Which connection actually changes the counter?
+
+| Step | Complete input on the named terminal | Recorded observation |
+|---|---|---|
+| 1 · A | [Reserve the writer](../lessons/030/02-reserve-writer.sql) | BEGIN returned to the prompt. |
+| 2 · B | Manual `BEGIN IMMEDIATE;` | `Runtime error: database is locked (5)`. B acquired no write transaction. |
+| 3 · A | [Release the transaction](../lessons/030/03-release-transaction.sql), `ROLLBACK;` | Returned to the prompt. |
+| 4 · B | [Begin, update to 1, commit, then read](../lessons/030/04-commit-first-update.sql) | The SELECT returned `1`. |
+
+A's reservation lasted until step 3. The next contention happens later in a transaction. A can start a deferred transaction and establish a read view with a SELECT. In B's whole [update under that reader](../lessons/030/06-update-under-reader.sql), notice where the file ends:
 
 ```sql
-PRAGMA journal_mode=DELETE;
-CREATE TABLE counter(n INTEGER);
-INSERT INTO counter VALUES(0);
+BEGIN IMMEDIATE;
+UPDATE counter SET n=2;
 ```
 
-The initializer closes before **two distinct processes in the historical binding run**, A and B,
-each open one connection. Both read back `delete`; each uses `timeout=0` and
-explicit SQL transaction control. This is cross-process evidence, not two
-cursors sharing one connection. The fixed schedule waits for each acknowledged
-step; no sleeps or timing race determine which operation runs first.
+**Predict for steps 5–8.** Can B reserve writing while A holds its reader? If B's subsequent manual COMMIT is refused, which statement should B execute after A releases its reader?
 
-First A executes `BEGIN IMMEDIATE;`. B's `BEGIN IMMEDIATE;` then fails with
-**5 / SQLITE_BUSY**, and B's `in_transaction` is false. After A executes
-`ROLLBACK;`, B can begin, run `UPDATE counter SET n=1;`, commit and read 1.
-A's reservation excluded another writer, not all database access forever.
-
-The reader-delayed COMMIT is a different boundary:
-
-| Order | Exact SQL, executed individually | Recorded state |
+| Step | Complete input on the named terminal | Recorded observation |
 |---|---|---|
-| A establishes a reader | `BEGIN DEFERRED;` then `SELECT n FROM counter;` | Reads 1; A transaction active |
-| B writes | `BEGIN IMMEDIATE;` then `UPDATE counter SET n=2;` | Both succeed; B transaction active |
-| B tries to finish | `COMMIT;` | BUSY 5; B transaction **still active** |
-| A ends reading | `ROLLBACK;` | A transaction ends |
-| B finishes the same transaction | `COMMIT;` then `SELECT n FROM counter;` | Commit succeeds; reads 2; B transaction ended |
+| 5 · A | [Begin DEFERRED and read](../lessons/030/05-hold-read-lock.sql) | A read `1` and kept its read transaction open. |
+| 6 · B | Load the two statements above, then enter **manual** `COMMIT;` | Both file statements succeeded. The manual COMMIT displayed `Runtime error: database is locked (5)`. |
+| 7 · A | [Release](../lessons/030/03-release-transaction.sql) again | A ended the read transaction. |
+| 8 · B | [Retry COMMIT once, then read](../lessons/030/07-retry-commit.sql) | COMMIT succeeded on the same connection. Its SELECT returned `2`. |
 
-DEFERRED BEGIN alone does not establish a read snapshot; the SELECT is the
-important additional operation. The small UPDATE can succeed while A reads,
-yet B cannot complete the required commit locking transition until that reader
-ends. **Failed COMMIT is not rollback.** Retrying the UPDATE would not be the
-same recovery operation as the single COMMIT retry in the two-connection schedule.
-The example is not a general retry loop or a fairness guarantee.
+The attempted COMMIT needed the reader to release its lock. B's update remained pending. The successful retry on B, with no second UPDATE between attempts, is the evidence for that distinction. The locking protocol describes a PENDING transition that keeps new readers out while existing readers finish. The shell observations identify the blocked statement and surviving value. They do not measure individual operating-system lock transitions. [Transactions and busy COMMIT](https://www.sqlite.org/lang_transaction.html)
 
-SQLite's rollback-locking contract describes SHARED readers, one RESERVED
-future writer compatible with readers, a transient PENDING state preventing
-new readers while existing ones drain, and EXCLUSIVE access excluding other
-locks. The historical Python run observed BUSY and the surviving rows. The OS
-lock bytes and the PENDING transition come from the locking protocol. The tiny fixture avoids relying on
-cache-spill behavior; unexpected earlier contention would stop the procedure.
+**Predict for steps 9–12.** A enters `BEGIN EXCLUSIVE;`. What will B see when it enters `SELECT n FROM counter;` before and after A rolls back?
 
-The last contrast is stronger locking: A's `BEGIN EXCLUSIVE;` blocks B's
-`SELECT n FROM counter;` in DELETE mode. B gets BUSY with **no row** and no
-active explicit transaction. After A rolls back, the same SELECT returns 2.
-All three BUSY exceptions are `OperationalError`, at `execute (includes prepare)`,
-with message `database is locked`; their transaction states are respectively
-false, true, false. Identical diagnostics do not imply identical recovery state.
-Both children close and exit before a fresh parent read-only reopen reads 2.
+A ran the whole [exclusive BEGIN](../lessons/030/08-hold-exclusive-lock.sql). B's **manual** `SELECT n FROM counter;` returned `Runtime error: database is locked (5)` with no row. A ran [ROLLBACK](../lessons/030/03-release-transaction.sql) for the third time. B then ran the whole [counter read](../lessons/030/09-read-counter.sql) and saw `2`. A and B exited 0 and 1 respectively. A separate read-only process ran that last file again, read `2` and exited 0. B's status retained its earlier diagnostics even though its scheduled commit and final read succeeded.
 
-## WAL separates a reader's snapshot from later commits
+## Whose committed value does a WAL reader see?
 
-The WAL example owns new `.scratch/g031/snap.db`, again with counter initially 0.
-Initialization selects WAL and both child processes independently read back
-`wal`. Each also executes `PRAGMA wal_autocheckpoint=0;`, returning 0, so the
-schedule's two explicit FULL checkpoint attempts determine its checkpoint
-observations.
+The [Lesson 031 fixture](../lessons/031/setup.sql) creates a separate database in WAL mode with a counter at 0. In write-ahead logging, a commit can add page versions to a log. A read transaction uses a snapshot with an end mark in that log. A **checkpoint** copies eligible committed page content back to the main file. Those are three different events. WAL requires supported local locking and shared memory. This procedure targets 3.43.2 or later. [WAL](https://www.sqlite.org/wal.html) · [Isolation](https://www.sqlite.org/isolation.html)
 
-A executes `BEGIN;` then `SELECT n FROM counter;`, reading 0. B executes:
+The initializer closes. A and B open the same reserved file in distinct processes, run the [settings file](../lessons/031/01-check-wal-settings.sql) on each connection, and each observe `wal` and a `wal_autocheckpoint` threshold of `0`. This disables automatic checkpoints on those handles. The following groups are *one* eleven-step schedule with zero busy timeout. [Lesson 031 schedule](../lessons/031/README.md#follow-the-snapshot-and-checkpoint-schedule)
+
+A starts with the whole [open-snapshot file](../lessons/031/02-open-snapshot.sql), `BEGIN;` then `SELECT n FROM counter;`. B follows with the whole [commit file](../lessons/031/03-commit-new-value.sql):
 
 ```sql
 BEGIN IMMEDIATE;
@@ -173,43 +125,20 @@ COMMIT;
 SELECT n FROM counter;
 ```
 
-B commits successfully and B's SELECT reads 1, while A retains its older read
-transaction. A's next `SELECT n FROM counter;` still returns **0**. This is not a lost
-commit: the reader is intentionally holding an older snapshot. WAL readers
-use an end mark delimiting the committed log content visible to them; newer
-commits do not silently replace that boundary inside the existing read
-transaction.
+**Predict for steps 1–4.** What will the two connections read if A keeps its transaction open across B's commit? Can B finish a FULL checkpoint while A needs the older view?
 
-Checkpointing transfers committed WAL page content to the main database file.
-It must respect readers whose older snapshots still depend on earlier state.
-While A holds its old snapshot, B runs `PRAGMA wal_checkpoint(FULL);` and gets
-this actual result row, with columns busy, log, checkpointed:
+| Step | Input | Recorded observation |
+|---|---|---|
+| 1 · A | Open snapshot and read | `0` |
+| 2 · B | Commit and read on B | `1` |
+| 3 · A | [Read again](../lessons/031/04-read-counter.sql) inside A's original transaction | `0` |
+| 4 · B | [Request FULL checkpoint](../lessons/031/05-full-checkpoint.sql), `PRAGMA wal_checkpoint(FULL);` | Under `busy\|log\|checkpointed`, the row was `1\|1\|0`. |
 
-```text
-[[1, 1, 0]]
-```
+The SELECT at step 1 established A's snapshot. B could commit while A continued to read it. B's PRAGMA returned a result row reporting incomplete progress. There was one frame in the log and none had been copied. The older snapshot limited the work B could finish. B's SELECT already established that the commit was visible to B. [Checkpoint fields](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint)
 
-The JSON list notation is host transport. Busy indicator 1 says completion was
-blocked; there was one log frame and zero checkpointed. This is a successful
-PRAGMA returning incomplete progress, **not an exception**. Calling it a partial
-checkpoint does not mean some frame had to move: in this observation none did.
-Frame counts are measured values, not fixed requirements for every build.
+### Attempt to write from A's older view
 
-## Stale promotion and a busy writer are not the same error
-
-After B's commit and the incomplete checkpoint, A attempts:
-
-```sql
-UPDATE counter SET n=2;
-```
-
-This fails with `OperationalError`, extended code **517 /
-SQLITE_BUSY_SNAPSHOT**. A's transaction remains active. Promoting this older
-read view into a writer would fork the committed history: another connection
-has already advanced it. B is no longer holding its write transaction, so
-this cannot be explained merely as waiting for that writer to finish.
-
-A then executes the exact reset-and-read sequence:
+In step 5 A manually enters `UPDATE counter SET n=2;`. Step 6 uses the whole [refresh file](../lessons/031/06-refresh-snapshot.sql) on A:
 
 ```sql
 ROLLBACK;
@@ -218,85 +147,26 @@ SELECT n FROM counter;
 COMMIT;
 ```
 
-The new transaction reads **1**. Crucially, it does so **before** B's second
-`PRAGMA wal_checkpoint(FULL);`, which now returns `[[0, 1, 1]]`: no busy
-indicator, and all log frames checkpointed. A new reader can see a committed
-WAL value without waiting for that value to be copied into the main file.
-Checkpoint completion does not refresh an existing reader, and checkpoint
-incompletion does not undo a commit.
+**Predict for steps 5–7.** B has already finished writing. Can A promote its earlier view into a writer? At which SELECT can A see B's value? Does it need to wait for B to checkpoint again?
 
-The final variation demonstrates that WAL still has only one writer. A starts
-`BEGIN IMMEDIATE;`; B's same BEGIN fails with primary code **5 / SQLITE_BUSY**
-and transaction false. Once A rolls back, B can begin and roll back successfully.
-Both 517 and 5 had observed message `database is locked`, so text alone would
-lose the distinction. The Python binding exposed the numeric extended metadata;
-it was not inferred from untested CLI diagnostics.
+**Recorded observation.** The manual UPDATE displayed `Runtime error: database is locked (5)`. A's rollback ended the old read transaction. Its next transaction read `1` and committed. **After that read**, B ran the [same checkpoint file](../lessons/031/05-full-checkpoint.sql) a second time and obtained `0|1|1`. A saw the committed value before the successful checkpoint. Letting A write from its earlier snapshot would have allowed it to write against a superseded version.
 
-The documentary transaction contract says EXCLUSIVE and IMMEDIATE have the same
-locking effect in WAL, unlike the DELETE-mode contrast. That is not an extra
-executed EXCLUSIVE/WAL test. These acknowledged calls also do not test
-simultaneous checkpoint/write races or establish that 3.43.2 includes later
-WAL fixes.
+**Predict for steps 8–11.** A enters `BEGIN IMMEDIATE;`, then B enters the same statement. What happens on B before and after A rolls back?
 
-## File lifetimes are part of the experiment
+A loaded the whole [reserve file](../lessons/031/07-reserve-writer.sql). B's **manual** `BEGIN IMMEDIATE;` returned `Runtime error: database is locked (5)`. A [released its reservation](../lessons/031/08-release-writer.sql). B then loaded the whole [confirmation file](../lessons/031/09-confirm-writer-release.sql), which began IMMEDIATE and rolled back successfully. WAL allows one writer at a time. Here B failed to start a new transaction. At step 5 A already held one.
 
-Each file lesson has a separate, previously absent owned directory and a tiny
-fixed database. The permitted main files are `state.db`, `locks.db` and
-`snap.db` only in their respective owned scratch directories; allowed companions append
-`-journal`, `-wal` or `-shm`. Source checks do not by themselves prove filesystem
-locality, correct locking or exclusive use. Those require the complete operator
-gates in the lessons before creating anything.
+The native shell printed primary code 5 both times. A historical Python 3.12.7 binding linked to SQLite 3.43.2 exposed extended code 517 (`SQLITE_BUSY_SNAPSHOT`) for the stale promotion and 5 (`SQLITE_BUSY`) for the competing BEGIN. Its transaction flags at those points were true and false. The order of operations lets a shell reader reason about that difference without access to the binding.
 
-In the clean-reopen and rollback-journal cases only the main database remained after closure. In the WAL case,
-after both children exited and the final parent read-only reopen closed, the
-observed files were main 8192 bytes, WAL 0 bytes and SHM 32768 bytes. Even a
-read-only WAL reopen can create allowed companions. Their presence is not
-permission to remove them while connections are live. Do not copy a live main
-file alone and call it a backup.
+## What survives the last close?
 
-Historical cleanup followed explicit close/wait checks, supplementary holder
-inspection and individual removal of positively identified owned files, then
-removal of the empty owned scratch directory. No live sidecar was removed. Unexpected
-files, uncertain ownership, unconfirmed process termination or uncertain handles
-block cleanup; they do not justify a sweep. Reading this chapter needs no file
-creation, checkpoint or cleanup action.
+**Predict.** After both WAL processes exit, which file and row would an independent reader need to check? Does a completed checkpoint tell you the names present after that reader closes?
+
+**Recorded observation.** A and B each exited 1 after their intentional failures. Only the main file was present before the final read-only reopen. A fresh process ran the whole [counter read](../lessons/031/04-read-counter.sql), saw `1` and exited 0. After that close, inventory found the same main-file inode and WAL and SHM companions. A read-only reopen can create those companions. Neither a checkpoint row nor an exit status tells an operator what is safe to remove.
+
+For execution, use each lesson's complete gate before any open. It checks the lexical and physical routes, ownership, ACLs, absence of symlinks, unused scratch path, supported local storage, file identities and exact names, at least 10 MiB free, and less than 1 MiB for every permitted file. The A/B procedures allow 60 seconds per step and 300 seconds total including a ten-second shutdown reserve. Their acknowledgments establish order on the measured platform. Other hosts need their own qualification. Closure, holder checks and the final inventory precede any individual cleanup. Uncertain identities or holders require preserving the files. [Clean reopen](../lessons/029/README.md) · [Rollback locks](../lessons/030/README.md) · [WAL](../lessons/031/README.md)
 
 ## Reasoning checkpoint
 
-Trace three independent boundaries: transaction completion, reader visibility
-and checkpoint progress. Explain why B's DELETE COMMIT failure leaves pending
-work, while A's WAL stale UPDATE failure requires ending its old snapshot before
-obtaining a fresh view. Why can A read WAL value 1 before the completed checkpoint?
-Which observation establishes clean persistence, and why can neither FULL
-synchronization nor the header bytes turn it into a power-loss test?
+A learner sees `database is locked (5)` and proposes repeating the last UPDATE in every case. Use the three histories to explain which transaction still has a pending update, which reader needs a new snapshot, and which connection never acquired a writer reservation. Then identify the measurements that distinguish a committed row from a completed checkpoint.
 
-The simple native tools remain transactions, explicit transaction-state
-inspection and SQLite's own journal modes—not a custom lock manager. Choosing
-recovery requires understanding which boundary failed, not treating every
-`database is locked` string as an instruction to retry indefinitely.
-
-## Replay and sources
-
-Use the complete [guide to file lessons](../OPERATORS-GUIDE.md#treat-file-lessons-as-a-separate-operation) and each linked lesson's exact schedule. Start from an unused owned directory on supported local storage, verify the named files and close every process before independent readback and exact cleanup. Lessons 030 and 031 use two acknowledged sessions, zero busy timeout, at most 60 seconds per step and 300 seconds total with shutdown reserve. Advance only at the documented readback and acknowledgment. When timing, file identity or closure is uncertain, stop the schedule, close the owned handles where possible and preserve the artifacts. The experiments establish clean reopen and the observed locking schedule.
-
-- [Clean persistence and pages](../lessons/029/README.md) · [setup.sql](../lessons/029/setup.sql) · [01-commit-marker.sql](../lessons/029/01-commit-marker.sql) · [02-read-committed-marker.sql](../lessons/029/02-read-committed-marker.sql) · [03-rollback-second-marker.sql](../lessons/029/03-rollback-second-marker.sql) · [04-inspect-pages.sql](../lessons/029/04-inspect-pages.sql) · [05-final-read.sql](../lessons/029/05-final-read.sql)
-- [Two-process DELETE locking](../lessons/030/README.md) · [setup.sql](../lessons/030/setup.sql) · [01-check-journal-mode.sql](../lessons/030/01-check-journal-mode.sql) · [02-reserve-writer.sql](../lessons/030/02-reserve-writer.sql) · [03-release-transaction.sql](../lessons/030/03-release-transaction.sql) · [04-commit-first-update.sql](../lessons/030/04-commit-first-update.sql) · [05-hold-read-lock.sql](../lessons/030/05-hold-read-lock.sql) · [06-update-under-reader.sql](../lessons/030/06-update-under-reader.sql) · [07-retry-commit.sql](../lessons/030/07-retry-commit.sql) · [08-hold-exclusive-lock.sql](../lessons/030/08-hold-exclusive-lock.sql) · [09-read-counter.sql](../lessons/030/09-read-counter.sql)
-- [Two-process WAL boundaries](../lessons/031/README.md) · [setup.sql](../lessons/031/setup.sql) · [01-check-wal-settings.sql](../lessons/031/01-check-wal-settings.sql) · [02-open-snapshot.sql](../lessons/031/02-open-snapshot.sql) · [03-commit-new-value.sql](../lessons/031/03-commit-new-value.sql) · [04-read-counter.sql](../lessons/031/04-read-counter.sql) · [05-full-checkpoint.sql](../lessons/031/05-full-checkpoint.sql) · [06-refresh-snapshot.sql](../lessons/031/06-refresh-snapshot.sql) · [07-reserve-writer.sql](../lessons/031/07-reserve-writer.sql) · [08-release-writer.sql](../lessons/031/08-release-writer.sql) · [09-confirm-writer-release.sql](../lessons/031/09-confirm-writer-release.sql)
-
-Official background: [file format](https://www.sqlite.org/fileformat2.html),
-[architecture](https://www.sqlite.org/arch.html),
-[atomic commit](https://www.sqlite.org/atomiccommit.html),
-[rollback locking](https://www.sqlite.org/lockingv3.html),
-[transactions](https://www.sqlite.org/lang_transaction.html),
-[WAL](https://www.sqlite.org/wal.html),
-[isolation](https://www.sqlite.org/isolation.html) and
-[checkpoint PRAGMA](https://www.sqlite.org/pragma.html#pragma_wal_checkpoint).
-These live sources may discuss newer versions. The explanations here remain
-bounded to target-compatible contracts and the captured 3.43.2 and 3.49.2 schedules. They establish no
-network-filesystem compatibility, physical flush honesty, crash survival,
-lock fairness or timing guarantees.
-
-**Takeaway:** clean persistence, an active transaction, a reader's snapshot and
-checkpoint completion are different kinds of state. Next,
-[indexes, query plans and VDBE](12-indexes-query-plans-and-vdbe.md) separates
-what a query means from the machinery SQLite chooses to implement it.
+The next chapter moves up from stored pages to the choices SQLite makes when it searches them. [Indexes, query plans and VDBE](12-indexes-query-plans-and-vdbe.md)
