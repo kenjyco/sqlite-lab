@@ -4,7 +4,9 @@ Compare what happens to text `'003'` under ordinary and STRICT `ANY`, then look 
 
 STRICT requires SQLite 3.37.0+ and WITHOUT ROWID requires 3.8.2+. Qualify each supported declaration before interpreting its negative cases.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and confinement checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+For typed input, qualify a safe-mode prompt and enter the reviewed SQL directly. Enter the entire numbered file on its empty connection. For file loading, qualify a separate confined non-safe launch and use the literal `.read` commands below. The diagnostic line numbers can differ with the delivery method.
 
 ## [01-ordinary-affinity.sql](01-ordinary-affinity.sql)
 
@@ -27,6 +29,8 @@ Run the whole file on the empty connection.
 ```text
 .read lessons/025/02-strict-coercion.sql
 ```
+
+The historical Python 3.12.7 binding on SQLite 3.43.2 reported extended code 3091 and the symbolic name `unknown`. SQLite names that code `SQLITE_CONSTRAINT_DATATYPE`. The native exercise establishes the rejection through the diagnostic and surviving count.
 
 Enter `.quit` and wait for status 1 before opening the next connection.
 
@@ -51,8 +55,6 @@ Run the whole file on the empty connection.
 ```text
 .read lessons/025/04-invalid-strict-type.sql
 ```
-
-The historical Python 3.12.7 binding on SQLite 3.43.2 reported extended code 3091 and the symbolic name `unknown`. SQLite names that code `SQLITE_CONSTRAINT_DATATYPE`. The native exercise establishes the rejection through the diagnostic and surviving count.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
