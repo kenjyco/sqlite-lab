@@ -2,9 +2,9 @@
 
 Can a structurally sound database contain a child whose parent is missing?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, choose qualified typed input or the separately qualified confined non-safe `.read` route. For typed input, enter the complete reviewed numbered file in order, after the same-handle enforcement gate below; safe mode is eligible for these SQL-only cases when independently qualified. For `.read`, open a qualified non-safe prompt and use only the literal operands below. Each numbered file needs a fresh connection with literal database argument `:memory:` and no fixture. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
-Before loading a file, qualify switching on its fresh, empty autocommit connection. Enter `PRAGMA foreign_keys=ON;` and `PRAGMA foreign_keys;` and require 1. Set OFF and query again for 0. For file 01 restore ON and require 1. Files 02 and 03 start at 0. Stop before file loading on any absent or incorrect readback. Each file also sets and reads its own enforcement state.
+Before loading a file, qualify switching on its fresh, empty autocommit connection. Enter `PRAGMA foreign_keys=ON;` and `PRAGMA foreign_keys;` and require 1. Set OFF and query again for 0. For file 01 restore ON and require 1. For files 02 and 03 the recorded gate set OFF again and read back 0. Stop before file loading on any absent or incorrect readback. Each file also sets and reads its own enforcement state.
 
 ## [01-check-valid-relationship.sql](01-check-valid-relationship.sql)
 

@@ -2,23 +2,37 @@
 
 [Course index](README.md) · Previous: [Prepared statements, extensions and VFS](14-prepared-statements-extensions-and-vfs.md) · Next: [ATTACH and defensive connections](16-attach-and-defensive-connections.md)
 
-Checking structure, validating relationships, copying a consistent database and
-rebuilding its physical organization are different operations. None can stand
-in for all the others. A structural `ok` does not mean every reference is valid;
-a backup is not continual synchronization; deleting rows does not necessarily
-shrink the file. Clear questions produce interpretable evidence.
+A structurally sound database can still contain an orphaned child row. Start by deciding what each check can detect, then use a separately opened copy to examine what a backup preserves.
 
 Integrity study joins foreign keys and persistence. Backup additionally needs WAL and the native lifetime contract.
 Maintenance reasoning joins persistence, integrity and transactions, but **its execution remains PARKED**. It is not a prerequisite
 for the next chapter.
 
-In the native Linux/ARM64 SQLite 3.49.2 integrity exercise, `integrity_check` reports `ok` even when `foreign_key_check` reports an orphan. In the owned-file backup exercise a separate reopen sees `(1,oak)` in the copy. Adding `(2,elm)` to the source leaves the copy at `(1,oak)`. The failed backup to an absent directory leaves both files intact. The VACUUM lesson is a reviewed documentary study with execution parked.
+The central question is: **how can SQLite examine consistency, copy an owned
+database and distinguish verified maintenance from a proposed rewrite?**
 
-Where shown below, Python 3.12.7 / SQLite 3.43.2 observations record the earlier binding's rows, codes or policies. The native and documentary lessons give their own evidence.
+The recorded native observations below use Linux/ARM64 SQLite **3.49.2**.
+SQLite **3.43.2** remains the compatibility/documentary target; ordinary macOS
+replay remains unverified. You can read every prediction without running SQL.
+Lesson 041 uses fresh memory databases; Lesson 042 owns files under a separate
+safety gate; Lesson 043 is documentary only. None is a crash or power-loss test.
 
 ## Integrity and foreign-key validity are independent questions
 
-The integrity example's baseline verifies enforcement before creating its toy relationship:
+Recall that foreign-key enforcement controls writes on one connection. A
+consistency check asks about data already present. The two inspection commands
+ask different questions: `integrity_check` examines structural consistency and
+other supported constraints, while `foreign_key_check` reports missing referenced
+parents. [Integrity check](https://www.sqlite.org/pragma.html#pragma_integrity_check) ·
+[Foreign-key check](https://www.sqlite.org/pragma.html#pragma_foreign_key_check)
+
+Use a fresh empty literal `:memory:` connection for each Lesson 041 file, with
+no fixture. First follow its [same-handle enforcement gate](../lessons/041/README.md):
+on the empty autocommit connection, set/read ON=1, set/read OFF=0, and restore/read
+ON=1 for file 01. For files 02 and 03 the recorded gate set OFF once more and read back 0. Stop before DDL if any readback differs. Build support matters,
+and changing enforcement inside a transaction is ineffective.
+
+This is the **complete** [01-check-valid-relationship.sql](../lessons/041/01-check-valid-relationship.sql):
 
 ```sql
 PRAGMA foreign_keys=ON;
@@ -31,12 +45,19 @@ PRAGMA integrity_check;
 PRAGMA foreign_key_check;
 ```
 
-The readback is `[(1,)]`, structural integrity returns `[('ok',)]`, and the
-foreign-key check returns `[]` with columns `('table', 'rowid', 'parent', 'fkid')`.
-The empty check is a genuine result set with zero violation rows, not a
-statement without result metadata. Parent 1 supplies the child's referenced key.
+**Predict:** which commands return a setting, a structural result and a list
+of violations? Would zero violations require a row containing NULL?
 
-The fresh variation intentionally creates a logical violation, not byte damage:
+**Recorded native observation:** `foreign_keys` displayed 1, `integrity_check`
+displayed `ok`, and `foreign_key_check` displayed no rows before the prompt
+returned. The interactive process exited 0. The separate batch process also exited 0 and wrote no diagnostic to stderr. The historical 3.43.2 binding
+also exposed the four result-column names for the empty check; the native shell
+did not print an empty-result box. Zero violations is neither a NULL violation
+nor evidence that the check was skipped. Parent 1 supplies the referenced key.
+
+Next read the **complete** [02-detect-orphan.sql](../lessons/041/02-detect-orphan.sql).
+It starts on a separate empty connection qualified at OFF=0. This deliberately
+varies relationship enforcement without corrupting database bytes:
 
 ```sql
 PRAGMA foreign_keys=OFF;
@@ -50,10 +71,12 @@ PRAGMA integrity_check;
 PRAGMA foreign_key_check;
 ```
 
-Readbacks are 0 then 1. With enforcement off, child `(1,9)` was accepted while
-parent remained empty. Turning enforcement back on does not retroactively reject
-or repair it. Thus structure still returns `[('ok',)]` while the relationship
-check returns `[('child', 1, 'parent', 0)]`.
+**Predict:** after the orphan is inserted, can enabling enforcement repair it?
+Must the two checks now agree?
+
+**Recorded native observation:** the setting readbacks were 0 then 1;
+`integrity_check` still displayed `ok`. Under headings `table`, `rowid`, `parent`,
+`fkid`, the relationship check displayed `child`, 1, `parent`, 0. Both processes exited 0 and the batch stderr was empty. The violation itself is a query result. Enabling enforcement did not retroactively repair the stored row.
 
 Read that violation by its actual columns: child table, child **rowid 1**,
 referenced table, **foreign-key constraint index 0**. The last zero is neither
@@ -65,7 +88,9 @@ have allowed.
 
 ## A silent PRAGMA is not a successful configuration change
 
-The boundary produces no exception at all:
+An unknown PRAGMA can be silently ignored. Read the **complete**
+[03-misspelled-pragma.sql](../lessons/041/03-misspelled-pragma.sql) on its own
+fresh connection qualified at OFF=0:
 
 ```sql
 PRAGMA foreign_keys=OFF;
@@ -73,10 +98,13 @@ PRAGMA foreign_keyz=ON;
 PRAGMA foreign_keys;
 ```
 
-The misspelled PRAGMA succeeds without result metadata or fetch, but the correct
-readback remains `[(0,)]`. All integrity cases have host status 0 and empty stderr.
-Here that includes a deliberate negative boundary: SQLite silently ignores an
-unrecognized PRAGMA. Checking only for errors would falsely certify enforcement.
+**Predict:** what evidence would distinguish an accepted setting from an ignored
+spelling? Is a successful exit enough?
+
+**Recorded native observation:** the misspelled assignment printed no diagnostic;
+the correctly spelled readback displayed 0. Both processes exited 0 and the batch stderr was empty. This negative case has **no error message**.
+Checking the effective value detects the mistake that an error-only check misses.
+Close each memory connection to discard its state.
 
 The lesson's further PRAGMA classification is **documentary**, not extra SQL:
 metadata forms such as table_info/page_count observe an opened database;
@@ -90,11 +118,21 @@ bounded database open.
 
 ## A backup must be checked after its producing handles close
 
+A backup asks whether a separately opened destination contains the intended
+snapshot. It does not ask whether the original will shrink. Before any database
+open, directory creation or shell command, read the full
+[Lesson 042 procedure](../lessons/042/README.md#owned-file-gate-before-mkdir-or-sql).
+It requires explicit authorization, qualified startup and `.backup`, lexical and
+physical ancestor/ACL/ownership checks, exclusive absent scratch paths, at least
+10 MiB free, files below 1 MiB, identity inventories, zero timeout, 15-second
+process deadlines and exact conditional cleanup. Unknown entries or holders stop
+the exercise. The chapter excerpts do not replace that procedure.
+
 The backup example owns only new `.scratch/g042/source.db`, `copy.db` and their enumerated
 possible companions. It is a small fixed experiment, not a general backup tool.
 Baseline selects DELETE journaling, creates
-`tokens(id INTEGER PRIMARY KEY,label TEXT)` and inserts `(1,'oak')` using these
-exact statements:
+`tokens(id INTEGER PRIMARY KEY,label TEXT)` and inserts `(1,'oak')` using the
+complete [setup.sql](../lessons/042/setup.sql):
 
 ```sql
 PRAGMA journal_mode=DELETE;
@@ -102,84 +140,130 @@ CREATE TABLE tokens(id INTEGER PRIMARY KEY,label TEXT);
 INSERT INTO tokens VALUES(1,'oak');
 ```
 
-In the native route, read back DELETE mode and use Lesson 042's exact
-destination with the qualified CLI `.backup` command. The reviewed 3.49.2
-shell opens the destination, initializes backup, and steps in batches of
-up to 100 pages while the step result is OK. BUSY or LOCKED ends that loop.
-It calls finish and uses terminal DONE for success. A caller implementing
-the C API directly would check finish separately.
+**Predict:** after creating the source, what must be true before a copy can
+count as an independently usable database?
 
-The earlier Python binding used one-page steps and recorded the progress
-triples **(0, 1, 2)** and **(101, 0, 2)** under status, remaining and total.
-Those are historical callback observations. The shell exposes its own
-command result and a subsequent independent test of the destination.
+The creating source handle loads that fixture once. The mode assignment returned `delete`. On this same handle, outside any transaction, the operator entered
+this exact **CLI dot command**, owned by the README rather than a numbered SQL file:
 
-Both connections close before a new read-only copy connection executes:
+```text
+.backup .scratch/g042/copy.db
+```
+
+The prompt returned without a diagnostic. The source process closed before any
+copy open. This is SQLite's engine-mediated backup, not a filesystem copy.
+A live WAL main file alone may omit committed content held in its WAL;
+[WAL file handling](https://www.sqlite.org/wal.html) explains why that shortcut
+is not equivalent. This fixture itself uses DELETE journaling.
+
+A new **read-only copy** process runs these two complete files, in order:
+
+[01-read-tokens.sql](../lessons/042/01-read-tokens.sql):
 
 ```sql
 SELECT id,label FROM tokens ORDER BY id;
+```
+
+[02-check-copy-integrity.sql](../lessons/042/02-check-copy-integrity.sql):
+
+```sql
 PRAGMA integrity_check;
 ```
 
-It returns `[(1, 'oak')]` and `[('ok',)]`. An additional independent fresh
-read-only reopen returned the same rows and metadata without changing the
-files' hashes. That is stronger evidence of a usable copy than a success label
-from the creating connection alone. It is still clean reopen evidence, not
-crash recovery or a guarantee of production backup safety.
+**Predict:** how does a result from this fresh copy handle differ from a success
+message from the producing handle? What additional property does the check add?
+
+**Recorded native observation**, in the prescribed list mode with headers:
+
+```text
+id|label
+1|oak
+integrity_check
+ok
+```
+
+The copy process closed with status 0. Before any mutation, an independent
+reviewer opened the actual copy in another fresh read-only process, ran both
+files and observed the same results, closure and unchanged closed-file hashes.
+This establishes usable clean-reopen contents plus the checked structural
+property. It does not demonstrate crash recovery.
 
 ## Finite progress and finishing are part of success
 
-The historical Python procedure allowed only OK/DONE progress statuses.
-It stopped on BUSY or LOCKED, used `sleep=0` and permitted at most 256
-callbacks. Callback 256 had to report DONE or the procedure raised
-before another step. Both connections closed on the finalization paths.
+The [backup API contract](https://www.sqlite.org/c3ref/backup_finish.html)
+explains the resources behind `.backup`. Read this as an API study, not a native
+call trace or instructions to implement another backup program.
 
-The native documentary mapping is backup-init → step → finish: acquire a
-backup handle for distinct source/destination connections, transfer pages,
-release the acquired handle after completion or abandonment and check the
-finish result. Python exposes objects rather than those C pointers. Review of
-[CPython v3.12.7 connection.c](https://raw.githubusercontent.com/python/cpython/v3.12.7/Modules/_sqlite/connection.c)
-established that callback exceptions lead to finish and abort the loop; on the
-normal path finish is called and checked before normal return. Hence final
-DONE **and normal return** matter. This lifecycle is source reasoning, not a
-native call trace. A different Python implementation needs its corresponding
-source checked before relying on the same abort bound.
+**Reason:** if a destination cannot even open, has backup stepping been tested?
+If stepping reports DONE, may the caller omit finishing its acquired handle?
+
+| Phase | Contract and ownership |
+|---|---|
+| Init | Distinct source/destination connections; NULL means no acquired backup handle. Read the destination diagnostic. |
+| Step | OK means work remains; DONE means transfer completed. This bounded lesson abandons on BUSY or LOCKED rather than retrying indefinitely. |
+| Finish | Release every acquired backup handle after completion or abandonment, check the result, then close connections before the independent reopen. |
+
+The source contract answers these separately: failed acquisition creates no
+backup handle to finish, while successful acquisition carries a finish obligation.
+The native shell trial observes command completion and independent readbacks,
+not C return values. Historical Python 3.12.7/SQLite 3.43.2 evidence used a
+different one-page callback route: `(OK,1,2)` then `(DONE,0,2)`, with zero sleep
+and a 256-callback bound. Those callback observations are not shell output.
+The [lesson's lifecycle account](../lessons/042/README.md#backup-handle-lifetime)
+retains the corresponding source-reviewed finish behavior.
 
 ## Copy independence is visible as later divergence
 
-The variation reopens only the owned source read-write and runs
-`INSERT INTO tokens VALUES(2,'elm');`, then closes. Separate read-only opens
-run `SELECT id,label FROM tokens ORDER BY id;` on each file:
+Reopen only the existing source **read-write** and run the complete
+[03-add-elm-to-source.sql](../lessons/042/03-add-elm-to-source.sql) once:
 
-| Resource | Actual rows after the source change |
-|---|---|
-| source | `[(1, 'oak'), (2, 'elm')]` |
-| copy | `[(1, 'oak')]` |
+```sql
+INSERT INTO tokens VALUES(2,'elm');
+```
 
-The copy's byte hash also remains unchanged. Divergence is the expected property
-of an independent snapshot, not a missed synchronization event. Session
-changesets from the preceding chapter answer a different logical-change question;
-neither mechanism automatically supplies replication.
+Then close it. Run complete file 01 on a fresh read-only source process, close,
+and run file 01 on a separate fresh read-only copy process. Number order is not
+the schedule: file 01 is intentionally reused on several resources.
 
-In the native route, the shell reports that it cannot open the exact
-missing destination and exits nonzero. The path is absent and the
-selected shell stops before backup initialization. The failed attempt
-leaves both closed file hashes and row sets unchanged. A separate
-read-only process checks the copy again and exits successfully.
+**Predict:** should the existing copy acquire elm automatically? Which file
+hash should change if this is an independent snapshot?
 
-The historical binding instead reported `OperationalError`,
-**14 / SQLITE_CANTOPEN**, with `unable to open database file`. Its
-boundary process exited 1 after the diagnostic and preservation checks.
-Baseline and variation exited 0.
+**Recorded native observation:** the insert produced no result rows and its
+process exited 0. The later source read displayed `1|oak` then `2|elm` under
+`id|label`; the copy displayed only `1|oak`. Both readers exited 0. The source's
+closed hash changed and the copy's remained unchanged. Independence is visible
+as later divergence, not continuous synchronization or replication.
+
+After those checks, the README requires both closed hashes and proof that the
+`missing` directory is absent, including as a symlink. On one fresh existing-source
+read-write handle, the operator entered the exact manual boundary command once:
+
+```text
+.backup .scratch/g042/missing/copy.db
+```
+
+**Predict:** does a destination-open failure imply the source or earlier copy
+became unusable? What must be checked after the process closes?
+
+**Recorded native diagnostic:**
+
+```text
+Error: cannot open ".scratch/g042/missing/copy.db"
+```
+
+The prompt returned and the process exited 1. No retry occurred. Both closed
+file identities and hashes survived; fresh separate read-only file-01 reopens
+again displayed source oak/elm and copy oak, with successful reader exits.
+The failing operation did not replace those preservation checks. Historical
+3.43.2 binding evidence classified its destination-open failure as
+`SQLITE_CANTOPEN` (14), before acquiring a backup handle. It does not establish
+backup-step interruption behavior.
 
 Only two ordinary 8192-byte main files remained at closed transitions in this
 recorded DELETE-mode experiment. After confirmed closure/process completion
 and supplementary holder checks, the owned mains were removed individually and
 the empty directory removed. No live sidecar sweep occurred. Those sizes and
 clean artifacts do not establish concurrency, flush honesty or crash survival.
-In particular, this example does not enable WAL. The WAL contract explains why
-copying an arbitrary live **main file alone** can omit committed log content;
-engine-mediated backup is the simple native facility for the snapshot question.
 
 ## VACUUM is a rewrite, not another check or backup
 
@@ -196,19 +280,82 @@ rebuilt content back, potentially requiring additional free space as large as
 in-place removal of a few holes. No particular shrink ratio, page count or
 timing is promised.
 
-The unexecuted source fixture describes fragments with explicit id INTEGER
-PRIMARY KEY and three 8192-byte zero BLOBs; deleting ids other than 1 predicts
-one surviving `(id=1, length=8192)` row. The contract predicts the same explicit
-identity and payload length after rebuilding, with a structural check of ok.
-Those are **predictions**, not measured rows or a new runnable example. A table
-without an explicit INTEGER PRIMARY KEY may have its implicit rowids changed
-by VACUUM, so that identity prediction cannot be generalized to every table.
+[Lesson 043](../lessons/043/README.md#initial-predictions--unexecuted-preserved-separately-from-review)
+owns these exact **7 / 5 / 4-statement documentary sequences**, successive phases
+of one hypothetical fixture. The following are complete phase excerpts from that
+README, **not numbered SQL files or instructions to execute**.
 
+The baseline deliberately deletes two large toy payloads:
+
+```sql
+PRAGMA journal_mode=DELETE;
+CREATE TABLE fragments(id INTEGER PRIMARY KEY,data BLOB);
+INSERT INTO fragments VALUES(1,zeroblob(8192)),(2,zeroblob(8192)),(3,zeroblob(8192));
+DELETE FROM fragments WHERE id<>1;
+SELECT id,length(data) FROM fragments ORDER BY id;
+PRAGMA page_count;
+PRAGMA freelist_count;
+```
+
+**Predict on paper:** what row survives? Which of the two page measurements can
+be calculated from row count alone?
+
+**Documentary interpretation:** the SELECT predicts id 1 and length 8192.
+Page and freelist counts must remain unknown until measured on a qualifying
+runtime. Deletion can leave reusable allocation; three rows do not mean three
+pages. No output, count or process status was observed.
+
+The proposed rewrite and checks would follow on that same fixture:
+
+```sql
+VACUUM;
+SELECT id,length(data) FROM fragments ORDER BY id;
+PRAGMA integrity_check;
+PRAGMA page_count;
+PRAGMA freelist_count;
+```
+
+**Predict on paper:** is the explicit INTEGER PRIMARY KEY a logical identity
+or merely an accidental physical position? Would a successful structural check
+establish a shrink ratio?
+
+**Documentary interpretation:** the contract predicts preservation of id 1 and
+payload length 8192, with a structural check of `ok`. Allocation changes require
+before/after measurements; no exact count, shrink ratio or runtime is predicted.
+A table without an explicit INTEGER PRIMARY KEY can have its implicit rowids
+changed by VACUUM. This fixture's identity prediction does not generalize to all
+tables. No rewrite or post-rewrite result was observed.
+
+The negative phase would use the same fixture, with CLI `.bail off` to continue
+after an expected error (a shell setting, outside this SQL excerpt):
+
+```sql
+BEGIN;
+VACUUM;
+ROLLBACK;
+SELECT id,length(data) FROM fragments ORDER BY id;
+```
+
+**Predict on paper:** which statement crosses the transaction restriction?
+Does its rejection perform the explicit rollback on the next line for you?
+
+**Documentary interpretation:** VACUUM inside BEGIN predicts `SQLITE_ERROR` (1),
+then explicit ROLLBACK and the same surviving row. The README records the
+anticipated diagnostic class and nonzero CLI status as predictions; neither was
+observed. This is not permission to test the restriction.
+
+**Source-backed interpretation:** the
+[VACUUM manual](https://www.sqlite.org/lang_vacuum.html) supports logical
+preservation while leaving the small fixture's allocation counts unmeasured.
 The negative contract prohibits VACUUM inside an active transaction; outstanding
 statements can also prevent maintenance. No transaction-error diagnostic was
 executed here. All handles and transactions must be accounted for before any
 future separately bounded rewrite. A successful rewrite would not be a backup,
 secure physical-media erasure guarantee or power-loss test.
+
+**Reason:** could setting a temporary-directory environment variable establish
+where every temporary write occurs? Could an empty directory afterward rule out
+an already-unlinked open file elsewhere?
 
 Why not run it on the same tiny scale as backup? Temporary-file selection was
 not established for the actual vendor-linked runtime. Upstream 3.43.2 Unix
