@@ -2,195 +2,259 @@
 
 [Course index](README.md) · Previous: [Indexes, query plans and VDBE](12-indexes-query-plans-and-vdbe.md) · Next: [Prepared statements, extensions and VFS](14-prepared-statements-extensions-and-vfs.md)
 
-SQLite can interpret structured text, search tokens and index spatial bounds,
-but these are three different contracts, not three new storage classes. JSON
-functions transform values; FTS5 and R*Tree expose virtual tables implemented by
-modules. Ordinary SQL still supplies projection, predicates and final ordering.
-Understanding what a query means comes before asking whether its specialized
-access machinery is useful.
+How do structured text, token searches and spatial bounds change what a SQL
+expression or row source means? JSON functions transform values; FTS5 and
+R*Tree expose virtual tables whose modules implement specialized behavior.
+They do not create three new SQLite storage classes.
 
-This is an **optional capability branch**. JSON needs subqueries, NULL and
-storage classes. FTS5 and R*Tree need joins and index
-concepts. None gates essential prepared-statement or storage study.
+This is an **optional capability branch**. Bring
+[NULL and storage classes](02-storage-affinity-and-comparison.md),
+[subqueries](04-subqueries-and-aggregation.md),
+[joins](03-rows-sets-and-joins.md) and
+[index concepts](12-indexes-query-plans-and-vdbe.md). If a capability is absent,
+read its source and reason about the contract. No extension loading or
+installation is a fallback; this branch does not gate essential API/VFS study.
 
-The Linux/ARM64 SQLite 3.49.2 build accepted JSON, FTS5 and R*Tree. In the native fixtures compare a JSON missing-path NULL, zero rows from FTS equality and an R*Tree constraint diagnostic. Start each module at its capability check.
+The observations below come from native **SQLite 3.49.2 on Linux/ARM64**,
+with JSON, built-in FTS5/unicode61 and R*Tree successfully qualified.
+The compatibility target remains 3.43.2. Historical Python 3.12.7 / SQLite 3.43.2
+binding observations are separate; ordinary macOS replay remains unverified.
 
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
+Every numbered branch uses a **fresh literal `:memory:` connection**, box mode,
+headers, visible NULL and `.bail off`. Load the linked fixture once where needed,
+then execute the complete file, including its recovery query. The
+[native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt) and
+lesson READMEs own the input routes. JSON has qualified safe typed input.
+For FTS5 and R*Tree, the accepted typed and `.read` routes both use a confined
+**non-safe** shell; safe-mode module execution is unverified and requires its
+own local qualification. Typing SQL does not remove that capability boundary.
+The excerpts here preserve source order; do not append them as extra commands
+after running the file. Quit and wait before a new branch.
 
 ## JSON representation and SQL value are not interchangeable
 
-The JSON example's baseline is exactly:
+[Lesson 035](../lessons/035/README.md) has one file and no fixture. Qualify
+`json_valid`, `json_extract`, both arrows and `json_each` on valid input before
+this complete route. JSON became default-on and arrows were introduced in
+3.38.0, but builds may omit support. An unsupported route remains a prediction.
+
+The first two lines of [01-json-values-and-malformed-input.sql](../lessons/035/01-json-values-and-malformed-input.sql) are exactly:
 
 ```sql
 SELECT json_valid('{"n":1}');
 SELECT json_extract('{"n":1}','$.n'),typeof(json_extract('{"n":1}','$.n'));
 ```
 
-The first result is `[(1,)]`: the text is valid JSON, and this result also gates
-JSON capability before the second statement. Extraction then returns
-`[(1, 'integer')]`. The path selects a JSON number and this single-path
-extraction supplies a SQL integer. JSON is not a sixth SQLite storage class.
+**Predict.** What does validation answer? When a single path selects a JSON
+number, which SQLite storage class will extraction return?
 
-The variation makes the representation distinction explicit:
+**Recorded observation.** Validation returned **1**. Extraction returned
+**1, integer** under the two expression headings. The first cell is an SQL
+INTEGER; the second cell is TEXT spelling `integer`, returned by `typeof`.
+JSON text is a representation, not a sixth storage class.
+
+The same complete file continues with these two lines:
 
 ```sql
 SELECT '{"n":2}' -> '$.n', typeof('{"n":2}' -> '$.n'), '{"n":2}' ->> '$.n', typeof('{"n":2}' ->> '$.n');
 SELECT key,value FROM json_each('[4,7]') ORDER BY CAST(key AS INTEGER);
 ```
 
-The first query returned `[('2', 'text', 2, 'integer')]`. The characters can look
-the same in a flat display, but `->` supplies JSON text `'2'` while `->>` supplies
-SQL integer 2. The two `typeof` calls inspect SQLite values rather than trusting
-host printing. The second query turns the immediate array elements into rows:
-`[(0, 4), (1, 7)]`, with columns `('key', 'value')`. Keys are the array indices;
-the explicit numeric ORDER BY establishes their output order, not an assumed
-traversal order.
+**Predict.** Can the displayed characters `2` establish equal types? What does
+each `typeof` distinguish? How many array rows should expansion supply, and
+which clause establishes their order?
 
-Now distinguish missing information from invalid input:
+**Recorded observation.** The arrows/types row was **2, text, 2, integer**.
+The array query returned `(0,4)`, `(1,7)` under `key,value`.
+
+`->` supplies JSON text, whereas `->>` supplies an SQL scalar in this example.
+The array keys identify element indices. Numeric ORDER BY fixes displayed
+order independently of traversal. See the official
+[JSON functions and operators](https://www.sqlite.org/json1.html) for these
+contracts; JSONB and newer validation/operator features are outside this file.
+
+The remaining three lines are the complete error-and-recovery group:
 
 ```sql
 SELECT json_extract('{"n":null}','$.n'),json_extract('{}','$.n'),json_valid('bad');
 SELECT json_extract('bad','$.n');
+SELECT json_valid('bad');
 ```
 
-The first boundary statement returned `[(None, None, 0)]`. JSON null and an
-absent path both become SQL NULL in these single-path extractions, although
-the original documents differ. The projection has discarded that distinction;
-one cannot reconstruct it from these two NULL values alone. Invalid text is
-different again: validation returns 0, but the following extraction fails with
-`OperationalError`, code **1 / SQLITE_ERROR**, message `malformed JSON`.
-There is no result metadata or fetch for the failed statement, and no later SQL.
+**Predict.** Distinguish JSON null, a missing path and malformed input. Which
+statement can produce a row containing NULLs, which should fail, and which
+query follows that failure on the same handle?
 
-The observed host phase is `execute (includes prepare and initial step)`.
-That is not an instrumented native prepare failure: JSON evaluation can already
-happen before Python returns from execute. A successful NULL result must not be
-substituted for this evaluation error.
+**Recorded observation.** The first row was **NULL, NULL, 0**. Extraction from
+`bad` then printed `malformed JSON`. The final in-file validation still
+returned **0**. The returned prompt and waited status **1** recorded continuation
+and the earlier error; the qualified batch also exited **1**.
 
-JSON functions are default-on since 3.38.0 but may be omitted; the arrow
-operators were introduced in 3.38.0. JSON functions themselves predate that release. Actual baseline
-success, not a version string alone, establishes this build's support. JSONB,
-newer validation flags and newer operator indexing rules are not part of these
-3.43.2 examples. When a few ordinary columns express the data naturally, a
-relational table remains a simple alternative; JSON extraction is not required
-just because values arrived as text.
+The two successful NULL extractions discard the difference between explicit
+JSON null and absence. An invalid document is different again: a failed
+extraction does not become an empty result or a NULL row. The shell labels this
+a runtime error; it does not provide an instrumented native prepare/step trace.
+A normal relational column may express the needed data more directly than JSON.
 
 ## MATCH asks about tokens, equality about the whole value
 
-The FTS5 example's baseline establishes its module and tokenizer before searching:
+[Lesson 036](../lessons/036/README.md) requires successful built-in FTS5 with
+`unicode61`. Each branch first loads this complete
+[setup.sql](../lessons/036/setup.sql):
 
 ```sql
 CREATE VIRTUAL TABLE notes USING fts5(body,tokenize='unicode61');
+```
+
+If CREATE reports a missing module/tokenizer, park execution. With successful
+creation, the complete baseline [01-match-green.sql](../lessons/036/01-match-green.sql) is:
+
+```sql
 INSERT INTO notes(rowid,body) VALUES(1,'green hill'),(2,'blue lake');
 SELECT rowid FROM notes WHERE notes MATCH 'green' ORDER BY rowid;
 ```
 
-CREATE succeeded on the tested build. For these fixed ASCII words, unicode61
-produces the tokens green/hill and blue/lake. The query returned `[(1,)]`.
-The variation recreates that fixture in a fresh connection, then compares:
+**Predict.** Tokenize the two fixed ASCII bodies. Which row contains the search
+token? Does table creation alone establish a successful search?
+
+**Recorded observation.** CREATE succeeded and the query returned **1** under
+`rowid`. Require that baseline hit before moving to later branches. In this
+fixture `unicode61` separates the fixed words into green/hill and blue/lake.
+The result proves this search, not arbitrary Unicode behavior or speed.
+
+The next fresh fixture receives complete [02-match-versus-equality.sql](../lessons/036/02-match-versus-equality.sql):
 
 ```sql
+INSERT INTO notes(rowid,body) VALUES(1,'green hill'),(2,'blue lake');
 SELECT rowid FROM notes WHERE notes MATCH 'blue' ORDER BY rowid;
 SELECT rowid FROM notes WHERE body='blue' ORDER BY rowid;
 ```
 
-MATCH returned `[(2,)]`; equality returned `[]`. The second stored body is
-`blue lake`, not `blue`. Both SELECTs retain the `rowid` column metadata even
-when equality fetches zero rows. Neither outcome means NULL, nor does CREATE's
-lack of a result set mean an empty SELECT.
+**Predict.** Does token matching ask the same question as whole-body equality?
+Predict the rows from each query separately. Could a successful query return
+zero rows, and how would that differ from a row containing NULL?
 
-MATCH is not arbitrary substring matching either. Its query text is interpreted
-by an additional grammar after SQL has supplied the string value. The boundary
-creates the same virtual-table definition, inserts only `green hill`, then uses:
+**Recorded observation.** MATCH returned **2** under `rowid`. Equality returned
+**zero rows**: in box mode it added no result box before the next prompt.
+The second body is `blue lake`. A token hit does not make the whole value equal
+to `blue`, and an empty result is not a NULL-containing row.
+
+On a third fresh fixture, complete [03-malformed-match.sql](../lessons/036/03-malformed-match.sql) is:
 
 ```sql
+INSERT INTO notes VALUES('green hill');
 SELECT rowid FROM notes WHERE notes MATCH '"';
+SELECT rowid FROM notes WHERE notes MATCH 'green' ORDER BY rowid;
 ```
 
-This is valid SQL quoting: the string contains one double quote. It is an
-unterminated quoted **FTS query**, and the recorded error is `OperationalError`,
-**1 / SQLITE_ERROR**, message `unterminated string`, at host execute including
-initial step. Module creation had already succeeded. Missing FTS5 would be a
-capability failure at CREATE, not successful evidence of this grammar boundary.
-No metadata, fetch or later SQL follows the malformed MATCH.
+**Predict.** Is the single double quote valid inside an SQL string? Could that
+string still be malformed in FTS5's separate query grammar? What can the next
+query establish after the diagnostic?
 
-A virtual table delegates behavior to its module. FTS5 maintains internal shadow
-structures; these examples neither inspect nor mutate them. Creation proves
-module/tokenizer availability here, not a planner choice, benchmark or general
-Unicode-tokenization claim. FTS5 dates from 3.9.0 and commonly needs
-SQLITE_ENABLE_FTS5; a missing compile-option label alone is not decisive.
-For exact whole-value matching, ordinary equality already states the simpler
-question. Use token search only when token semantics are actually desired.
+**Recorded observation.** The malformed MATCH printed `unterminated string`.
+The following in-file valid MATCH returned **1** under `rowid`. Both waited
+statuses were **1**. FTS5 creation had already succeeded: an unavailable module
+would be a different boundary from an invalid full-text query.
+
+SQL quoting delivers a string to another interpreter; it does not validate
+that interpreter's grammar. MATCH also differs from arbitrary substring search.
+FTS5 maintains module-owned shadow tables; these lessons do not inspect or
+edit them. FTS5 dates from 3.9.0, commonly with SQLITE_ENABLE_FTS5, but actual
+creation and the baseline hit qualify this route, not a version string or
+compile-option label alone. See [FTS5](https://www.sqlite.org/fts5.html).
 
 ## Spatial predicates describe a region, not exact arbitrary real storage
 
-The R*Tree example uses a different virtual-table contract:
+[Lesson 037](../lessons/037/README.md) requires built-in R*Tree creation on
+each fresh connection. Load its complete [setup.sql](../lessons/037/setup.sql):
 
 ```sql
 CREATE VIRTUAL TABLE boxes USING rtree(id,minx,maxx,miny,maxy);
+```
+
+Park execution if creation fails. The complete [01-point-containment.sql](../lessons/037/01-point-containment.sql) is:
+
+```sql
 INSERT INTO boxes VALUES(1,0,2,0,2),(2,5,6,5,6);
 SELECT id FROM boxes WHERE minx<=1 AND maxx>=1 AND miny<=1 AND maxy>=1 ORDER BY id;
 ```
 
-The four closed inequalities ask whether point **(1,1)** falls inside each
-box, including contact with a boundary. Box 1 spans 0..2 in both directions;
-box 2 spans 5..6. Thus the actual result `[(1,)]` follows from the coordinates,
-not a claim about tree traversal or speed.
+**Predict.** Sketch both boxes and the point `(1,1)`. Which of the four closed
+inequalities tests each edge? Does contact with an edge count?
 
-The fresh variation repeats CREATE and INSERT, then executes:
+**Recorded observation.** Creation succeeded and the ordinary SELECT returned
+**1** under `id`. Box 1 spans 0..2 in both directions; box 2 spans 5..6. The
+inclusive inequalities describe containment of this point. They do not trace
+a tree traversal or measure its benefit. Require this hit before later branches.
+
+The next fresh fixture receives complete [02-move-box.sql](../lessons/037/02-move-box.sql):
 
 ```sql
+INSERT INTO boxes VALUES(1,0,2,0,2),(2,5,6,5,6);
 UPDATE boxes SET minx=3,maxx=4,miny=3,maxy=4 WHERE id=1;
 SELECT id FROM boxes WHERE minx<=1 AND maxx>=1 AND miny<=1 AND maxy>=1 ORDER BY id;
 ```
 
-Now neither box covers the point, so the SELECT returns `[]`, still with column
-`id`. The separate boundary executes CREATE followed by
-`INSERT INTO boxes VALUES(1,2,1,0,1);`. Its x lower bound exceeds its upper
-bound. It fails with `IntegrityError`, actual **19 / SQLITE_CONSTRAINT**, message
-`rtree constraint failed: boxes.(minx<=maxx)`. No more-specific extended category
-was reported on this build. This is a rejected INSERT at execute including
-initial step, **not** a post-error survivor SELECT; none was run.
+**Predict.** After moving box 1, does either box contain the point? Is an empty
+answer a successful query or evidence of an unavailable module?
 
-The documented representation uses 64-bit integer IDs and 32-bit floating-point
-coordinates. Where rounding is necessary, lower bounds round down and upper
-bounds round up. This can add overlap candidates; containment queries may need
-expanded bounds to avoid exclusions caused by rounding. Our small integers
-0..6 are exactly representable, so no rounding experiment or tolerance was
-measured. `rtree_i32` is a documentary integer-coordinate alternative, not a
-module created here. Ordinary columns and explicit predicates may suffice for
-simple bounds; R*Tree support does not by itself establish a benefit.
+**Recorded observation.** The final SELECT returned **zero rows**, with no
+result box. Both native statuses were **0**. The module was available and the
+predicates were valid; neither stored box now covers `(1,1)`.
 
-R*Tree commonly needs SQLITE_ENABLE_RTREE or equivalent built-in registration.
-Actual CREATE success is the capability gate. As with FTS5, shadow structures
-are not an application editing interface. The documented live-cursor update
-restriction can produce SQLITE_LOCKED; these cases close each cursor before
-later SQL, so they do not demonstrate that conflict or concurrency behavior.
+A third fresh fixture runs complete [03-reject-reversed-bounds.sql](../lessons/037/03-reject-reversed-bounds.sql):
+
+```sql
+INSERT INTO boxes VALUES(1,2,1,0,1);
+SELECT count(*) FROM boxes;
+```
+
+**Predict.** Which bound pair is invalid? If the insertion fails, what should
+the count query reveal about this otherwise empty table?
+
+**Recorded observation.** The shell printed
+`rtree constraint failed: boxes.(minx<=maxx) (19)`. The following in-file count
+returned **0**. Both waited statuses were **1**. This is a constraint error,
+followed by a successful survivor check; it is neither a NULL row nor an empty
+SELECT substituted for the failure.
+
+R*Tree's documented representation uses 64-bit integer IDs and 32-bit floating
+coordinates. When rounding is necessary, lower bounds round down and upper
+bounds round up. That can add overlap candidates; contained-within searches
+may need expanded query bounds to avoid excluding candidates through roundoff.
+Our small integer coordinates are exactly representable, so this is a
+[source-backed rounding contract](https://www.sqlite.org/rtree.html), not a
+measured tolerance experiment. `rtree_i32` is an unexecuted integer-coordinate
+alternative. Likewise, documented live-cursor update conflicts were not tested.
+
+Actual creation qualifies the module, commonly built with SQLITE_ENABLE_RTREE.
+Use its declared interface and leave shadow structures alone. Ordinary columns
+and explicit predicates may suffice for simple bounds; module availability
+itself proves no performance advantage.
 
 ## Reasoning checkpoint
 
-Explain three superficially similar absences: a JSON missing path yields a
-NULL-containing row; FTS equality yields zero rows; invalid R*Tree bounds yield
-an error with no result. Then locate the extra interpreter in each case: JSON
-path/representation rules, FTS query grammar, or spatial-module constraints.
-Why does correct SQL quoting not make the FTS search expression valid? Why do
-exact integer coordinates tell us nothing measured about rounding tolerances?
+Compare three kinds of absence: a JSON missing path produces a row containing
+SQL NULL; FTS equality produces zero rows; invalid R*Tree bounds produce an
+error followed by count zero. Identify the exact source statement behind each.
+Why does correct SQL quoting leave a malformed FTS expression possible?
+Which rounding conclusions come from documentation rather than these coordinates?
 
 ## Replay and sources
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+[JSON replay](../lessons/035/README.md), [FTS5 replay](../lessons/036/README.md)
+and [R*Tree replay](../lessons/037/README.md) retain capability gates, fixtures,
+complete-file order and closure. The native recordings include all recovery
+queries shown above **inside their numbered files**, with no manual SQL added.
+The JSON file and each module's third file exited **1** after expected errors;
+the four successful module branches exited **0**. Closing discarded the memory
+databases. No disk, concurrency or benchmark evidence follows.
 
-Gate JSON on the literal function probe, and FTS5 and R*Tree on the successful virtual-table declaration in each branch. If a module is missing, continue by reading. After malformed JSON or MATCH input, retry the specific valid query. After rejected bounds, check that the table count is zero.
+The official [JSON](https://www.sqlite.org/json1.html),
+[FTS5](https://www.sqlite.org/fts5.html) and [R*Tree](https://www.sqlite.org/rtree.html)
+manuals are live and may contain newer features. Read those contracts separately
+from the fixed 3.49.2 observations and the original 3.43.2 compatibility target.
 
-- [JSON values](../lessons/035/README.md) · [01-json-values-and-malformed-input.sql](../lessons/035/01-json-values-and-malformed-input.sql)
-- [FTS5 tokens](../lessons/036/README.md) · [setup.sql](../lessons/036/setup.sql) · [01-match-green.sql](../lessons/036/01-match-green.sql) · [02-match-versus-equality.sql](../lessons/036/02-match-versus-equality.sql) · [03-malformed-match.sql](../lessons/036/03-malformed-match.sql)
-- [Spatial bounds](../lessons/037/README.md) · [setup.sql](../lessons/037/setup.sql) · [01-point-containment.sql](../lessons/037/01-point-containment.sql) · [02-move-box.sql](../lessons/037/02-move-box.sql) · [03-reject-reversed-bounds.sql](../lessons/037/03-reject-reversed-bounds.sql)
-
-Official background: [JSON](https://www.sqlite.org/json1.html),
-[FTS5](https://www.sqlite.org/fts5.html) and
-[R*Tree](https://www.sqlite.org/rtree.html). These live pages may describe newer
-features; only contracts applicable to the fixed 3.43.2 examples are used here.
-
-**Takeaway:** capability, representation, query meaning and failure phase are
-separate questions. Next, [prepared statements, extensions and VFS](14-prepared-statements-extensions-and-vfs.md)
-looks at the native ownership and host responsibilities beneath SQL. The module
-branch can be skipped without blocking that essential conceptual study.
+Next, [prepared statements, extensions and VFS](14-prepared-statements-extensions-and-vfs.md)
+examines ownership and host responsibilities beneath SQL. This optional module
+branch can be skipped without blocking that conceptual study.

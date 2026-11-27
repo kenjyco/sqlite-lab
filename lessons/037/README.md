@@ -4,7 +4,9 @@ Open [setup.sql](setup.sql) and the numbered SQL files. Two boxes cover differen
 
 Require successful built-in R*Tree creation on each fresh connection and the baseline hit in file 01 before advancing. Park the exercise if the module is unavailable. Address the virtual table through its declared columns and leave module-owned shadow tables alone.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, qualify the input route with the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, use a confined non-safe shell without `-bail` and the literal `.read` commands below. For typed input, use the same qualified confined **non-safe** shell and type the complete fixture followed by the complete numbered file in order; do not type `.read`. Typed diagnostic line numbers may differ. The accepted module runs did not use safe mode. Safe-mode execution is unverified and needs separate local qualification; typing the SQL alone does not establish it.
+
+Use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to verify the display settings and literal memory filename. Set `.bail off` directly; `.show` does not report it. The recovery rows and returned prompt separately verify continuation after an error. Keep the fixture and its numbered file on the same connection. Continue after an intentional error to the next in-file statement.
 
 ## [01-point-containment.sql](01-point-containment.sql)
 

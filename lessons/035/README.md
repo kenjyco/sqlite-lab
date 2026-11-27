@@ -4,7 +4,9 @@ Two expressions can display the same `2`. Use `typeof` to predict which expressi
 
 Use a build qualified for json_valid, json_extract, both arrow operators and json_each on valid input. SQLite 3.38.0 introduced the arrows and made JSON default-on. A build may omit these features. Keep the whole route as a prediction if any is unavailable.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, qualify the input route with the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, use a confined non-safe shell without `-bail` and the literal `.read` commands below. For safe typed input, use the separately qualified safe shell and type the complete fixture, when required, followed by the complete numbered file in order; do not type `.read`. Typed diagnostic line numbers may differ.
+
+Use a fresh literal `:memory:` connection for the numbered file. Set `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to verify the display settings and literal memory filename. Set `.bail off` directly; `.show` does not report it. The recovery rows and returned prompt separately verify continuation after an error. This lesson has no fixture. Continue after an intentional error to the next in-file statement.
 
 ## [01-json-values-and-malformed-input.sql](01-json-values-and-malformed-input.sql)
 
