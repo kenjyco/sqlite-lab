@@ -2,44 +2,80 @@
 
 [Course index](README.md) · Previous: [Persistence, locking and WAL](11-persistence-locking-and-wal.md) · Next: [JSON, FTS5 and R*Tree](13-json-fts5-and-rtree.md)
 
-SQL specifies which rows to return or change. An index offers an access path;
-the planner chooses an implementation; the virtual machine runs a generated
-program. These are related, but none can substitute for checking the ordinary
-result. An eligible index is not necessarily chosen, and a chosen index is not
-a measured speedup. A UNIQUE index adds a separate semantic responsibility:
-it rejects conflicting data whether or not a SELECT uses it.
+How can we distinguish the rows a query means from the access path SQLite
+chooses and the program it generates? An index offers an implementation choice.
+A UNIQUE index also enforces a data rule. Neither role establishes a speedup.
 
-Start with [joins](03-rows-sets-and-joins.md), [constraints](05-schema-identity-and-constraints.md) and [database pages](11-persistence-locking-and-wal.md) for index access paths, then study index eligibility. VDBE orientation also draws on [transactions](06-transactions-and-failure-scopes.md). Neither WAL execution nor the optional STRICT/generated
-branch is an additional prerequisite for these memory examples. Detailed engine
-source study is elective; distinguishing a program listing from execution is
-core reasoning.
+Bring [joins](03-rows-sets-and-joins.md), [constraints](05-schema-identity-and-constraints.md),
+[transactions](06-transactions-and-failure-scopes.md) and the
+[page/pager distinction](11-persistence-locking-and-wal.md). WAL execution and
+the optional STRICT/generated branch are not additional prerequisites here.
 
-The native Linux/ARM64 SQLite 3.49.2 plans and program listings are build-specific. First predict the ordinary query result, then use `.explain off` to inspect raw plan or opcode rows. Compare what the engine planned with what the successful query actually returned.
+The recorded observations below are native **SQLite 3.49.2 on Linux/ARM64**.
+Plans and opcode listings describe that build and fixture, not a stable output
+interface or a benchmark. The compatibility target remains 3.43.2; historical
+Python 3.12.7 / SQLite 3.43.2 results are separate evidence, not these shell rows.
+Ordinary macOS replay remains unverified.
 
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
+Each numbered file starts in a **fresh literal `:memory:` connection**. Where a separate fixture is supplied, load it once on that handle, then execute
+the whole numbered file; otherwise start with the empty connection. Use box mode,
+headers, visible NULL, `.bail off` and `.explain off`; the latter exposes raw
+plan/program columns. The [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+and lesson READMEs supply the qualified non-safe file-loading and safe typed-input
+routes. Excerpts below are reading windows into complete files, not extra commands
+to run after them. Quit and wait before opening the next branch.
 
 ## Start with the answer, before asking how SQLite finds it
 
-The index example begins each case with `PRAGMA temp_store=MEMORY;` and this fixture:
+[Lesson 032](../lessons/032/README.md) gives each branch this complete
+[setup.sql](../lessons/032/setup.sql):
 
 ```sql
+PRAGMA temp_store=MEMORY;
 CREATE TABLE chips(id INTEGER PRIMARY KEY,color TEXT,n INTEGER);
 INSERT INTO chips VALUES(1,'red',2),(2,'blue',1),(3,'red',1);
+```
+
+File [01-scan-and-sort.sql](../lessons/032/01-scan-and-sort.sql) contains exactly:
+
+```sql
 SELECT color,n FROM chips WHERE color='red' ORDER BY n,id;
 EXPLAIN QUERY PLAN SELECT color,n FROM chips WHERE color='red' ORDER BY n,id;
 ```
 
-The ordinary SELECT returned `[('red', 1), ('red', 2)]`: id 3 precedes id 1
-because n=1 precedes n=2. This answer follows from filtering and explicit
-ordering, not from a particular index. EXPLAIN QUERY PLAN (EQP) instead returns
-plan-description rows. The baseline's recorded details were `SCAN chips` and
-`USE TEMP B-TREE FOR ORDER BY`. These describe planned scanning and separate
-sorting work, not additional chip rows or an executed-operation trace.
+**Predict.** Which two rows should the ordinary SELECT return, and in what order?
+Does the later EXPLAIN QUERY PLAN return chip rows too? Where might SQLite need
+separate ordering work?
 
-The variation first adds `CREATE INDEX chips_color ON chips(color);`, repeats
-the ordinary query and EQP, then executes:
+**Recorded observation.** The complete native output was:
+
+```text
+┌───────┬───┐
+│ color │ n │
+├───────┼───┤
+│ red   │ 1 │
+│ red   │ 2 │
+└───────┴───┘
+┌────┬────────┬─────────┬──────────────────────────────┐
+│ id │ parent │ notused │            detail            │
+├────┼────────┼─────────┼──────────────────────────────┤
+│ 3  │ 0      │ 216     │ SCAN chips                   │
+│ 13 │ 0      │ 0       │ USE TEMP B-TREE FOR ORDER BY │
+└────┴────────┴─────────┴──────────────────────────────┘
+```
+
+Filtering and `ORDER BY n,id` establish the first result. EQP's `SCAN` describes
+traversal and its temporary B-tree describes separate sorting work. Those are
+plan rows, not a second data result or an executed-operation trace.
+See [EQP's scan and sorting descriptions](https://www.sqlite.org/eqp.html).
+
+The next fresh branch loads the same fixture, then runs the complete
+[02-compare-indexes.sql](../lessons/032/02-compare-indexes.sql):
 
 ```sql
+CREATE INDEX chips_color ON chips(color);
+SELECT color,n FROM chips WHERE color='red' ORDER BY n,id;
+EXPLAIN QUERY PLAN SELECT color,n FROM chips WHERE color='red' ORDER BY n,id;
 DROP INDEX chips_color;
 CREATE INDEX chips_color_n ON chips(color,n);
 SELECT color,n FROM chips WHERE color='red' ORDER BY n,id;
@@ -47,60 +83,85 @@ EXPLAIN QUERY PLAN SELECT color,n FROM chips WHERE color='red' ORDER BY n,id;
 PRAGMA index_xinfo(chips_color_n);
 ```
 
-Each ordinary SELECT independently returns the same two rows. The simple color
-index's plan reported `SEARCH chips USING INDEX chips_color (color=?)` plus a
-temporary ordering B-tree. The composite plan reported
-`SEARCH chips USING COVERING INDEX chips_color_n (color=?)` with no additional
-sort node. These are excerpts of the recorded detail fields; the lesson retains
-complete EQP tuples, including diagnostic node IDs. Neither IDs nor wording are
-a stable application interface.
+**Predict.** Does either index change which red rows qualify? Which index can
+supply both selected columns and the requested order? What might the last
+metadata query reveal beyond the two declared index keys?
 
-A composite index orders first by its leftmost key, then the next key, with
-rowid resolving ties in this rowid-table case. Fixing color to red leaves n
-then rowid order, matching ORDER BY n,id because id aliases rowid. Both selected
-values are in the index, making a covering path possible without separately
-fetching table payloads for them. The tiny fixture does not exercise an n tie,
-but the rowid ordering contract explains that case. An index beginning with
-color does not promise efficient lookup by n alone. Its comparison collation
-must also suit the query: these keys and the query use default BINARY, not an
-interchangeable arbitrary text rule.
+**Recorded observation.** Both ordinary SELECTs again returned `(red,1)`,
+`(red,2)`. The first plan's detail fields were
+`SEARCH chips USING INDEX chips_color (color=?)` and
+`USE TEMP B-TREE FOR ORDER BY`. After the drop and composite creation, the sole
+detail was `SEARCH chips USING COVERING INDEX chips_color_n (color=?)`.
+The following section examines the final metadata result from this same file.
+
+The composite key fixes `color` first, then orders by `n`, with rowid resolving
+ties. Here `id INTEGER PRIMARY KEY` aliases rowid, so that order fits `n,id`.
+Both projected values are available in the index: that is what covering means.
+The fixture does not test equal-`n` ties; the tie explanation follows the index
+contract. The query and keys use BINARY collation. An arbitrary replacement
+collation or lookup by `n` alone would require separate reasoning.
 
 ## Index metadata describes keys, not runtime cost
 
-The actual `index_xinfo` columns were seqno, cid, name, desc, coll, key:
+**Reconsider your prediction.** In the final `PRAGMA index_xinfo` from file 02,
+which fields identify declared keys, and which identify the auxiliary rowid?
+
+**Recorded observation.** The final native table was:
 
 ```text
-[(0, 1, 'color', 0, 'BINARY', 1),
- (1, 2, 'n', 0, 'BINARY', 1),
- (2, -1, None, 0, 'BINARY', 0)]
+┌───────┬─────┬───────┬──────┬────────┬─────┐
+│ seqno │ cid │ name  │ desc │  coll  │ key │
+├───────┼─────┼───────┼──────┼────────┼─────┤
+│ 0     │ 1   │ color │ 0    │ BINARY │ 1   │
+│ 1     │ 2   │ n     │ 0    │ BINARY │ 1   │
+│ 2     │ -1  │ NULL  │ 0    │ BINARY │ 0   │
+└───────┴─────┴───────┴──────┴────────┴─────┘
 ```
 
-seqno is the index-record position; cid identifies a table column, not that
-position. Color is table column 1, n is column 2. The final cid=-1 and SQL NULL
-name identify the auxiliary rowid. `key=1` marks declared keys; `key=0` marks
-that auxiliary field. `desc=0` means ascending, and coll names the comparison
-rule. This metadata supports the explanation of filtering, ordering and
-coverage. It does not count page reads or prove that an ordinary query used
-the index.
+`seqno` gives index position; `cid` gives table-column identity. `cid=-1` with
+NULL name identifies rowid; `key=0` distinguishes this auxiliary field from
+the declared keys. `desc=0` means ascending and `coll` names the comparison rule.
+[These metadata fields](https://www.sqlite.org/pragma.html#pragma_index_xinfo)
+do not count page reads or prove use by a particular SELECT.
 
-The separate boundary creates `CREATE UNIQUE INDEX chips_unique ON chips(color,n);`
-and attempts `INSERT INTO chips VALUES(4,'red',1);`. That pair already belongs
-to id 3. The INSERT fails with `IntegrityError`, extended **2067 /
-SQLITE_CONSTRAINT_UNIQUE**, message `UNIQUE constraint failed: chips.color, chips.n`.
-Only after that expected rejection does the source run
-`SELECT id FROM chips ORDER BY id;`, returning `[(1,), (2,), (3,)]`.
-Uniqueness enforcement is a data contract, not a cost-based choice. The result
-check establishes that the invalid id 4 was not added; host status remains 1.
+A third fresh fixture tests enforcement, with complete [03-unique-index-conflict.sql](../lessons/032/03-unique-index-conflict.sql):
+
+```sql
+CREATE UNIQUE INDEX chips_unique ON chips(color,n);
+INSERT INTO chips VALUES(4,'red',1);
+SELECT id FROM chips ORDER BY id;
+```
+
+**Predict.** Which existing row conflicts with the proposed insertion? Does
+rejecting it prevent the following SELECT from running with `.bail off`?
+
+**Recorded observation.** The shell printed
+`UNIQUE constraint failed: chips.color, chips.n (19)`, then the in-file SELECT
+returned IDs **1, 2, 3**. The interactive session and batch each exited **1**:
+successful readback did not erase the earlier diagnostic. The shell's `(19)` is
+the primary constraint code. Historical binding evidence reported extended
+2067 / SQLITE_CONSTRAINT_UNIQUE; that is separate from what this shell printed.
+
+The invalid id 4 was not added. This enforcement obligation does not depend on
+whether a SELECT planner chooses the unique index.
 
 ## Expression matching is not algebraic simplification
 
-The planner example uses a different fresh fixture, again preceded by temp_store=MEMORY:
+[Lesson 033](../lessons/033/README.md) needs partial indexes (3.8.0+) and
+expression indexes (3.9.0+); STAT4 is not required. Each branch loads this entire
+[setup.sql](../lessons/033/setup.sql):
 
 ```sql
+PRAGMA temp_store=MEMORY;
 CREATE TABLE points(id INTEGER PRIMARY KEY,x INTEGER,y INTEGER,active INTEGER);
 INSERT INTO points VALUES(1,1,2,1),(2,2,1,0),(3,4,5,1);
 CREATE INDEX points_expr ON points(x+y);
 CREATE INDEX points_live ON points(x) WHERE active=1;
+```
+
+The complete [01-index-eligibility.sql](../lessons/033/01-index-eligibility.sql) is:
+
+```sql
 SELECT id FROM points WHERE x+y=3 ORDER BY id;
 EXPLAIN QUERY PLAN SELECT id FROM points WHERE x+y=3 ORDER BY id;
 EXPLAIN QUERY PLAN SELECT id FROM points WHERE active=1 AND x=1;
@@ -108,52 +169,61 @@ ANALYZE;
 SELECT tbl,idx FROM sqlite_stat1 ORDER BY tbl,idx;
 ```
 
-The ordinary sum query returns ids 1 and 2; id 3 has sum 9. The first EQP
-selects points_expr; the second selects points_live. Expression-index matching
-requires the query expression to match essentially as written, allowing minor
-syntactic differences such as whitespace. SQLite does not use algebra to match
-y+x to an index on x+y.
+**Predict.** Derive the ordinary result IDs. Which predicate matches the indexed
+expression and which supplies the partial-index restriction? What information
+will the final query expose, and what column does it deliberately omit?
 
-The variation adds `INSERT INTO points VALUES(4,1,2,1),(5,1,2,1);`, then runs
-ANALYZE before its ordinary sum SELECT. That SELECT returns
-`[(1,), (2,), (4,), (5,)]`. Its subsequent
-`EXPLAIN QUERY PLAN SELECT id FROM points WHERE y+x=3 ORDER BY id;` reports a
-scan. For these fixed small integers, x+y and y+x are mathematically equivalent,
-but the expression-index eligibility rule is different from that semantic
-reasoning. **No ordinary reversed-expression SELECT was executed.** EQP did
-not return its hypothetical data rows.
+**Recorded observation.** The ordinary SELECT returned **1, 2**. Native EQP
+reported `SEARCH points USING COVERING INDEX points_expr (<expr>=?)`, then
+`SEARCH points USING COVERING INDEX points_live (x=?)`. After ANALYZE, the final
+rows were `(points,points_expr)` and `(points,points_live)` under `tbl,idx`.
+They show statistics entries, not their unselected `stat` values.
+
+Expression matching follows the written expression, allowing minor syntactic
+differences such as whitespace. Mathematical equivalence does not establish
+index eligibility. [Expression-index rules](https://www.sqlite.org/expridx.html)
+explain this distinction; a cost decision comes after eligibility.
+
+On a fresh fixture, the first six lines of [02-statistics-and-automatic-indexes.sql](../lessons/033/02-statistics-and-automatic-indexes.sql) are exactly:
+
+```sql
+INSERT INTO points VALUES(4,1,2,1),(5,1,2,1);
+ANALYZE;
+SELECT id FROM points WHERE x+y=3 ORDER BY id;
+EXPLAIN QUERY PLAN SELECT id FROM points WHERE y+x=3 ORDER BY id;
+EXPLAIN QUERY PLAN SELECT id FROM points WHERE x=1;
+PRAGMA automatic_index=OFF;
+```
+
+**Predict.** Derive the changed ordinary result. Would reversing the addition
+match `points_expr`? Does `x=1` alone establish membership in `points_live`?
+Keep hypothetical data answers separate from the two explained queries.
+
+**Recorded observation.** The sum SELECT returned **1, 2, 4, 5**. Both subsequent
+EQPs reported `SCAN points`. There is **no ordinary `y+x` SELECT** in this file:
+the reversed expression's data result was not executed.
 
 ## A partial index cannot stand in for rows it omits
 
-points_live contains only rows satisfying active=1. The query predicate
-`active=1 AND x=1` explicitly supplies that restriction and permits the relevant
-partial-index reasoning. The variation instead explains
-`EXPLAIN QUERY PLAN SELECT id FROM points WHERE x=1;`, which reports a scan.
+`points_live` omits inactive rows. Its matching predicate in file 01 explicitly
+requires `active=1`; the second EQP in file 02 omits that restriction. Even
+though every present `x=1` row happens to be active, present contents do not
+prove a query predicate implies the partial-index predicate. SQLite uses
+[limited implication rules](https://www.sqlite.org/partialindex.html), not a
+search for accidental agreement in five toy rows. That partial-predicate query
+is also EQP only; no ordinary result was measured for it.
 
-Every current x=1 row happens to be active, including the two added rows. That
-incidental data fact does not make the unrestricted query eligible to use an
-index that omits inactive rows. The documented condition is that the query
-predicate implies the index predicate under SQLite's limited implication rules,
-not that a learner can find no counterexample in three or five current rows.
-The partial-predicate query too is EQP only in this procedure, not a measured
-ordinary SELECT result.
-
-ANALYZE collects planner statistics and **writes** internal statistics tables;
-it is not a harmless read-only inspection operation. Here its writes are inside
-the private memory database. Baseline's sqlite_stat1 query returns
-`[('points', 'points_expr'), ('points', 'points_live')]`. It establishes entries
-for the indexes, not exact distributions: the query does not even select stat.
-Variation analyzes its changed fixture separately. Tiny data and cost estimates
-may favor scans even when an access path is eligible. STAT4 is not required,
-and modern PRAGMA optimize behavior from 3.46.0 onward is not imported into the
-3.43.2 target.
+ANALYZE **writes** statistics tables. Here both invocations belong to their
+isolated memory connection. The second branch analyzes its changed distribution;
+it does not continue file 01's connection. Eligible indexes can still lose to
+scans under estimated cost. These observations establish no timing benefit,
+STAT4 requirement or disk-spill behavior.
 
 ## Enabled is not the same as constructed
 
-The rest of the variation executes these exact statements:
+The remaining six lines of the same [02-statistics-and-automatic-indexes.sql](../lessons/033/02-statistics-and-automatic-indexes.sql) continue after its two EQPs:
 
 ```sql
-PRAGMA automatic_index=OFF;
 PRAGMA automatic_index;
 SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;
 PRAGMA automatic_index=ON;
@@ -162,85 +232,81 @@ SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;
 EXPLAIN QUERY PLAN SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;
 ```
 
-The readbacks return `[(0,)]` then `[(1,)]`, both with column automatic_index.
-They establish actual control state rather than mere assignment success.
-Each ordinary join returns:
+**Predict.** Enumerate the joined pairs from `a.y=b.x`. Should changing this
+planner permission change those pairs? Does an ON readback prove that SQLite
+actually built an automatic index? Which setting receives an EQP in this file?
+
+**Recorded observation.** The PRAGMA readbacks were **0**, then **1**. Both
+ordinary joins returned the same ordered positional pairs under the two `id`
+headings: `(1,2), (2,1), (2,4), (2,5), (4,2), (5,2)`.
+The final native EQP rows were:
 
 ```text
-[(1, 2), (2, 1), (2, 4), (2, 5), (4, 2), (5, 2)]
+┌────┬────────┬─────────┬────────┐
+│ id │ parent │ notused │ detail │
+├────┼────────┼─────────┼────────┤
+│ 4  │ 0      │ 39      │ SCAN a │
+│ 6  │ 0      │ 39      │ SCAN b │
+└────┴────────┴─────────┴────────┘
 ```
 
-The two projected columns both have label id; their positions identify a and b.
-The join condition determines which pairs qualify. The final `ORDER BY a.id,b.id`
-specifies their displayed order.
+ON permits a transient query-time index; this plan chose none. There is no
+OFF EQP here, so this is not an observed comparison of two plans. The node order
+shows `a` as the outer scan and `b` as the inner scan in this listing. The final
+ORDER BY, rather than FROM order or loop nesting, establishes displayed pair
+order. See [EQP nested scans](https://www.sqlite.org/eqp.html#table_and_index_scans).
 
-Automatic indexes are transient query-time access structures the planner may
-choose when enabled. ON permits construction; it does not require it. The final
-ON EQP reported `[(4, 0, 0, 'SCAN a'), (6, 0, 0, 'SCAN b')]`, with no automatic
-index. There is no OFF EQP in this sequence, so there is no measured OFF/ON
-plan comparison to invent.
-Equal correct join results and different control states are already meaningful
-without a benchmark or a larger fixture forced to produce a preferred plan.
+On a fresh fixture, read the complete [third index file](../lessons/033/03-reject-nondeterministic-index.sql):
 
-Read the two access entries in order. The first, `SCAN a`, places `a` in the
-outer loop. The second, `SCAN b`, places `b` in the inner loop. For the current
-`a` row, the plan scans `b` for rows satisfying `a.y=b.x`. When `a.id=2`,
-its y is 1, so the matching b ids are 1, 4 and 5. When `a.id=3`, its y is 5
-and no b row has that x. This is an inner join, so the unmatched row contributes
-no pair even though it belongs to the outer loop. Each remaining a row (ids 1,
-4 and 5) has y=2 and pairs with b id 2.
+```sql
+CREATE INDEX impossible ON points(random());
+SELECT count(*) FROM sqlite_schema WHERE name='impossible';
+```
 
-An inner `SEARCH` could narrow the candidates for the current outer row.
-Both entries here say `SCAN`. The `chips_color_n` example above shows
-what a covering search looks like. EQP describes the chosen access paths.
-It supplies no measurements of loop iterations, row visits, time or storage I/O.
+**Predict.** Does SQLite sample random keys, reject their definition, or create
+an unusable index? What should the subsequent catalog count establish?
 
-SQLite's published example reverses the two tables in `FROM` and still places
-`t1` in the outer loop both times. That example was not run in this project.
-SQLite can reorder inner joins. Outer joins limit reordering, and SQLite keeps
-the left operand of a `CROSS JOIN` in an outer loop relative to its right operand.
-See [Table and Index Scans](https://www.sqlite.org/eqp.html#table_and_index_scans)
-and the [optimizer's join rules](https://www.sqlite.org/optoverview.html#joins).
-
-**Check your reading.** Which entry tells you that `a` is outer here? Why does
-`a.id=2` yield three pairs and `a.id=3` none? Would reversing the tables in
-`FROM` guarantee reversed nesting? Which clause orders the six displayed pairs?
-
-The definition boundary is exact:
-`CREATE INDEX impossible ON points(random());`. It fails with
-`OperationalError`, code 1 / `SQLITE_ERROR`, message
-`non-deterministic functions prohibited in index expressions`. An index key
-must obey the deterministic-expression contract. No random result was sampled;
-the definition was rejected, with no fetch or later state query.
+**Recorded observation.** The diagnostic was
+`non-deterministic functions prohibited in index expressions`; the following
+count returned **0**. Both waited statuses were **1**. The definition was
+rejected; the catalog read verifies that `impossible` was not installed.
+The deterministic-expression contract concerns persistent key correctness,
+not a promise that arbitrary host functions are safe.
 
 ## EXPLAIN returns a program, not an instruction trace
 
-The bytecode example starts with two distinct statements:
+SQLite's **Virtual Database Engine (VDBE)** is its virtual machine: it executes
+the instruction program generated from prepared SQL. An **opcode** names the
+operation an instruction performs; its other fields supply operands and related
+information. Reading those instructions differs from running the SQL they describe.
+
+[Lesson 034](../lessons/034/README.md) has no separate fixtures. On an empty
+fresh connection, complete [01-explain-arithmetic.sql](../lessons/034/01-explain-arithmetic.sql) is:
 
 ```sql
 EXPLAIN SELECT 1+2 AS n;
 SELECT 1+2 AS n;
 ```
 
-EXPLAIN returns rows describing a VDBE program, with columns addr, opcode, p1,
-p2, p3, p4, p5, comment. The ordinary SELECT separately returns column n and
-`[(3,)]`. Two exact rows excerpted from the recorded 3.43.2 listing are:
+**Predict.** Which statement returns instruction rows, and which returns a
+number? Can an instruction address tell you how many times it ran?
+
+**Recorded observation.** The native listing contained these exact selected
+rows; this is an excerpt, not the whole program:
 
 ```text
-(2, 'Add', 3, 2, 1, None, 0, None)
-(3, 'ResultRow', 1, 1, 0, None, 0, None)
+│ 1    │ Add       │ 3  │ 2  │ 1  │ NULL │ 0  │ NULL    │
+│ 2    │ ResultRow │ 1  │ 1  │ 0  │ NULL │ 0  │ NULL    │
 ```
 
-These are selected listing rows, not the complete program. Matching 3.43.2
-source comments classify Add as register addition and ResultRow as result
-delivery. Address is not a measured execution count; listing order is not a
-record of which branches ran. The live opcode reference described a later
-version at the historical review, so instruction-level interpretation uses the
-[exact version-3.43.2 VDBE source](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/src/vdbe.c).
-A newer linked library needs its own matching source, even if it passes the
-lesson's minimum version gate.
+Their columns are `addr,opcode,p1,p2,p3,p4,p5,comment`. The following ordinary
+SELECT separately returned **3** under `n`. `Add` and `ResultRow` describe
+computation and result delivery in the represented program. Listing order and
+addresses are not execution counts. For operand-level interpretation use the
+[matching 3.49.2 VDBE source](https://raw.githubusercontent.com/sqlite/sqlite/version-3.49.2/src/vdbe.c),
+not an opcode manual for a different release.
 
-The variation makes the nonexecution boundary observable:
+The next fresh connection executes complete [02-explain-lookup-and-update.sql](../lessons/034/02-explain-lookup-and-update.sql):
 
 ```sql
 CREATE TABLE bits(id INTEGER PRIMARY KEY,n INTEGER);
@@ -252,87 +318,79 @@ EXPLAIN UPDATE bits SET n=8 WHERE id=1;
 SELECT n FROM bits WHERE id=1;
 ```
 
-The lookup's ordinary result is `[(2,)]`. The final ordinary read is `[(7,)]`,
-not 8: explaining the UPDATE did not perform it. Its listing contains OpenWrite
-instructions, but those describe write-access setup in the represented program,
-not observed writes. The lookup listing contains OpenRead and describes a
-covering bits_n search. Matching source identifies the former as B-tree cursor
-setup; neither listing establishes physical page traffic or elapsed time.
-The independent ordinary reads provide result and unchanged-state evidence.
+**Predict.** What ID should the ordinary lookup return? After explaining the
+UPDATE, what should the final ordinary read return? Would an `OpenWrite` in the
+listing itself establish that a write occurred?
 
-EXPLAIN still needs a meaningful statement to describe. The boundary
-`EXPLAIN SELECT missing_name;` fails with code 1 / `SQLITE_ERROR` and
-`no such column: missing_name`, without program rows or a fetch. Name resolution
-is not skipped. The documentary EXPLAIN contract also warns that EXPLAIN does
-not suppress every preparation-time effect, notably for some PRAGMAs. This
-lesson has none. Do not use EXPLAIN as a general safety wrapper for arbitrary
-SQL. Python's visible `execute (includes prepare)` phase does not separate
-native prepare/step calls; even successful execute can already advance work
-before fetch.
+**Recorded observation.** The ordinary lookup returned **2**. Its listing
+included `OpenRead` and `SeekGE`; the UPDATE listing included `OpenWrite`.
+The final ordinary read returned **7** under `n`. Explaining this UPDATE did
+not execute it. The readback, rather than an inferred effect of an opcode,
+checks surviving data.
+
+On another fresh empty connection, complete [03-explain-unresolved-name.sql](../lessons/034/03-explain-unresolved-name.sql) is:
+
+```sql
+EXPLAIN SELECT missing_name;
+SELECT 1+2 AS n;
+```
+
+**Predict.** Can SQLite explain a statement whose names do not resolve? Which
+later statement can still succeed?
+
+**Recorded observation.** The shell reported `no such column: missing_name`
+during preparation. The following in-file SELECT returned **3** under `n`.
+Both waited statuses were **1**. EXPLAIN still requires name resolution.
+The [EXPLAIN contract](https://www.sqlite.org/lang_explain.html) also warns
+that some preparation-time actions, notably certain PRAGMAs, are not suppressed.
+These fixed files contain none of those PRAGMAs; EXPLAIN is not a general safety
+wrapper for arbitrary input.
 
 ## Relating the layers without inventing a disk trace
 
-The conceptual path is parser/name resolver → planner/code generator → VDBE →
-B-tree → pager → OS/VFS. Preparation resolves names and generates a program;
-execution runs that program. VDBE instructions may do expression work, yield
-rows or access B-trees. A constant arithmetic query need not read a user table,
-and not every instruction traverses every layer.
+The conceptual route is parser/name resolver → planner/code generator → VDBE →
+B-tree → pager → OS/VFS. Preparation resolves names and emits a program;
+execution runs it. Arithmetic need not read a user table, and individual
+instructions need not traverse every layer.
 
-For bits, the table B-tree uses integer rowid keys; bits_n uses encoded index
-records including n and rowid. WITHOUT ROWID uses index B-tree organization
-keyed by the primary key instead, but is not created in this fixture. Below
-these structures, the pager manages pages and transactional changes; rollback
-journals retain old page contents for undo, while WAL logs changed pages before
-checkpointing. Those are documentary architectural contracts, connected to the
-previous chapter's file observations—not disk, locking or crash tests performed
-by these memory examples.
+In `bits`, the table B-tree holds rows under integer rowid keys; `bits_n` holds
+index records including `n` and rowid. VDBE cursors access these structures.
+WITHOUT ROWID uses primary-key index B-tree organization instead, but this
+fixture creates no such table. The pager manages lower-level pages and
+transactions. Rollback journals protect needed original pages; WAL records
+changed pages before checkpoint transfer. The VFS supplies host services.
+These are [architectural contracts](https://www.sqlite.org/arch.html), connected
+to Chapter 11's file observations. Memory plans and programs do not measure
+physical I/O, locks, elapsed time, crash recovery or power-loss survival.
 
 ## Reasoning checkpoint
 
-For each claim, identify the evidence that can actually support it:
+For each conclusion, identify its supporting input and observation: the two
+ordered red rows, auxiliary rowid, enabled automatic indexing without an
+automatic index in the final plan, rejected random-expression definition,
+and unchanged value after EXPLAIN UPDATE. Then explain why the unexecuted
+reversed-expression data result must stay a deduction.
 
-- The red query returns two correctly ordered rows: derive the fixture and
-  inspect the ordinary SELECT, not just EQP.
-- chips_color_n contains an auxiliary rowid: inspect index_xinfo and the table's
-  rowid contract, not a speed measurement.
-- automatic_index is ON: inspect its readback. Why does that not prove construction?
-- id 1 remains 7 after EXPLAIN UPDATE: inspect the final ordinary SELECT.
-- y+x does not match the expression index by algebra: use the eligibility
-  contract, while keeping the reversed query's data result unmeasured.
-
-SQLite's native indexes and explain facilities suffice for these questions.
-No ORM, plan-string parser or custom execution engine is needed. A scan can
-be a valid cost-based choice, and the simpler design may be no additional index
-until a real access requirement justifies one. That is design reasoning, not a
-performance conclusion from these tiny fixtures.
+A scan can be a valid cost choice. A real access requirement may justify an
+index; these tiny fixtures do not establish a performance case. Native indexes,
+metadata and EXPLAIN already supply the distinctions being studied.
 
 ## Replay and sources
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+[Lesson 032](../lessons/032/README.md), [Lesson 033](../lessons/033/README.md) and
+[Lesson 034](../lessons/034/README.md) own exact replay, fresh connections and
+file order. Success-only files exited **0** in both native routes. Each lesson's
+third file exited **1** after its intended error and successful in-file recovery.
+No manual SQL additions belong to these recordings. Closing each connection
+discarded its memory database. No file-backed or crash test occurred here.
 
-Lesson 032 returned the same ordered red rows `(red,1)`, `(red,2)` for the scan plus sorting, the simple-index search plus sorting, and the covering `chips_color_n` search. Lesson 033 chose searches using `points_expr` and `points_live` for matching predicates and scans for the reversed expression and the predicate missing `active=1`. Both join settings gave the same six pairs. Lesson 034 listed `Add` and `ResultRow` for arithmetic, `SeekGE` for the lookup and `OpenWrite` for the proposed update. The ordinary post-EXPLAIN read still returned 7.
-
-- [Access paths and constraints](../lessons/032/README.md) · [setup.sql](../lessons/032/setup.sql) · [01-scan-and-sort.sql](../lessons/032/01-scan-and-sort.sql) · [02-compare-indexes.sql](../lessons/032/02-compare-indexes.sql) · [03-unique-index-conflict.sql](../lessons/032/03-unique-index-conflict.sql)
-- [Eligibility, statistics and controls](../lessons/033/README.md) · [setup.sql](../lessons/033/setup.sql) · [01-index-eligibility.sql](../lessons/033/01-index-eligibility.sql) · [02-statistics-and-automatic-indexes.sql](../lessons/033/02-statistics-and-automatic-indexes.sql) · [03-reject-nondeterministic-index.sql](../lessons/033/03-reject-nondeterministic-index.sql)
-- [VDBE and engine layers](../lessons/034/README.md) · [01-explain-arithmetic.sql](../lessons/034/01-explain-arithmetic.sql) · [02-explain-lookup-and-update.sql](../lessons/034/02-explain-lookup-and-update.sql) · [03-explain-unresolved-name.sql](../lessons/034/03-explain-unresolved-name.sql)
-
-Official background: [query planner](https://www.sqlite.org/queryplanner.html),
-[EQP](https://www.sqlite.org/eqp.html),
+Additional official references: [query planner](https://www.sqlite.org/queryplanner.html),
 [CREATE INDEX](https://www.sqlite.org/lang_createindex.html),
-[index_xinfo](https://www.sqlite.org/pragma.html#pragma_index_xinfo),
-[expression indexes](https://www.sqlite.org/expridx.html),
-[partial indexes](https://www.sqlite.org/partialindex.html),
-[ANALYZE](https://www.sqlite.org/lang_analyze.html),
-[optimizer overview](https://www.sqlite.org/optoverview.html),
-[EXPLAIN](https://www.sqlite.org/lang_explain.html),
-[architecture](https://www.sqlite.org/arch.html) and
+[ANALYZE](https://www.sqlite.org/lang_analyze.html) and
 [file format](https://www.sqlite.org/fileformat2.html).
-Live pages may describe newer behavior; only contracts applicable to the fixed
-3.43.2 examples are used. No exact plan choice, opcode sequence, I/O count,
-speedup, disk-spill or durability promise follows.
+Live references may describe newer releases; plan and opcode details remain
+qualified to the observed build.
 
-**Takeaway:** keep eligibility, chosen implementation, actual results and
-constraint enforcement separate. Next, [JSON, FTS5 and R*Tree](13-json-fts5-and-rtree.md)
-explores conditional capabilities. Those modules do not gate essential
-[API and storage-boundary study](14-prepared-statements-extensions-and-vfs.md);
-the [course index](README.md) offers prerequisite-aware routes onward.
+Next, [JSON, FTS5 and R*Tree](13-json-fts5-and-rtree.md) explores conditional
+capabilities. That optional branch does not gate
+[API and storage-boundary study](14-prepared-statements-extensions-and-vfs.md).

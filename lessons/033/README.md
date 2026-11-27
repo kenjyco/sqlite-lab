@@ -4,7 +4,9 @@ Open [setup.sql](setup.sql) and the numbered SQL files. The fixture indexes `x+y
 
 Partial indexes require 3.8.0+, expression indexes 3.9.0+, and this trial uses ANALYZE and automatic indexes. A missing STAT4 option alone does not prevent the exercise.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, qualify the input route with the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, use a confined non-safe shell without `-bail` and the literal `.read` commands below. For safe typed input, use the separately qualified safe shell and type the complete fixture, when required, followed by the complete numbered file in order; do not type `.read`. Typed diagnostic line numbers may differ.
+
+Use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to verify the display settings and literal memory filename (and `.explain off` after setting it below). Set `.bail off` directly; `.show` does not report it. The recovery rows and returned prompt separately verify continuation after an error. Keep the fixture and its numbered file on the same connection. Continue after an intentional error to the next in-file statement.
 
 At each fresh prompt, enter `.explain off` with headers on to see the raw plan or instruction columns. Record the actual plan on your build.
 
