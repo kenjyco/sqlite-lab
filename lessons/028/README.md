@@ -4,7 +4,9 @@ Inspect [setup.sql](setup.sql). Rows 1 and 2 share `k=1` but have different valu
 
 Basic frames and ranking require SQLite 3.25.0+. Check the two peer rows against their explicit sort keys.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and confinement checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+For typed input, qualify a safe-mode prompt and enter the reviewed SQL directly. Enter the fixture where specified, followed by the entire numbered file on the same connection. For file loading, qualify a separate confined non-safe launch and use the literal `.read` commands below. The diagnostic line numbers can differ with the delivery method.
 
 ## [01-window-frames-and-placement.sql](01-window-frames-and-placement.sql)
 
@@ -27,7 +29,7 @@ The `rank()` window orders by `k`, so peers tie at rank 1 and the next rank is 3
 
 ## Baseline · Accumulate values by row position
 
-The ROWS frame orders by the unique id. RANGE orders by k and includes peers with the same k. The final ORDER BY id controls presentation.
+The ROWS frame orders by id, whose values are distinct in this fixture; the schema declares no uniqueness constraint. RANGE orders by k and includes peers with the same k. The final ORDER BY id controls presentation.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 

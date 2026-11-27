@@ -4,11 +4,13 @@ The first two queries both return the numbers 1 through 3. Where do the rows com
 
 Use a build supporting recursive CTEs (3.8.3+). The recursive term adds one to n and stops at its stated bound.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and confinement checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+For typed input, qualify a safe-mode prompt and enter the reviewed SQL directly. Enter the entire numbered file on its empty connection. For file loading, qualify a separate confined non-safe launch and use the literal `.read` commands below. The diagnostic line numbers can differ with the delivery method.
 
 ## [01-bounded-recursion.sql](01-bounded-recursion.sql)
 
-The ordinary CTE returns 1, 2, 3. Changing the recursion bound shortens the second sequence to 1, 2. The recursive aggregate fails preparation. The ordinary CTE then returns 1, 2, 3 again.
+The ordinary CTE returns 1, 2, 3. The second statement returns the same 1, 2, 3 recursively; changing the bound in the third statement shortens that result to 1, 2. The recursive aggregate fails preparation. The ordinary CTE then returns 1, 2, 3 again.
 
 Run the whole file on the empty connection.
 

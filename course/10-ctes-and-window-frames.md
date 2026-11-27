@@ -2,193 +2,166 @@
 
 [Course index](README.md) · Previous optional branch: [STRICT and generated columns](09-strict-and-generated-columns.md) · Next: [Persistence, locking and WAL](11-persistence-locking-and-wal.md)
 
-A query can name an intermediate row source without creating a schema object.
-It can also add a summary to each input row without collapsing those rows into
-groups. CTEs and windows supply these two forms of composition directly in SQL.
-Their value is clearer when we separate logical meaning from physical execution:
-a named CTE is not necessarily a materialized table, and a window ordering is
-not a promise about the final result's order.
+How can a query build a temporary result and calculate over an ordered group without changing stored rows? A CTE names a statement-local row source; a window adds a calculation to each row rather than reducing it to one row per group. These are logical query tools. A named intermediate result does not by itself imply physical materialization.
 
-This chapter returns to the relational branch. CTEs need subqueries and compound
-queries. Windows need aggregation and row sources. The conditional table options in Chapter 09 are **not prerequisites**.
-Readers may come directly from [Chapter 04](04-subqueries-and-aggregation.md),
-with the [compound-query discussion](03-rows-sets-and-joins.md) in mind.
+Use the subqueries and aggregates from [Chapter 04](04-subqueries-and-aggregation.md) and compounds from [Chapter 03](03-rows-sets-and-joins.md). Chapter 09's conditional table features are not required. CTE execution requires 3.8.3+, and these basic window frames and ranking require 3.25.0+.
 
-In the native recursion exercise the current row controls whether a successor is emitted. In the window exercise the two rows with `k=1` both see sum 3 under RANGE and share rank 1. Trace the window order separately from the final output order.
-
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
+The result boxes and diagnostics come from separate stdout and stderr captures of SQLite 3.49.2 on Linux/ARM64. Diagnostic line numbers count the complete batch input, including its shell settings and any fixture. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
 
 ## A CTE names a row source for one statement
 
-The CTE example begins with:
+A **common table expression**, introduced by WITH, gives a query result a name usable inside that statement. Unlike a view, the name is not a stored schema definition. This is line 1, an exact excerpt from [the complete bounded-recursion file](../lessons/027/01-bounded-recursion.sql):
 
 ```sql
 WITH small(n) AS (VALUES(1),(2),(3)) SELECT n FROM small ORDER BY n;
 ```
 
-The fetched rows were `[(1,), (2,), (3,)]`, with column `n`. WITH gives the
-row source a name and its column a name; SELECT then uses it much like another
-query source. Unlike a view, small is not a persistent schema definition.
-Its scope belongs to this statement. Unlike an application-side temporary list,
-it remains part of SQLite's query semantics.
+**Predict.** Where do small's rows come from? What does the final ordering require?
 
-The result proves the named source supplies those rows. It does not establish
-whether SQLite stored all the CTE rows somewhere, flattened the expression, or
-used another implementation. Naming and materialization are separate questions.
-For a small nonrecursive query, a subquery can be the simpler native alternative;
-WITH is useful when the name makes a larger statement easier to understand.
+**Recorded observation:** the first result has column n and rows 1, 2, 3 in that order. This establishes the named source's logical result; it does not reveal whether SQLite materializes, flattens or otherwise executes it. A subquery could express a small one-use row source too; WITH makes the name available to organize a larger statement. [WITH contract](https://www.sqlite.org/lang_with.html)
 
 ## A recursive member tests the current row before producing the next
 
-The recursive variation generates the same values rather than enumerating them:
+A **recursive CTE** combines a starting row (the seed) with a recursive member that reads a current row and emits successors. This bounded example uses UNION ALL to retain occurrences. Line 2 of the same file is:
 
 ```sql
 WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<3) SELECT n FROM seq ORDER BY n;
 ```
 
-The seed is 1. The recursive member reads a current n and supplies n+1 only
-when that current n satisfies the predicate. Follow the tiny expansion:
+**Predict.** Start at 1. For each current n, test n<3 before computing n+1. Does current 2 generate 3, or does the bound prohibit 3 from appearing?
 
-| Current n | Does n<3 hold? | Next generated value |
-|---|---|---|
-| 1 | Yes | 2 |
-| 2 | Yes | 3 |
-| 3 | No | None |
+**Recorded observation:** the second result again has n = 1, 2, 3. The trace explains its boundary:
 
-The result was again `[(1,), (2,), (3,)]`. The predicate does **not** exclude
-output 3: current 2 passes and generates it. UNION ALL retains occurrences;
-it supplies no deduplication or automatic cycle protection. This fixture has
-no duplicates and stops because the explicit bound prevents further expansion.
-The outer ORDER BY n, not an assumed recursive processing order, orders output.
+| Current n | n<3 | Next value |
+|---:|:---:|---:|
+| 1 | true | 2 |
+| 2 | true | 3 |
+| 3 | false | none |
 
-The separate shorter case is exactly:
+The predicate tests the current row, so it permits output 3 from current 2. The outer ORDER BY orders presentation. UNION ALL is not cycle detection or deduplication; this example stops because its explicit predicate prevents another successor.
+
+Line 3 changes the bound on the **same connection**, as the next statement of the complete file:
 
 ```sql
 WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<2) SELECT n FROM seq ORDER BY n;
 ```
 
-It returned `[(1,), (2,)]`. Only the bound changes, and current 2 now stops.
-These cases deliberately generate at most three rows. They are not permission
-to remove the stopping rule, traverse an unbounded graph, or rely on LIMIT to
-repair an unsafe recursive design.
+**Predict.** Which current row now fails to generate a successor?
 
-Not every ordinary SELECT operation is legal in the recursive member:
+**Recorded observation:** the third result is n = 1, 2. Each CTE builds its own statement-local rows; neither recursive query extends the preceding query's sequence. Keep these explicit bounds. Removing them is not an authorized unbounded traversal.
+
+### Use an aggregate in the recursive member
+
+Lines 4–5 finish the same file:
 
 ```sql
 WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT sum(n) FROM seq WHERE n<3) SELECT n FROM seq;
+WITH small(n) AS (VALUES(1),(2),(3)) SELECT n FROM small ORDER BY n;
 ```
 
-This failed with `OperationalError`, code 1 / `SQLITE_ERROR`, and
-`recursive aggregate queries not supported`. The recursive-member aggregate
-is prohibited; SQLite does not return a partial sequence or a NULL sum.
-No cursor metadata or fetch followed the rejection. The documentary contract
-locates the restriction at preparation; the observed Python phase was
-`execute (includes prepare)`, not separately instrumented C preparation.
+**Predict.** Is an aggregate allowed in the recursive member? If that statement fails preparation, can the later ordinary CTE still return its rows?
+
+**Recorded diagnostic (stderr)**
+
+```text
+Parse error near line 6: recursive aggregate queries not supported
+```
+
+**Recorded observation:** after the diagnostic, the last CTE returns n = 1, 2, 3. The four successful result groups in this complete file are therefore 1/2/3, 1/2/3, 1/2, and finally 1/2/3. The rejected recursive aggregate produces no partial sequence. The source-backed restriction concerns the recursive member; it does not prohibit ordinary aggregates elsewhere. The shell continues because bail is off, and later success does not erase the error status.
 
 ## A window keeps the input rows
 
-Aggregation previously changed the unit of output to one row per group. The window example instead adds values to each of three input rows:
+A window calculation uses rows related to each current result row. **Partitioning** would divide the input into groups calculated separately; these queries have no PARTITION BY, so each uses one partition containing all three fixture rows. Window ORDER BY establishes order within it, and a **frame** selects which rows contribute to the sum at the current row. [Window contracts](https://www.sqlite.org/windowfunctions.html)
+
+The whole [Lesson 028 fixture](../lessons/028/setup.sql) is loaded once on a new memory connection:
 
 ```sql
 CREATE TABLE steps(id INTEGER,k INTEGER,v INTEGER);
 INSERT INTO steps VALUES(1,1,1),(2,1,2),(3,2,3);
+```
+
+Its ids are distinct in this data; the schema declares no uniqueness constraint. Line 1, an exact excerpt from [the complete window file](../lessons/028/01-window-frames-and-placement.sql), is:
+
+```sql
 SELECT id,sum(v) OVER(ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM steps ORDER BY id;
 ```
 
-The result was `[(1, 1), (2, 3), (3, 6)]`. OVER makes sum a window calculation.
-The frame starts at the first row of the window order and ends at the current
-row position. In this fixture id happens to be unique, so the ordered frames
-contain v values `[1]`, `[1,2]`, then `[1,2,3]`. Their sums are **1, 3, 6**.
-ROWS means positions in the window order, not insertion order or disk placement.
-The schema declares no uniqueness constraint on these ids; the fixed data
-supply the tie-free order used in this example.
+**Predict.** In id order, list the v values from the first row through the current position. How many output rows should remain, compared with a single ungrouped SUM?
 
-The final ORDER BY id separately orders the output. A window's ORDER BY tells
-SQLite how to calculate that window, not how to present the complete result.
-This distinction becomes essential when one SELECT has windows with different
-orderings.
+**Recorded rows**, transcribed from the first native result (the second heading is abbreviated here for reading):
+
+| id | running sum |
+|---:|---:|
+| 1 | 1 |
+| 2 | 3 |
+| 3 | 6 |
+
+The frames contain [1], [1,2], then [1,2,3]. OVER preserves the three input rows while adding a value to each. ROWS refers to positions in the window order, not insertion order or disk placement. The SELECT's final ORDER BY id independently specifies presentation.
 
 ## RANGE includes the current peer group
 
-The variation recreates the same fixture and uses this exact query:
+**Peers** tie on every expression in a window's ordering. For an unbounded-preceding RANGE frame ending at CURRENT ROW, the current row's peers are included. The next statement, line 2 of the same file on the same fixture, is:
 
 ```sql
 SELECT id,sum(v) OVER(ORDER BY k RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW),rank() OVER(ORDER BY k),row_number() OVER(ORDER BY k,id) FROM steps ORDER BY id;
 ```
 
-Recorded rows, in column order id, sum, rank, row number, were:
+**Predict.** Which rows tie on k? Sum their v values together. Then calculate rank with its ties and row_number with its own tie-breaker.
 
-```text
-[(1, 3, 1, 1), (2, 3, 1, 2), (3, 6, 3, 3)]
-```
+**Recorded rows**, transcribed from the second native result; headings shortened here without changing cells:
 
-The two k=1 rows are peers for windows ordered by k alone. With this RANGE
-frame, CURRENT ROW includes those peers. Both of their frames therefore include
-v=1 and v=2, giving **3, 3**, not 1, 3. The k=2 frame includes all three values,
-so the last sum is 6. Peer inclusion does not collapse the two rows into one.
-All three input rows still have output rows.
+| id | RANGE sum | rank | row number |
+|---:|---:|---:|---:|
+| 1 | 3 | 1 | 1 |
+| 2 | 3 | 1 | 2 |
+| 3 | 6 | 3 | 3 |
 
-Rank and row number answer different questions. `rank() OVER(ORDER BY k)` gives
-both k=1 peers rank 1. Two rows precede k=2, so its rank is 3, leaving a gap.
-`row_number() OVER(ORDER BY k,id)` instead numbers individual rows using a
-separate, tie-broken ordering. With these unique fixture ids, it yields 1,2,3.
-The id tie-breaker belongs only to that window; it does not secretly change the
-sum's peers or rank's ties.
+Both k=1 peers see v=1 and v=2 in their frames, so both sums are 3. The k=2 row's frame contains all three values and sums to 6. Peer inclusion does not collapse the two output rows.
 
-The comparison changes **both** frame type and ordering: ROWS uses id, RANGE
-uses k. Do not conclude that every RANGE calculation must differ from every
-ROWS calculation. As unexecuted reasoning from the documented peer rule,
-adding id to the RANGE ordering would split these peers because the fixture
-ids differ. It would change the question, not merely stabilize presentation.
-The measured comparison remains exactly ROWS/id sums 1/3/6 versus RANGE/k
-sums 3/3/6.
+Rank orders by k alone: the two peers share rank 1, and the next rank is 3 because two rows precede it. Row number uses its own ORDER BY k,id, whose distinct fixture ids break that window's ties. That extra id does not alter sum's or rank's ordering. The final ORDER BY id controls display and does not determine peer membership.
 
-## A window result cannot filter its own input in WHERE
+This comparison changes **both ordering and frame type**: ROWS/id versus RANGE/k. It is not an isolated measurement of ROWS against RANGE. As prediction-only reasoning from the documented peer rule, adding id to the RANGE ordering would split these fixture peers and change the frame membership. That query is not part of the executed source.
 
-The placement boundary is:
+## Move the window into the filter
+
+WHERE chooses input rows. A window calculates over the resulting rows. Lines 3–4 finish the window file:
 
 ```sql
 SELECT column1 FROM (VALUES(1),(2)) WHERE row_number() OVER(ORDER BY column1)=1;
+SELECT column1 FROM (VALUES(1),(2)) ORDER BY column1;
 ```
 
-It failed at `execute (includes prepare)` with `OperationalError`, code 1 /
-`SQLITE_ERROR`, message `misuse of window function row_number()`. This is a
-placement error, not an empty slice or a tie-order problem. The documented
-window contract permits window functions in a SELECT's result list and ORDER
-BY, not WHERE. Logically, WHERE decides which rows enter the window calculation;
-it cannot use that same calculation as though it were already an input column.
+**Predict.** Will the first SELECT return one chosen row or report an invalid placement? The next SELECT contains no window call: what should it read?
 
-A separate outer query over a named inner result is the native composition
-idea to consider when filtering calculated values. That is design reasoning
-connecting subqueries/CTEs to windows, not another executed replacement query.
-The lesson stops at rejection and manufactures no boundary result rows.
+**Recorded diagnostic (stderr)**
+
+```text
+Parse error near line 7: misuse of window function row_number()
+  SELECT column1 FROM (VALUES(1),(2)) WHERE row_number() OVER(ORDER BY column1)=
+                              error here ---^
+```
+
+**Recorded rows from the following SELECT**, copied from the last stdout box:
+
+```text
+┌─────────┐
+│ column1 │
+├─────────┤
+│ 1       │
+│ 2       │
+└─────────┘
+```
+
+SQLite permits a window call in the result list or ORDER BY. Here WHERE rejects the call, then the independent ordered VALUES input returns 1 and 2. This last query is recovery evidence of continued SQL execution, not a readback of the steps table. A named inner query with an outer filter is the composition idea to consider when filtering a calculated result. That is design reasoning, not another executed replacement query.
 
 ## Reasoning checkpoint
 
-Explain why current n=2 produces output 3 under n<3, but current k=1 produces
-sum 3 for **both** peers. The former generates a next row; the latter determines
-which existing rows belong to a frame. Then locate three independent orderings
-in the window variation: the sum/rank ordering, the row-number ordering and the
-final output ordering. Why would putting id in the final ORDER BY alone not
-break rank ties? Why does equal baseline output from VALUES and recursion say
-nothing about identical physical execution?
+Trace current n=2 under n<3 and a current k=1 peer under RANGE. Why does the first produce a new row while the second includes existing rows? Identify the window sum/rank ordering, row-number ordering and final output ordering separately. Explain why changing final presentation alone cannot break rank ties, and why equal ordinary/recursive CTE results establish no identical physical plan.
 
 ## Replay and sources
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+Follow [Lesson 027](../lessons/027/README.md) and [Lesson 028](../lessons/028/README.md), using the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Each lesson has one complete numbered file on one fresh literal `:memory:` connection. Lesson 027 starts empty; Lesson 028 loads setup once before its two successful windows, placement error and recovery SELECT. The excerpt labels above identify exact lines for reading; replay the complete linked files in order, not fragments as separate sessions.
 
-In Lesson 028 both successful window queries share one fixture. The window file follows its deliberate WHERE error with the ordered input readback. Close to start a new run. Lesson 027 builds its CTE rows within the statement.
+Both full-file interactive runs returned to the prompt and exited 1 after `.quit`; their separate batch runs also exited 1. `.bail off` let each run reach its final successful query. No manual recovery was required. CTE scope, window placement and storage-independent reasoning come from [WITH](https://www.sqlite.org/lang_with.html) and [window functions](https://www.sqlite.org/windowfunctions.html); observed rows retain the native version attribution above.
 
-- [CTE scope and bounded recursion](../lessons/027/README.md) · [01-bounded-recursion.sql](../lessons/027/01-bounded-recursion.sql)
-- [Frames, peers and placement](../lessons/028/README.md) · [setup.sql](../lessons/028/setup.sql) · [01-window-frames-and-placement.sql](../lessons/028/01-window-frames-and-placement.sql)
-
-Official background: [WITH](https://www.sqlite.org/lang_with.html) and
-[window functions](https://www.sqlite.org/windowfunctions.html). These live
-references may include later features; the discussion uses the fixed 3.43.2
-syntax and observations above.
-
-**Takeaway:** name intermediate results, bound recursive expansion, and specify
-window membership independently of output order. Next,
-[persistence, locking and WAL](11-persistence-locking-and-wal.md) moves from
-one connection's logical results to stored pages and multiple connections'
-views of committed state.
+Next, [persistence, locking and WAL](11-persistence-locking-and-wal.md) introduces file-backed state and multiple connections. Its ownership gates and process schedules require a separate procedure; these memory results prove no durable commit or lock behavior.
