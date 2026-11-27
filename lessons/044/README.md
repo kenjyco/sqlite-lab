@@ -6,7 +6,7 @@ What happens to a qualified name when the connection detaches its schema?
 
 Qualify the confined non-safe shell separately for the exact `ATTACH DATABASE ':memory:' AS aux;` operand. The reviewed safe-mode launch rejects ATTACH. Expose only the trusted runtime, synthetic startup and history, and reviewed read-only SQL inputs. Exclude persistent files, personal data, loader access, shell escapes and the network. Complete the main-only baseline before trying an attachment.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, use a fresh qualified connection with literal database argument `:memory:` for each numbered file. The main-only baseline may use separately qualified safe typed input; safe mode cannot execute the attachment branches on the reviewed build. For those branches, typing the complete reviewed SQL still requires the confined non-safe ATTACH qualification above. The `.read` route always needs separately qualified non-safe startup and only the literal operands below. For typed replay, enter the complete fixture where required, then the whole numbered file in order. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
 
 ## [01-read-main.sql](01-read-main.sql)
 

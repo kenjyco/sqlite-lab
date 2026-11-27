@@ -8,22 +8,58 @@ host. Defensive connection design therefore asks several independent questions:
 which syntax is fixed, which actions are permitted, which schema code is trusted,
 how much work may proceed, and who owns the resources after rejection.
 
-The native Lesson 044 variation joins `main.items` and `aux.items`, then rolls back updates to both. The same two labels return. After DETACH, selecting from aux fails, and `PRAGMA database_list` on that connection shows only main. The reviewed Linux/ARM64 SQLite 3.49.2 safe mode denies ATTACH, so the exact literal-memory operation uses the separately confined non-safe route. The defensive policy study is documentary and builds on native lifetimes, integrity and attachment.
+The central question is: **how do database attachments and connection-level
+policy affect what a statement may access?** Lesson 044 supplies a confined
+memory experiment. Lesson 045 supplies documentary policy reasoning, with no
+native callbacks, configuration measurements or security test.
 
-Where shown below, Python 3.12.7 / SQLite 3.43.2 observations record the earlier binding's rows, codes or policies. The native and documentary lessons give their own evidence.
+The recorded native observations use **Linux/ARM64 SQLite 3.49.2**. The
+compatibility and documentary target is **3.43.2**; ordinary macOS replay is
+unverified. Start with joins, explicit transactions and
+[the API ownership lesson](../lessons/038/README.md). Attachment adds a database
+namespace to concepts you already know; policy then asks who may use that scope.
 
 ## Schema qualification identifies the database as well as the table
 
-The attachment example's baseline contains only main:
+A database schema name qualifies a table's location. `main.items` identifies
+the items table in the connection's main database; `aux.items` can identify a
+different table after attachment. A table alias such as `m` merely names a
+query input. Equal table names and equal keys do not make two tables one object.
+
+Read the [Lesson 044 startup gate](../lessons/044/README.md#open-a-fresh-memory-connection-for-each-branch)
+before executing anything. The reviewed safe-mode shell rejected ATTACH with
+`cannot run ATTACH in safe mode`. The accepted attachment route uses a
+**separately qualified confined non-safe shell**, fresh literal `:memory:` main,
+synthetic startup/history and only trusted read-only inputs. It excludes personal
+and persistent files, network, extension loading and shell escapes. Keep that
+boundary even for typed attachment SQL; do not disable protections mid-session.
+If qualification fails, read the recorded observations. No disk-backed ATTACH
+is authorized by this lesson.
+
+Complete the main-only branch before attachment. On its fresh connection load
+[setup.sql](../lessons/044/setup.sql) once. This is the **complete fixture**:
 
 ```sql
 CREATE TABLE main.items(id INTEGER PRIMARY KEY,label TEXT);
 INSERT INTO main.items VALUES(1,'main');
+```
+
+Then run complete [01-read-main.sql](../lessons/044/01-read-main.sql):
+
+```sql
 SELECT id,label FROM main.items ORDER BY id;
 ```
 
-It returned `[(1, 'main')]` with columns `('id', 'label')`. The fresh variation
-recreates the main row, then adds a second memory database:
+**Predict:** which namespace supplies the row, and does qualification imply
+that a disk file exists?
+
+**Recorded native observation:** the shell displayed 1 and `main` under `id`
+and `label`. The interactive process exited 0. The separately captured batch stderr was empty. The main database here is
+in memory: schema naming does not imply file storage. Close this connection.
+
+The next branch needs another fresh connection with setup once, then the complete
+[02-rollback-across-schemas.sql](../lessons/044/02-rollback-across-schemas.sql).
+Read it in order. Its **first four statements** are:
 
 ```sql
 ATTACH DATABASE ':memory:' AS aux;
@@ -32,20 +68,18 @@ INSERT INTO aux.items VALUES(1,'aux');
 SELECT m.label,a.label FROM main.items m JOIN aux.items a ON m.id=a.id ORDER BY m.id;
 ```
 
-The two items tables are distinct despite their equal table names and equal
-id values. Qualification chooses a database namespace; aliases choose the join
-inputs. Their matching ids produce `[('main', 'aux')]`. Columns deliberately
-remain `('label', 'label')`: tuple position, not a unique column-name dictionary,
-identifies which projected value came from which input.
+**Predict:** how many join rows follow from the equal ids? Which projected
+position comes from which database?
 
-The literal `:memory:` matters. This is not an empty filename, a path placeholder
-or permission to attach an external database. Successful attachment proves that
-this tested build supports the bounded operation, not that arbitrary paths are
-trusted or that other builds enable the same capability.
+**Recorded native observation:** the first SELECT displayed `main`, `aux` under
+two headings both named `label`. Projection position identifies the values;
+these headings are not unique dictionary keys. The literal `:memory:` creates a
+second memory database. It is not an empty filename, external pathname or a
+placeholder to replace. [ATTACH contract](https://www.sqlite.org/lang_attach.html)
 
 ## A rollback spans both memory databases, without proving disk atomicity
 
-After that join the variation executes:
+Remain on that connection. The **remaining statements of file 02** are:
 
 ```sql
 BEGIN;
@@ -56,55 +90,76 @@ SELECT m.label,a.label FROM main.items m JOIN aux.items a ON m.id=a.id ORDER BY 
 DETACH DATABASE aux;
 ```
 
-The post-rollback join again returned `[('main', 'aux')]`, with the same duplicate
-labels. Both updates succeeded inside the explicit transaction and the original
-values survived rollback. There is **no query inside the transaction**; a row
-`('changed','changed')` was not observed. DETACH succeeded after prior cursors
-closed. Transaction control and ATTACH/DETACH have no result metadata or fetch;
-they are not zero-row SELECTs.
+**Predict:** which updates fall within BEGIN/ROLLBACK? Does the source contain
+any query that observes the pending changed labels?
 
-The separate boundary makes namespace lifetime visible:
+**Recorded native observation:** the second join displayed `main`, `aux` again
+under the same duplicate headings. Both updates succeeded, then rollback
+restored both originals. No query inside the transaction observed
+`changed,changed`; that is a reasoned pending state, not a recorded row.
+DETACH completed without a diagnostic; the process closed with status 0.
+Transaction control and DETACH produced no result rows.
+
+The third branch starts on another **empty** memory connection, with **no setup**.
+This is complete [03-read-after-detach.sql](../lessons/044/03-read-after-detach.sql):
 
 ```sql
 ATTACH DATABASE ':memory:' AS aux;
 CREATE TABLE aux.items(id INTEGER);
 DETACH DATABASE aux;
 SELECT id FROM aux.items;
+PRAGMA database_list;
 ```
 
-The first three statements succeed. The historical binding reported
-`OperationalError`, **1 / SQLITE_ERROR**, with `no such table: aux.items` on the
-last statement. The native exercise continues in the same numbered file with
-`PRAGMA database_list;` to confirm that aux is absent. A successful
-DETACH removes the namespace and discards this attached memory database.
-Reattaching new memory would not restore the old table: that is a documentary
-lifetime deduction, not another executed case. Final connection closure discards
-main and any memory attachment still present on an earlier failure.
+**Predict:** will an existing SQL name remain usable after its database detaches?
+How can the next statement distinguish an absent attachment from an empty table?
 
-All four historical processes terminated without persistent artifacts. Baseline
-and variation have host status 0; boundary has status 1 after its specific
-expected error. These are binding policies, not CLI statuses or a native C
-prepare/step trace.
+**Recorded native observation:** the file continued after this diagnostic:
 
-Do not turn logical rollback here into **cross-file crash atomicity**. The
-source-backed ATTACH contract conditions multi-database crash-atomic commits
-on factors including a non-memory main database and journal mode not WAL,
-with rollback-journal/super-journal and host sync/locking assumptions. Those
-conditions alone do not bless disabled journaling or synchronization. WAL
-transactions are atomic per database, not necessarily across all attached files.
-This memory example neither enters WAL nor tests those disk protocols.
-Attachment changes authority and durability assumptions even though the SQL
-join remains familiar.
+```text
+Parse error near line 4: no such table: aux.items
+```
+
+The following `database_list` displayed one row: `seq` 0, `name` main, and an
+**empty string** in `file`, not SQL NULL. With `.bail off` the prompt returned;
+after `.quit` the waited interactive status was 1. The separate batch reported the same missing table near line 6 of its complete stdin, preserved the readback and exited 1. A later successful statement
+did not erase the earlier failure. Final closure discarded the main memory
+database. DETACH had already removed aux and its contents; reattaching new
+memory would not restore its table (a documented lifetime deduction, not an
+additional executed case). [DETACH](https://www.sqlite.org/lang_detach.html)
+
+The contrast is logical rollback versus namespace removal: rollback restores
+row values in attached schemas; DETACH removes the schema from the connection.
+Do not turn either observation into **cross-file crash atomicity**. The
+[ATTACH contract](https://www.sqlite.org/lang_attach.html) conditions crash-atomic
+multi-database commits on factors including a non-memory main database and
+journal mode not WAL, with applicable rollback-journal/super-journal, host
+sync and locking assumptions. Those conditions do not bless disabled journaling
+or synchronization. WAL transactions are atomic per database, without the same
+guarantee across all attached files. This memory trial tests none of those disk
+protocols. Policy must also account for the authority attachment could add.
 
 ## Parameterization fixes values, not permissions
 
-The defensive policy study assumes a hypothetical fresh memory fixture
-`notes(id INTEGER PRIMARY KEY, body TEXT)` containing `(1,'safe')`. No setup SQL
-or native callback ran. Its baseline statement is exactly
-`SELECT body FROM notes WHERE id=?1;`. Binding integer 1 predicts TEXT safe at
-ROW (100), then DONE (101), provided allocation and all policy gates succeed.
-The bound value cannot inject SQL syntax—but binding has not decided whether
-the caller should be permitted to read notes, invoke a function or attach a file.
+[Lesson 045](../lessons/045/README.md) is **documentary only**. Its case table
+is grounded in the official API manuals and version-3.43.2 source, reviewed on
+2026-11-17. No native headers/runtime match, configuration returns, authorizer,
+progress callback, hook, diagnostics or cleanup were measured. Numeric API
+codes below are predicted engine returns, not shell exit statuses. Do not turn
+these studies into executable C callbacks.
+
+The proposed memory fixture contains `(1,'safe')` in
+`notes(id INTEGER PRIMARY KEY, body TEXT)`. The statement is
+`SELECT body FROM notes WHERE id=?1;` with integer 1 bound to slot 1.
+
+**Reason before reading the policy.** If the connection permits this read,
+what does the first step return? What does the next step report? Which part
+of the example determines whether reading the table is permitted?
+
+The contract predicts ROW (100) with TEXT `safe`, then DONE (101).
+Binding supplies an integer where the statement expects a value.
+The table name comes from the prepared SQL. Permission to read the table
+comes from the connection's policy.
 
 Install policy **before** untrusted preparation. The reviewed design requests
 DEFENSIVE=1, TRUSTED_SCHEMA=0, leaves extension loading disabled, and requires
@@ -122,7 +177,11 @@ functions. Callback string arguments may be NULL, and meanings vary by action:
 for FUNCTION the function name is the second action-specific string parameter.
 A guessed uniform parameter interpretation is not a safe policy.
 
-Changing only the SQL to `DELETE FROM notes WHERE id=?1;` predicts denial during
+Now change only the SQL to `DELETE FROM notes WHERE id=?1;`.
+**Predict:** at which phase should the policy reject it, and does failed
+preparation acquire an executable statement?
+
+**Documentary interpretation:** it predicts denial during
 preparation with **SQLITE_AUTH (23)**, a NULL failed-prepare statement pointer,
 no step and the hypothetical row unchanged. No denied DELETE was executed.
 Authorization normally happens at preparation, not once per returned row.
@@ -132,7 +191,9 @@ policy are not to be treated as freshly authorized without managing that state.
 
 ## IGNORE is not a softer spelling of DENY
 
-The documentary callback contract is operation-specific:
+**Reason:** would returning IGNORE for every rejected action preserve a
+no-delete policy? Compare the operation-specific
+[authorizer contract](https://www.sqlite.org/c3ref/set_authorizer.html):
 
 - DENY on DELETE rejects preparation.
 - IGNORE on READ replaces that read with SQL NULL rather than rejecting the
@@ -154,7 +215,12 @@ workload to execute here**:
 WITH RECURSIVE r(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM r WHERE x<10000) SELECT sum(x) FROM r;
 ```
 
-If completed, summing 1 through 10000 predicts INTEGER **50005000** then DONE.
+**Predict:** under the baseline no-function allowlist, would this demonstrate
+computation cancellation or fail authorization first? Could a callback budget
+promise an exact elapsed time?
+
+**Documentary interpretation:** if completed, summing 1 through 10000 predicts
+INTEGER **50005000** then DONE.
 For this branch only, the allowlist adds the needed SELECT, RECURSIVE and FUNCTION
 **sum** permissions. Otherwise default-denying sum would demonstrate authorization
 failure before a computation budget, not interruption. The reviewed 3.43.2 source
@@ -172,7 +238,13 @@ or recursively prepare/step SQL. Disable the handler before disposing of its
 counter state.
 
 A separate length case disables progress so interruption cannot mask the intended
-boundary. `sqlite3_limit(db, SQLITE_LIMIT_SQL_LENGTH, 256)` returns the **prior**
+boundary. **Reason first:** does a limit setter return its old value or prove
+the requested value took effect? Does padding after a statement terminator
+necessarily test the length of that first statement?
+
+The [runtime-limit contract](https://www.sqlite.org/c3ref/limit.html) and
+[3.43.2 prepare.c](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/src/prepare.c)
+resolve these questions. `sqlite3_limit(db, SQLITE_LIMIT_SQL_LENGTH, 256)` returns the **prior**
 limit. Save it; query the effective limit with -1 and require 256 for this test.
 The exact hypothetical input buffer is `"SELECT" + 249 spaces + "1;"`:
 6+249+2 = **257 ASCII/UTF-8 bytes**, padding inside the first statement, semicolon
@@ -184,6 +256,10 @@ previous value, not its newly effective setting. No length case was executed.
 
 ## Rejection does not erase ownership obligations
 
+**Reason:** compare a denied prepare with an interrupted step. Which branch
+still owns a statement? When can a callback context safely be released?
+
+The [statement lifetime contract](../lessons/038/README.md) supplies the answer.
 An interrupted step leaves an owned statement to finalize once; failed prepare
 leaves NULL, not an acquired statement to step or finalize. Capture diagnostic
 phase/code/message before reset/finalize or another API overwrites it. Reset may
@@ -198,10 +274,15 @@ or reprepare. Check close: BUSY with outstanding dependents leaves the connectio
 alive. A failed open's non-NULL handle can require closure too. All of these are
 source-backed lifetime predictions, not cleanup performed in the defensive policy study.
 
-Notifications are not substitute authorizers. Update hooks omit some changes,
+**Reason:** if an update hook misses a class of changes, can it enforce a
+complete authorization policy? If a commit hook returns zero, has commit
+already succeeded?
+
+The [update-hook](https://www.sqlite.org/c3ref/update_hook.html) and
+[commit/rollback-hook](https://www.sqlite.org/c3ref/commit_hook.html) contracts
+answer those separately. Notifications are not substitute authorizers. Update hooks omit some changes,
 including WITHOUT ROWID table changes, so they do not prove a complete audit
-trail. A commit hook runs before completion: zero lets commit continue, not
-proves success; nonzero vetoes and causes rollback. The rollback hook is not
+trail. A commit hook runs before completion. Returning zero permits the attempt to continue. Returning nonzero vetoes it and causes rollback. The rollback hook is not
 invoked for automatic rollback caused by closing a connection. These hooks must
 not modify the invoking connection or run recursive SQL; arrange any follow-up
 after the outer call returns. No hook was installed or observed here.
@@ -244,7 +325,7 @@ Use a fresh qualified literal `:memory:` session for each attachment branch. Fol
 - [Memory attachment](../lessons/044/README.md) · [setup.sql](../lessons/044/setup.sql) · [01-read-main.sql](../lessons/044/01-read-main.sql) · [02-rollback-across-schemas.sql](../lessons/044/02-rollback-across-schemas.sql) · [03-read-after-detach.sql](../lessons/044/03-read-after-detach.sql)
 - [Defensive policy](../lessons/045/README.md) (documentary)
 
-Official background: [ATTACH](https://www.sqlite.org/lang_attach.html),
+Further official background: [ATTACH](https://www.sqlite.org/lang_attach.html),
 [DETACH](https://www.sqlite.org/lang_detach.html),
 [authorizer](https://www.sqlite.org/c3ref/set_authorizer.html),
 [progress handler](https://www.sqlite.org/c3ref/progress_handler.html),
@@ -252,7 +333,7 @@ Official background: [ATTACH](https://www.sqlite.org/lang_attach.html),
 [connection configuration](https://www.sqlite.org/c3ref/c_dbconfig_defensive.html),
 [security](https://www.sqlite.org/security.html) and
 [hooks](https://www.sqlite.org/c3ref/commit_hook.html).
-Live pages may include later features; the native claims here use the reviewed
+Live pages may include later features; the documentary claims here use the reviewed
 3.43.2 contracts, not newer controls or runtime guarantees.
 
 **Takeaway:** one connection has several scopes—names, transactions, native
