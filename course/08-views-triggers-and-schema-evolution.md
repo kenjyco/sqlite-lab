@@ -2,53 +2,93 @@
 
 [Course index](README.md) · Previous: [Foreign keys and UPSERT](07-foreign-keys-and-upsert.md) · Next: [STRICT and generated columns](09-strict-and-generated-columns.md)
 
-A schema contains more than column names. It can store a query, attach behavior
-to a change, and evolve transactionally. These mechanisms reuse ideas already
-learned: a view depends on query meaning, a trigger acts within a statement's
-scope, and ALTER TABLE participates in transaction state.
+How do stored definitions change the way SQL reads and modifies data? Chapter 07 traced a relationship check through a write and its transaction. Here a schema definition can name a query, cause another write, or change the columns a later statement can read. We will distinguish the definition from its result and inspect the state left after success, rejection and rollback.
 
-Views need subqueries and data changes;
-triggers additionally need conflict actions; schema evolution brings transactions,
-views and foreign keys together. UPSERT is not a prerequisite.
+Views use queries and data changes; triggers add conflict handling; schema evolution brings in transactions and dependencies. UPSERT is not required.
 
-In the native trigger exercise, a successful gauge UPDATE records `(1,2,3)` in the log. The rejected negative UPDATE leaves gauge `(1,2)` and zero log rows. Read both after the diagnostic to see the statement's scope.
-
-The numbered lesson files were verified with native SQLite 3.49.2 on Linux/ARM64. The detailed tuples and binding error metadata below come from the historical Python 3.12.7 / SQLite 3.43.2 observations.
+The result boxes and diagnostics come from separate stdout and stderr captures of SQLite 3.49.2 on Linux/ARM64. Diagnostic line numbers count the complete batch input, including its shell settings and any fixture. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
 
 ## A view stores a question, not yesterday's answer
 
-The view example begins:
+A **view** names a SELECT in the schema. Its rows come from evaluating that query. The **base table** owns the stored rows that the query reads. This is the whole [Lesson 022 fixture](../lessons/022/setup.sql):
 
 ```sql
 CREATE TABLE paint(id INTEGER PRIMARY KEY,shade TEXT);
 INSERT INTO paint VALUES(1,'ochre');
 CREATE VIEW palette AS SELECT id,shade FROM paint;
+```
+
+Each numbered file in this lesson receives this fixture on a separate fresh memory connection. The whole [read-view file](../lessons/022/01-read-view.sql) asks:
+
+```sql
 SELECT id,shade FROM palette ORDER BY id;
 ```
 
-The result is `[(1, 'ochre')]`. The view gives the SELECT a reusable schema
-name. It has not copied its result into a separate snapshot table. In a fresh
-variation with the same setup, the source executes
-`UPDATE paint SET shade='teal' WHERE id=1;`, then the same ordered view SELECT.
-The result is `[(1, 'teal')]` without recreating palette. Reading the view asks
-its stored question of the current base-table state.
+**Predict.** Which object supplies `shade`, and what row will the named query read?
 
-That read relationship does not automatically define a write mapping. The
-boundary attempts `UPDATE palette SET shade='teal' WHERE id=1;`. It fails with
-`OperationalError`, code 1 / `SQLITE_ERROR`, observed message
-`cannot modify palette because it is a view`. The following
-`SELECT id,shade FROM paint ORDER BY id;` returns `[(1, 'ochre')]` on the same
-connection. The error is a view-write rejection, not a successful zero-match
-UPDATE or an empty SELECT.
+**Recorded rows (stdout)**
 
-An INSTEAD OF trigger can define view-write behavior according to SQLite's
-contract, but none is installed or tested here. Updating the base table directly
-is the simple demonstrated alternative; a readable view alone is not a writable
-interface.
+```text
+┌────┬───────┐
+│ id │ shade │
+├────┼───────┤
+│ 1  │ ochre │
+└────┴───────┘
+```
+
+The SELECT reads the stored ochre row through `palette`. Now inspect the whole [base-table update file](../lessons/022/02-update-base-table.sql), on its own fresh fixture:
+
+```sql
+UPDATE paint SET shade='teal' WHERE id=1;
+SELECT id,shade FROM palette ORDER BY id;
+```
+
+**Predict.** Does the view need rebuilding after this write? What would distinguish current base data from a copied snapshot?
+
+**Recorded rows (stdout)**
+
+```text
+┌────┬───────┐
+│ id │ shade │
+├────┼───────┤
+│ 1  │ teal  │
+└────┴───────┘
+```
+
+The same view definition now reads teal. No statement inserted a second copy into `palette`. The changed base row changes the answer to its stored query. [SQLite view contract](https://www.sqlite.org/lang_createview.html)
+
+### What happens when the view is the target?
+
+The whole [direct view-update file](../lessons/022/03-rejected-view-update.sql) again starts with ochre:
+
+```sql
+UPDATE palette SET shade='teal' WHERE id=1;
+SELECT id,shade FROM paint ORDER BY id;
+```
+
+**Predict.** No trigger defines a write through this view. Will the UPDATE change the base table, do nothing successfully, or report a boundary? Use the next SELECT to check.
+
+**Recorded diagnostic (stderr)**
+
+```text
+Parse error near line 6: cannot modify palette because it is a view
+```
+
+**Recorded rows (stdout)**
+
+```text
+┌────┬───────┐
+│ id │ shade │
+├────┼───────┤
+│ 1  │ ochre │
+└────┴───────┘
+```
+
+The diagnostic identifies an unsupported view write. The base row survives unchanged. An INSTEAD OF trigger can supply a view's write behavior, according to SQLite's documented contract; this lesson installs none. Updating the base table is the demonstrated route.
 
 ## A trigger expands the effects of one statement
 
-The trigger example supplies two tables and two triggers of different timing:
+A **trigger** is stored SQL activated by a specified table event. `OLD` names the row before an update; `NEW` names its proposed replacement. An AFTER trigger acts after the row change, while a BEFORE trigger can reject it first. Read the whole [Lesson 023 fixture](../lessons/023/setup.sql):
 
 ```sql
 PRAGMA recursive_triggers=OFF;
@@ -63,11 +103,9 @@ CREATE TRIGGER guard_gauge BEFORE UPDATE ON gauge WHEN NEW.n<0 BEGIN
 END;
 ```
 
-Each complete CREATE TRIGGER is one statement, including its internal semicolons.
-The historical Python run passed each complete definition to one execute call. OLD and NEW
-refer to the old and proposed new row, not to two independently queried tables.
+The complete CREATE TRIGGER includes its internal semicolons through END. `log_gauge` writes a second table as part of the invoking UPDATE. `guard_gauge` uses a literal message with `RAISE(ABORT,...)` when the proposed value is negative. The fixture disables recursive triggers; it tests no recursion or same-timing trigger order. [SQLite trigger contract](https://www.sqlite.org/lang_createtrigger.html)
 
-The baseline then executes:
+The whole [update-to-three file](../lessons/023/01-log-update-to-three.sql) reads both affected tables:
 
 ```sql
 UPDATE gauge SET n=3 WHERE id=1;
@@ -75,15 +113,55 @@ SELECT id,n FROM gauge ORDER BY id;
 SELECT id,old_n,new_n FROM changes ORDER BY id;
 ```
 
-The results are `[(1, 3)]` and `[(1, 2, 3)]`. Updating the base table invokes
-the AFTER trigger's INSERT within the invoking statement. Inspecting only gauge
-would miss a real additional effect. The variation starts afresh at 2, assigns
-4 instead of 3, and records `[(1, 4)]` and `[(1, 2, 4)]`. Its log begins at 2,
-not 3, because the cases do not share state.
+**Predict.** What are OLD.n and NEW.n? How many log rows should this single UPDATE produce?
 
-## Rejection prevents this update and its AFTER effect
+**Recorded rows (stdout)**
 
-The negative case uses the same setup, then:
+```text
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 3 │
+└────┴───┘
+┌────┬───────┬───────┐
+│ id │ old_n │ new_n │
+├────┼───────┼───────┤
+│ 1  │ 2     │ 3     │
+└────┴───────┴───────┘
+```
+
+The log's `(1,2,3)` belongs to that UPDATE: the fixture starts at 2 and its AFTER action inserts OLD and NEW. The log is an additional effect of the original write, not an independent learner INSERT.
+
+The whole [update-to-four file](../lessons/023/02-log-update-to-four.sql) uses another fresh fixture:
+
+```sql
+UPDATE gauge SET n=4 WHERE id=1;
+SELECT id,n FROM gauge ORDER BY id;
+SELECT id,old_n,new_n FROM changes ORDER BY id;
+```
+
+**Predict.** Is its old quantity 2 or 3? Trace connection ownership before calculating the entry.
+
+**Recorded rows (stdout)**
+
+```text
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 4 │
+└────┴───┘
+┌────┬───────┬───────┐
+│ id │ old_n │ new_n │
+├────┼───────┼───────┤
+│ 1  │ 2     │ 4     │
+└────┴───────┴───────┘
+```
+
+It logs 2 to 4. File numbering does not imply that this branch inherits the previous connection's 3.
+
+## Follow the negative update through both triggers
+
+The whole [negative-gauge file](../lessons/023/03-reject-negative-gauge.sql) also starts at 2 with an empty log:
 
 ```sql
 UPDATE gauge SET n=-1 WHERE id=1;
@@ -91,32 +169,45 @@ SELECT id,n FROM gauge ORDER BY id;
 SELECT count(*) FROM changes;
 ```
 
-The BEFORE guard's condition is true for the proposed negative value. Its
-RAISE(ABORT) rejects the invoking statement with `IntegrityError`, 1811 /
-`SQLITE_CONSTRAINT_TRIGGER`, and the deliberate message `negative gauge`.
-After the host catches this specific expected error, the SELECTs yield
-`[(1, 2)]` and `[(0,)]`. The original row remains, and no log row exists.
+**Predict.** Which trigger condition is met? What two readbacks distinguish rejection from a stored negative value with a log entry?
 
-This is **not** a trace of a log INSERT followed by its rollback: the BEFORE
-guard prevents the update and AFTER logging. It illustrates statement scope
-without inventing an internal sequence contradicted by trigger timing. Nor does
-it establish same-timing trigger order, recursion or native callback behavior.
-The fixture sets recursive_triggers OFF but contains no recursive trigger test.
-The RAISE argument is a string literal compatible with 3.43.2, not a newer
-expression-valued error-message feature.
+**Recorded diagnostic (stderr)**
 
-For a simple value rule, an ordinary CHECK constraint can often express intent
-more directly; a trigger is useful when the required behavior genuinely includes
-row-aware side effects. That is a design comparison, not a measured replacement
-schema. In either case, inspect every affected table after success or rejection.
+```text
+Runtime error near line 13: negative gauge (19)
+```
+
+**Recorded rows (stdout)**
+
+```text
+┌────┬───┐
+│ id │ n │
+├────┼───┤
+│ 1  │ 2 │
+└────┴───┘
+┌──────────┐
+│ count(*) │
+├──────────┤
+│ 0        │
+└──────────┘
+```
+
+The BEFORE guard rejects the statement; the row remains 2 and the log stays empty. These observations do not trace a log insertion followed by undo: the AFTER action does not run for this prevented update. The native shell exposes primary code 19, rather than the historical binding's extended trigger code.
+
+For a simple value rule, a CHECK constraint can be clearer. The trigger example teaches row-aware side effects and statement scope; no replacement CHECK schema was executed. Always inspect every affected table after either outcome.
 
 ## Schema changes have transactional state too
 
-The schema evolution example shows ALTER TABLE changing the row contract within a transaction:
+ALTER TABLE changes a table definition. An explicit transaction can include such a change, and its rollback can restore the earlier schema. Files 01, 02 and 04 in [Lesson 024](../lessons/024/README.md) each load this whole [fixture](../lessons/024/setup.sql) on a fresh connection:
 
 ```sql
 CREATE TABLE labels(id INTEGER PRIMARY KEY,name TEXT);
 INSERT INTO labels VALUES(1,'north');
+```
+
+The whole [add-and-rollback file](../lessons/024/01-rollback-added-column.sql) reads the row before rollback and the column names afterward:
+
+```sql
 BEGIN;
 ALTER TABLE labels ADD COLUMN rank INTEGER NOT NULL DEFAULT 0;
 SELECT id,name,rank FROM labels ORDER BY id;
@@ -124,77 +215,108 @@ ROLLBACK;
 SELECT name FROM pragma_table_info('labels') ORDER BY cid;
 ```
 
-Inside the transaction, the row reads as `[(1, 'north', 0)]`. ROLLBACK removes
-the schema change: the ordered column-name query returns `[('id',), ('name',)]`.
-The rollback is observed before connection closure; simply closing an in-memory
-database would not be evidence that this particular schema change rolled back.
-The default/read result also does not measure whether physical row bytes were
-rewritten.
+**Predict.** What value does the default supply inside the transaction? Which column names will remain after ROLLBACK?
 
-The separate variation commits a rename:
+**Recorded rows (stdout)**
+
+```text
+┌────┬───────┬──────┐
+│ id │ name  │ rank │
+├────┼───────┼──────┤
+│ 1  │ north │ 0    │
+└────┴───────┴──────┘
+┌──────┐
+│ name │
+├──────┤
+│ id   │
+│ name │
+└──────┘
+```
+
+The first result sees rank 0 in the changed schema. The second sees only id and name after explicit rollback, on the still-open connection. Closing an in-memory database would discard everything and would not establish this rollback. The default result does not measure physical row rewriting.
+
+### Commit a rename, then compare a drop
+
+The whole [rename file](../lessons/024/02-commit-column-rename.sql) starts over:
 
 ```sql
-CREATE TABLE labels(id INTEGER PRIMARY KEY,name TEXT);
-INSERT INTO labels VALUES(1,'north');
 BEGIN;
 ALTER TABLE labels RENAME COLUMN name TO title;
 COMMIT;
 SELECT id,title FROM labels ORDER BY id;
 ```
 
-The result is `[(1, 'north')]`, with cursor columns `('id', 'title')`. The value
-survives under its new schema name in this connection. This is not a persistent
-migration/reopen test.
+**Predict.** Does changing the column name remove north? Which result heading should the SELECT have after COMMIT?
 
-The boundary attempts `ALTER TABLE labels DROP COLUMN id;` after the same
-original CREATE and INSERT. It fails with code 1 / `SQLITE_ERROR`, message
-`cannot drop PRIMARY KEY column: "id"`. The subsequent original-name SELECT
-returns `[(1, 'north')]`. The diagnostic matters: an older build rejecting DROP
-syntax would not establish the PRIMARY KEY restriction. Table-valued PRAGMAs,
-RENAME COLUMN and DROP COLUMN have respective minima 3.16.0, 3.25.0 and 3.35.0;
-these exact cases were observed on 3.43.2.
+**Recorded rows (stdout)**
 
-For changes beyond supported ALTER operations, SQLite documents table
-reconstruction with careful preservation of data and dependent schema objects.
-Views and foreign keys explain why a column is not merely a display heading:
-other definitions may depend on it. Reconstruction is documentary background
-here, not an executed migration or a reason to edit sqlite_schema directly.
-No writable_schema, dependency experiment or general migration framework is
-part of these lessons.
+```text
+┌────┬───────┐
+│ id │ title │
+├────┼───────┤
+│ 1  │ north │
+└────┴───────┘
+```
+
+North survives under title. This is a committed schema change read back on one memory connection, not a persistent migration/reopen experiment.
+
+The whole [nonkey-drop file](../lessons/024/03-drop-nonkey-column.sql) has **no fixture**. It creates its own probe on an empty connection:
+
+```sql
+CREATE TABLE probe(keep INTEGER, discard TEXT);
+ALTER TABLE probe DROP COLUMN discard;
+SELECT name FROM pragma_table_info('probe') ORDER BY cid;
+```
+
+**Predict.** Which column should the metadata query find if this build supports DROP COLUMN?
+
+**Recorded rows (stdout)**
+
+```text
+┌──────┐
+│ name │
+├──────┤
+│ keep │
+└──────┘
+```
+
+Only keep remains. This successful syntax probe matters before the whole [primary-key-drop file](../lessons/024/04-reject-primary-key-drop.sql), which instead loads the original labels fixture:
+
+```sql
+ALTER TABLE labels DROP COLUMN id;
+SELECT id,name FROM labels ORDER BY id;
+```
+
+**Predict.** Is removing a key equivalent to removing the unused probe column? Which readback will tell you whether the table survived?
+
+**Recorded diagnostic (stderr)**
+
+```text
+Parse error near line 5: cannot drop PRIMARY KEY column: "id"
+```
+
+**Recorded rows (stdout)**
+
+```text
+┌────┬───────┐
+│ id │ name  │
+├────┼───────┤
+│ 1  │ north │
+└────┴───────┘
+```
+
+The diagnostic names the key restriction, and the original row is readable with its original names. An older build's syntax rejection would prove a different boundary. Table-valued PRAGMAs require 3.16.0+, RENAME COLUMN 3.25.0+, and DROP COLUMN 3.35.0+.
+
+More complex changes can need documented table reconstruction with preservation of data and dependent objects. Views and foreign keys help explain those dependencies. Reconstruction is background here: no writable-schema manipulation or general migration is executed. [ALTER TABLE](https://www.sqlite.org/lang_altertable.html)
 
 ## Reasoning checkpoint
 
-Identify what each schema object stores or controls:
-
-- Why does palette show teal after a base-table UPDATE without being recreated?
-- Why does a successful gauge UPDATE require checking changes too?
-- Why is log count 0 evidence of prevented AFTER work, rather than a measured
-  insert-and-undo trace?
-- Which query shows that rank disappeared after ROLLBACK, and why is closing
-  the memory connection not an equivalent check?
-
-The common theme is to distinguish a definition, the effects it causes and the
-state that remains after a boundary.
+Without rerunning anything, trace one view read, one trigger write and one schema rollback. Identify the stored definition, the statement that uses it, and the read that proves the surviving state. Explain why the log for file 023/02 begins at 2, why zero log rows after 023/03 does not prove insert-and-undo, and why the metadata read after 024/01 is stronger evidence of rollback than connection closure.
 
 ## Replay and sources
 
-Start each independent branch in a fresh literal `:memory:` session from the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). Load its fixture once where directed, then run the named file in full. Compare each diagnostic and its recovery with the lesson. Quit and wait before opening a fresh branch.
+Use the complete [Views](../lessons/022/README.md), [Triggers](../lessons/023/README.md) and [Schema evolution](../lessons/024/README.md) procedures, with the [native startup guide](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). A qualified non-safe `.read` route loads each exact fixture once, then its complete numbered file. Every file has a fresh literal `:memory:` connection; 024/03 starts empty. SQL blocks above are complete linked files, not a sequence to concatenate across branches.
 
-Keep each schema change on its branch's connection. Lesson 024 verifies DROP COLUMN syntax in its own probe before attempting the rejected primary-key drop.
+`.bail off` allows the deliberate errors to reach their in-file readbacks. All three rejected branches returned to the prompt and exited 1 after `.quit`; their separate batch runs also exited 1. Other branches exited 0 on both routes. No manual recovery input is added. Check results and diagnostics as well as status.
 
-- [Views](../lessons/022/README.md) · [setup.sql](../lessons/022/setup.sql) · [01-read-view.sql](../lessons/022/01-read-view.sql) · [02-update-base-table.sql](../lessons/022/02-update-base-table.sql) · [03-rejected-view-update.sql](../lessons/022/03-rejected-view-update.sql)
-- [Triggers](../lessons/023/README.md) · [setup.sql](../lessons/023/setup.sql) · [01-log-update-to-three.sql](../lessons/023/01-log-update-to-three.sql) · [02-log-update-to-four.sql](../lessons/023/02-log-update-to-four.sql) · [03-reject-negative-gauge.sql](../lessons/023/03-reject-negative-gauge.sql)
-- [Schema evolution](../lessons/024/README.md) · [setup.sql](../lessons/024/setup.sql) · [01-rollback-added-column.sql](../lessons/024/01-rollback-added-column.sql) · [02-commit-column-rename.sql](../lessons/024/02-commit-column-rename.sql) · [03-drop-nonkey-column.sql](../lessons/024/03-drop-nonkey-column.sql) · [04-reject-primary-key-drop.sql](../lessons/024/04-reject-primary-key-drop.sql)
-
-Official background: [CREATE VIEW](https://www.sqlite.org/lang_createview.html),
-[CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html),
-[ALTER TABLE](https://www.sqlite.org/lang_altertable.html) and
-[PRAGMA](https://www.sqlite.org/pragma.html). These live references may contain
-post-3.43.2 syntax; the fixed examples and labeled documentary boundaries above
-do not depend on those additions.
-
-**Takeaway:** stored definitions participate in reads, statement effects and
-transactional change. Next, the conditional branch on
-[STRICT and generated columns](09-strict-and-generated-columns.md) refines what
-values a table may accept and which values must be derived rather than supplied.
-Readers ready to return to queries can go directly to [CTEs and window frames](10-ctes-and-window-frames.md).
+Next, [STRICT and generated columns](09-strict-and-generated-columns.md) separates type acceptance, row identity and derived values. You can instead return to queries in [CTEs and window frames](10-ctes-and-window-frames.md).

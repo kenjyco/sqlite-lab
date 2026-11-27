@@ -4,7 +4,9 @@ Inspect the two triggers in [setup.sql](setup.sql). The fixture starts with gaug
 
 The fixture sets recursive_triggers and installs two complete triggers. Observe their distinct AFTER and BEFORE effects on fresh data.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and confinement checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+For typed input, qualify a safe-mode prompt and enter the reviewed SQL directly. Enter the fixture where specified, followed by the entire numbered file on the same connection. Keep each CREATE TRIGGER definition together through END. For file loading, qualify a separate confined non-safe launch and use the literal `.read` commands below. The diagnostic line numbers can differ with the delivery method.
 
 ## [01-log-update-to-three.sql](01-log-update-to-three.sql)
 

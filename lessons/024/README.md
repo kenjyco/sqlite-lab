@@ -4,7 +4,9 @@ Open the numbered SQL files and locate the ADD, RENAME and DROP operations. Whic
 
 The table metadata query requires SQLite 3.16.0+, RENAME COLUMN requires 3.25.0+, and DROP COLUMN requires 3.35.0+. Confirm the nonkey drop in file 03 succeeds before interpreting the primary-key error in file 04.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+From the clone root, use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and confinement checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+For typed input, qualify a safe-mode prompt and enter the reviewed SQL directly. Enter the fixture where specified, followed by the entire numbered file on the same connection. For file loading, qualify a separate confined non-safe launch and use the literal `.read` commands below. The diagnostic line numbers can differ with the delivery method.
 
 ## [01-rollback-added-column.sql](01-rollback-added-column.sql)
 
