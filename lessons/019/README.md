@@ -2,7 +2,11 @@
 
 Inspect [setup.sql](setup.sql). Stamp 1 exists before BEGIN. In the first three branches, stamp 2 is inserted after BEGIN and stamp 3 is proposed before stamp 4 repeats the unique code `a`. Which of these three levels of work survives each conflict policy?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 017](../017/README.md) and [Lesson 018](../018/README.md).
+
+From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+
+Use a fresh literal `:memory:` connection for each numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
 
 ## [01-abort-conflict.sql](01-abort-conflict.sql)
 
@@ -56,4 +60,6 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 0 for this file. Closing the connection discards its memory database.
 
-[Goal 019](../../goals/019.md) · [Course chapter](../../course/06-transactions-and-failure-scopes.md) · [Lesson 020](../020/README.md)
+In file order, the separate whole-file batch processes exited 1, 1, 1, 0 at EOF. These observations used Linux/ARM64 SQLite 3.49.2. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
+
+[Course chapter](../../course/06-transactions-and-failure-scopes.md) · [Lesson 020](../020/README.md)

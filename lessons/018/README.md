@@ -2,7 +2,11 @@
 
 Open the numbered SQL files and locate `inner_work` between the assignments of 5 and 6. Which value should survive `ROLLBACK TO inner_work`?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 017](../017/README.md).
+
+From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+
+Use a fresh literal `:memory:` connection for each numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
 
 ## [01-rollback-to-savepoint.sql](01-rollback-to-savepoint.sql)
 
@@ -15,7 +19,7 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 .read lessons/018/01-rollback-to-savepoint.sql
 ```
 
-The first SELECT returns **5**. ROLLBACK TO undoes the assignment to 6 and keeps the named savepoint, so RELEASE can still remove it. COMMIT completes the outer transaction and the second SELECT still returns **5**.
+See [Put a rollback marker inside a transaction](../../course/06-transactions-and-failure-scopes.md#put-a-rollback-marker-inside-a-transaction) for the two readbacks and the marker lifetime.
 
 Enter `.quit` and wait for status 0 before opening the next connection.
 
@@ -30,7 +34,7 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 .read lessons/018/02-release-then-rollback.sql
 ```
 
-A savepoint used as the outermost transaction has its own commit boundary on RELEASE. Here BEGIN is already active. Another BEGIN inside it would fail because SQLite transactions started with BEGIN cannot nest. Savepoints provide nested rollback positions.
+See [Release the marker, then undo the outer work](../../course/06-transactions-and-failure-scopes.md#release-the-marker-then-undo-the-outer-work) for the distinction between this nested RELEASE and a transaction-ending RELEASE.
 
 Enter `.quit` and wait for status 0 before opening the next connection.
 
@@ -47,4 +51,6 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 018](../../goals/018.md) · [Course chapter](../../course/06-transactions-and-failure-scopes.md) · [Lesson 019](../019/README.md)
+In file order, the separate whole-file batch processes exited 0, 0, 1 at EOF. These observations used Linux/ARM64 SQLite 3.49.2. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
+
+[Course chapter](../../course/06-transactions-and-failure-scopes.md) · [Lesson 019](../019/README.md)

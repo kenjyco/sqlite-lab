@@ -2,7 +2,11 @@
 
 The stock fixture gives id 1 quantity 4. Inspect the UPDATE in the numbered SQL files. When will the new quantity 8 survive, and does a later failed INSERT undo it?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 015](../015/README.md).
+
+From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+
+Use a fresh literal `:memory:` connection for each numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
 
 ## [01-rollback.sql](01-rollback.sql)
 
@@ -43,4 +47,6 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 017](../../goals/017.md) · [Course chapter](../../course/06-transactions-and-failure-scopes.md) · [Lesson 018](../018/README.md)
+In file order, the separate whole-file batch processes exited 0, 0, 1 at EOF. These observations used Linux/ARM64 SQLite 3.49.2. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
+
+[Course chapter](../../course/06-transactions-and-failure-scopes.md) · [Lesson 018](../018/README.md)

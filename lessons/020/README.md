@@ -2,9 +2,24 @@
 
 Which branch can insert a child for parent 9 before that parent exists, and what happens at COMMIT if the parent is still missing?
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 014](../014/README.md) and [Lesson 017](../017/README.md).
 
-Before loading each file, check foreign-key support on its fresh, empty autocommit connection. Set `PRAGMA foreign_keys=ON;` and query `PRAGMA foreign_keys;` for 1. Set OFF and query for 0, then restore ON and query for 1. Stop before loading the file if any readback is wrong or missing. The file repeats its own setting and readback before DDL.
+From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+
+Use a fresh literal `:memory:` connection for each numbered file. Run the enforcement check below on the handle that will execute the file. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
+
+Foreign keys require SQLite 3.6.19 or later and a build with foreign-key and trigger support. Before each numbered file, enter this manual qualification on that file's fresh, empty connection, outside any transaction or savepoint:
+
+```sql
+PRAGMA foreign_keys=1;
+PRAGMA foreign_keys;
+PRAGMA foreign_keys=0;
+PRAGMA foreign_keys;
+PRAGMA foreign_keys=1;
+PRAGMA foreign_keys;
+```
+
+Require the three readbacks to be 1, 0 and 1. Stop before loading the file if any is wrong or missing. Keep the same handle for the numbered file; it repeats its own setting and readback before DDL. These six qualification statements are manual inputs, not a separate source file. All deliberate errors and recovery statements below are inside their numbered files.
 
 ## [01-valid-parent.sql](01-valid-parent.sql)
 
@@ -52,14 +67,12 @@ Run the whole file on the empty connection.
 .read lessons/020/04-repair-deferred-key.sql
 ```
 
-## Other relationship rules
-
-These rules explain how to reason about relationships beyond the fixture.
-
-- Any NULL component in a composite child key exempts it from matching a parent.
-- A parent key names primary-key or collectively unique columns. A supporting unique index must use the parent columns' declared collations. SQLite applies the parent's affinity to the child value and uses the parent's collation for comparison.
-- RESTRICT acts immediately even on a deferred constraint. Deferred NO ACTION can leave a violation until COMMIT.
-
 At the returned prompt, enter `.quit` and wait for exit. Expect status 0 for this file. Closing the connection discards its memory database.
 
-[Goal 020](../../goals/020.md) · [Course chapter](../../course/07-foreign-keys-and-upsert.md) · [Lesson 021](../021/README.md)
+## Other relationship rules
+
+The numbered files test activation and timing with a single numeric key. For nullable child keys, parent uniqueness and collation, and RESTRICT versus NO ACTION, see [Read other relationship rules in a schema](../../course/07-foreign-keys-and-upsert.md#read-other-relationship-rules-in-a-schema).
+
+In file order, the separate whole-file batch processes exited 0, 1, 1, 0 at EOF. The batch readbacks document the settings after the run. Check each readback before proceeding in interactive replay. These observations used Linux/ARM64 SQLite 3.49.2. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
+
+[Course chapter](../../course/07-foreign-keys-and-upsert.md) · [Lesson 021](../021/README.md)

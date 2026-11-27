@@ -2,11 +2,13 @@
 
 One bin has two values and the other is empty. Predict what the empty bin contributes when you ask whether it has contents, then when you ask for its smallest value.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:`. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 010](../010/README.md).
+
+From the clone root, qualify one interactive input route for the numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+
+Use a fresh literal `:memory:` connection for the numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
 
 ## [01-scalar-subquery-shapes.sql](01-scalar-subquery-shapes.sql)
-
-EXISTS returns 1 for bin 1 and 0 for bin 2. The ordered correlated scalar returns 4 and NULL, respectively. A two-column scalar subquery fails preparation. The final one-column scalar returns 4.
 
 Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
@@ -17,46 +19,18 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 
 ## Ask whether each bin contains anything
 
-```sql
-SELECT id,EXISTS(SELECT 1 FROM contents WHERE bin=bins.id) FROM bins ORDER BY id;
-```
-
-Expect **(1, 1)** and **(2, 0)**. The inner query refers to the outer `bins.id`, so its answer depends on which bin the outer query is considering. That reference makes it a *correlated subquery*. `EXISTS` returns 1 if there is any inner row and 0 otherwise. The two matches in bin 1 still give one existence flag.
+Check the first result for one row per bin. The two existence flags are 1 and 0. See [Test for a match](../../course/04-subqueries-and-aggregation.md#test-for-a-match) for its prediction and recorded rows.
 
 ## Choose one value per bin
 
-Bin 1 received 9 first. Which value wins under the inner ordering?
-
-```sql
-SELECT id,(SELECT value FROM contents WHERE bin=bins.id ORDER BY value LIMIT 1) FROM bins ORDER BY id;
-```
-
-Expect **(1, 4)** and **(2, NULL)**. The inner sort puts 4 before 9 and its limit takes the first row. An empty scalar subquery supplies NULL, so bin 2 still appears in the outer result. The outer sort orders bins by their ids.
+Check the second result for 4 in bin 1 and NULL in bin 2. See [Choose a value](../../course/04-subqueries-and-aggregation.md#choose-a-value) for the inner and outer ordering and the empty-bin NULL.
 
 ## Try multiple rows, then multiple columns
 
-This inner query has two rows and no explicit limit. What value can the scalar expression supply?
-
-```sql
-SELECT (SELECT value FROM contents ORDER BY value);
-```
-
-Expect one cell with **4**. SQLite uses the first row of a scalar subquery. The explicit ordering makes the choice predictable here.
-
-The file next tests this statement.
-
-```sql
-SELECT (SELECT bin,value FROM contents);
-```
-
-Expect a diagnostic that the subquery returns two columns where one is required. The expression needs a single column to supply its scalar value. The following query in the file checks recovery.
-
-```sql
-SELECT (SELECT value FROM contents ORDER BY value);
-```
-
-Expect **4** again.
+The remaining statements are already inside the file. Expect the two-column scalar at source line 4 to fail preparation, then the final scalar query to return 4 on the same connection. Do not type a separate recovery query. See [Count rows and columns separately](../../course/04-subqueries-and-aggregation.md#count-rows-and-columns-separately) for the exact inputs, diagnostic and interpretation.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 011](../../goals/011.md) · [Course chapter](../../course/04-subqueries-and-aggregation.md) · [Lesson 012](../012/README.md)
+The separate whole-file batch exited 1 at EOF. These observations used Linux/ARM64 SQLite 3.49.2. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
+
+[Course chapter](../../course/04-subqueries-and-aggregation.md) · [Lesson 012](../012/README.md)

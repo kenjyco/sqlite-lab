@@ -2,7 +2,11 @@
 
 The first two files insert ticket ids 1 and 2, delete 2 and ask SQLite to generate an id. Predict which schema remembers the deleted maximum.
 
-From the clone root, open a fresh, qualified non-safe SQLite prompt with the literal database argument `:memory:` for each numbered file. Use box mode, headers, visible NULL and `.bail off`. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Prerequisites: [Lesson 013](../013/README.md) and [Lesson 015](../015/README.md).
+
+From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+
+Use a fresh literal `:memory:` connection for each numbered file. Start empty. Each file creates its own tables. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
 
 ## [01-reuse-largest-rowid.sql](01-reuse-largest-rowid.sql)
 
@@ -40,4 +44,6 @@ Run the whole file on the empty connection.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
 
-[Goal 016](../../goals/016.md) · [Course chapter](../../course/05-schema-identity-and-constraints.md) · [Lesson 017](../017/README.md)
+In file order, the separate whole-file batch processes exited 0, 0, 1 at EOF. These observations used Linux/ARM64 SQLite 3.49.2. The compatibility target is 3.43.2. Ordinary macOS replay remains unverified.
+
+[Course chapter](../../course/05-schema-identity-and-constraints.md) · [Lesson 017](../017/README.md)
