@@ -81,15 +81,15 @@ following shell commands one by one.
 
 Wait for the prompt and inspect the result after each input. At the end of
 each phase, enter `.quit`, wait for exit and record the actual status
-immediately with `printf 'exit=%s\n' "$?"`. Expect status 0 and empty
-stderr for successful phases. On a deadline or unexpected behavior, stop
+immediately with `printf 'exit=%s\n' "$?"`. For successful phases, require the expected output,
+no displayed diagnostic, and waited status 0. On a deadline or unexpected behavior, stop
 sending lesson inputs. Roll back any open transaction if the owned process is
 responsive, then confirm closure or preserve its files for review. No
 transaction or active statement may span the backup.
 
 ## Baseline · Back up the one-row source
 
-Start the sole source-creating connection in the empty scratch directory.
+From the clone root, start the sole source-creating connection with its database in the verified empty `.scratch/g042` directory.
 
 ```sh
 "$SQLITE_BIN" -init /dev/null .scratch/g042/source.db

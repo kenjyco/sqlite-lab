@@ -32,7 +32,7 @@ Load the [fixture](setup.sql) once, then run the whole file on that connection.
 .read lessons/037/02-move-box.sql
 ```
 
-R*Tree stores 64-bit integer IDs and 32-bit floating-point coordinates. Where rounding is needed, lower bounds round down and upper bounds round up. A slightly larger stored box can add candidates to an overlap query. A containment query may need a small outward tolerance on the query bounds to include boxes rounded outward. The small integers here are exactly representable. The separate `rtree_i32` module uses 32-bit signed integer coordinates. [R*Tree documentation](https://www.sqlite.org/rtree.html)
+R*Tree stores 64-bit integer IDs and 32-bit floating-point coordinates. Where rounding is needed, lower bounds round down and upper bounds round up. A slightly larger stored box can add candidates to an overlap query. When searching for stored boxes wholly inside a query region, the query region's bounds may need a small outward tolerance to include boxes rounded outward during storage. The small integers here are exactly representable. The separate `rtree_i32` module uses 32-bit signed integer coordinates. [R*Tree documentation](https://www.sqlite.org/rtree.html)
 
 Enter `.quit` and wait for status 0 before opening the next connection.
 
