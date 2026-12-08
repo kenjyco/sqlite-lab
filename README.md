@@ -13,7 +13,13 @@ lifetimes are separate layers.
 
 ## Start with one result
 
-Begin at the prompt in [Chapter 01, Expressions, NULL and errors](course/01-expressions-null-and-errors.md). Enter `SELECT 1 AS answer;`, read the boxed result, then predict what changes when you replace 1 with 2. The chapter shows the actual Linux/ARM64 SQLite 3.49.2 session. You can read the results without installing software. The [operators guide describes the shell and its settings](OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+For live practice, start with the [SQLite setup and operators guide](OPERATORS-GUIDE.md).
+It shows how to get the shell and course files, identify your build and qualify it for a lesson.
+
+You can also read [Chapter 01, Expressions, NULL and errors](course/01-expressions-null-and-errors.md)
+without installing anything. Look at the boxed result of `SELECT 1 AS answer;` and
+predict what changes when you replace 1 with 2. The chapter records a Linux/ARM64
+SQLite 3.49.2 session. See the [shell launch conditions and settings](OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
 
 ### Inspect SQL, then practice
 
@@ -30,9 +36,6 @@ For connected explanations of why the examples behave as they do, read
 [Understanding SQLite](course/README.md). It links exact lessons and sources,
 keeps optional branches optional, and distinguishes measured behavior from
 unexecuted native contracts and parked maintenance.
-
-For runtime selection, platform setup and safe replay, use the
-[operators guide](OPERATORS-GUIDE.md).
 
 ## Find a topic
 

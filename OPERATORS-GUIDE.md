@@ -1,9 +1,262 @@
-# Operating the SQLite course
+# SQLite setup and operators guide
 
-Start at the standalone clone root, the directory containing this file and
-`lessons/`. Each runnable lesson supplies numbered SQL experiments, a fixture where
-needed, and a procedure. The [course](course/README.md) connects the
-concepts. Documentary lessons can be read directly.
+<a name="operating-the-sqlite-course"></a>
+
+## Before you begin
+
+You can read the [course](course/README.md) and recorded results without
+installing anything. For live replay, obtain the SQLite command-line shell
+and the sqlite-lab source repository, identify the shell executable, and qualify
+each intended invocation before running it. This includes help and version
+checks as well as lesson sessions.
+
+1. [Obtain the sqlite3 command-line shell](#obtain-the-sqlite3-command-line-shell).
+2. [Get the sqlite-lab source repository](#get-the-sqlite-lab-source-repository).
+3. [Identify and inspect your SQLite build](#identify-and-inspect-your-sqlite-build).
+4. [Find the course and qualify your route](#find-the-course-and-qualify-your-route).
+5. Continue into [the existing operator rules](#start-at-the-sqlite-prompt).
+
+Learners can proceed without Python or Docker. A source archive also avoids
+needing Git. The routes below describe official distribution options.
+Recorded native execution evidence covers Linux/ARM64 SQLite 3.49.2, and
+ordinary macOS startup and replay remain unverified.
+
+## Obtain the sqlite3 command-line shell
+
+Choose **one** route for your environment, then
+[get the sqlite-lab source repository](#get-the-sqlite-lab-source-repository)
+before following the
+[shared discovery and startup checks](#identify-and-inspect-your-sqlite-build).
+Package-manager commands install software. Keep installation separate from
+qualifying startup and the lesson route. Package versions can differ from the
+recorded build, and each selected executable needs its own evidence.
+
+### macOS: Homebrew
+
+With [Homebrew](https://brew.sh/) already installed, run the following.
+
+```sh
+brew install sqlite
+brew --prefix sqlite
+```
+
+The official [sqlite formula](https://formulae.brew.sh/formula/sqlite) is
+**keg-only on macOS** because macOS supplies its own SQLite. Both may coexist.
+Shell lookup may select either build. Locate the
+formula's `bin/sqlite3` under the prefix reported by `brew --prefix sqlite`.
+Use that direct executable in the shared checks. Homebrew prefixes vary,
+and Apple's executable has its own build and startup qualifications.
+
+### macOS: MacPorts
+
+First install and configure [MacPorts](https://www.macports.org/install.php),
+then install the official [sqlite3 port](https://ports.macports.org/port/sqlite3/).
+
+```sh
+sudo port install sqlite3
+port contents sqlite3
+```
+
+Find the installed `bin/sqlite3` in the port contents for the shared checks.
+MacPorts is an alternative to Homebrew. Shell lookup may select another copy.
+
+### Debian and Ubuntu
+
+Install the CLI package inside your Debian or Ubuntu environment.
+
+```sh
+sudo apt update
+sudo apt install sqlite3
+```
+
+See the [Debian sqlite3 package](https://packages.debian.org/stable/sqlite3)
+and Microsoft's [Ubuntu SQLite instructions](https://learn.microsoft.com/windows/wsl/tutorials/wsl-database#install-sqlite).
+
+### Fedora
+
+On DNF-managed Fedora, install the **sqlite** package to obtain the CLI.
+
+```sh
+sudo dnf install sqlite
+dnf provides /usr/bin/sqlite3
+```
+
+The [official package index](https://packages.fedoraproject.org/pkgs/sqlite/)
+and [Fedora 45 sqlite file metadata](https://packages.fedoraproject.org/pkgs/sqlite/sqlite/fedora-45.html)
+identify `/usr/bin/sqlite3` (also present in Fedora 44 metadata).
+`dnf provides` confirms ownership for your configured repositories. Other
+Fedora deployment models may have different package-management procedures.
+
+### Arch Linux
+
+The [official sqlite package file list](https://archlinux.org/packages/core/x86_64/sqlite/files/)
+includes `usr/bin/sqlite3`. Install with a full system upgrade, following Arch's
+package-management conventions.
+
+```sh
+sudo pacman -Syu sqlite
+```
+
+### Official SQLite downloads: macOS, Windows and Linux
+
+Use the [official download page](https://www.sqlite.org/download.html) and
+[CLI documentation](https://www.sqlite.org/cli.html). Choose a current
+**sqlite-tools** bundle containing the command-line shell for your OS and CPU.
+Library/DLL-only bundles and source archives serve different purposes.
+
+- **macOS:** select `sqlite-tools-osx-arm64` for Apple Silicon or
+  `sqlite-tools-osx-x64` for Intel. The official macOS tools are **unsigned**.
+  Extract to a known location and identify its `sqlite3` directly. Shell
+  lookup may still select Apple's or a package manager's copy.
+- **Windows native:** select `sqlite-tools-win-arm64` or
+  `sqlite-tools-win-x64` for the intended architecture. Check **Settings >
+  System > About**, under **System type**, to identify your architecture.
+  The x86 DLL download supplies a library rather than command-line tools.
+  Extract the tools and locate `sqlite3.exe` with the PowerShell steps below.
+- **Linux:** the official `sqlite-tools-linux-x64` bundle targets compatible
+  x64 systems. ARM64 systems need a matching distribution package or build.
+  Identify the extracted `sqlite3` by its direct path. Prefer the distribution
+  route where no suitable official precompiled bundle is offered.
+
+Check the archive before extracting it. With a verifier that supports
+**SHA3-256**, compute the archive's digest and compare it with the value on
+the official download page. Ordinary SHA-256 computes a different digest.
+Record the extracted executable's digest separately. Download trust,
+OS/architecture compatibility and startup qualification remain separate checks.
+Resolve macOS or Windows security warnings through provenance checks and OS
+guidance while keeping security controls in place.
+
+### Windows Subsystem for Linux 2
+
+Follow Microsoft's [WSL installation instructions](https://learn.microsoft.com/windows/wsl/install)
+to install WSL2 and a Linux distribution. For Ubuntu or Debian, run the
+[apt steps above](#debian-and-ubuntu) **inside that distribution**, then use
+Linux shell lookup and the shared checks. See Microsoft's
+[database tutorial](https://learn.microsoft.com/windows/wsl/tutorials/wsl-database).
+
+Windows and WSL can resolve different PATH entries, filesystem locations and
+executables. Select the Linux `sqlite3` inside WSL and keep course source and
+execution there, using the Linux path and ownership assumptions. Qualify WSL
+startup and each lesson independently. Native Windows qualification and the
+recorded Linux/ARM64 observations do not establish WSL behavior.
+
+## Get the sqlite-lab source repository
+
+The public source is [kenjyco/sqlite-lab](https://github.com/kenjyco/sqlite-lab).
+With Git installed and the public repository accessible, clone it and enter
+its root.
+
+```sh
+git clone https://github.com/kenjyco/sqlite-lab.git
+cd sqlite-lab
+```
+
+Alternatively, choose **Code → Download ZIP** on GitHub, extract the archive,
+and enter its **actual extracted directory**. See GitHub's
+[source archive guidance](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives).
+A clone includes Git history. A source ZIP is a snapshot requiring no Git
+installation. The root is the directory containing `README.md`,
+`OPERATORS-GUIDE.md`, `course/` and `lessons/`, regardless of its extracted name.
+
+## Identify and inspect your SQLite build
+
+On POSIX shells, use `command -v` for discovery. Bash and Zsh also offer the
+optional `type -a sqlite3` to list matches. Neither lookup launches SQLite.
+
+```sh
+command -v sqlite3
+```
+
+Inspect the result for aliases, functions or wrappers. Resolve the executable's
+absolute path and compare it with your package or extraction location. For a
+reviewed Homebrew installation, select the executable under its formula prefix.
+For another route, assign its reviewed absolute path to the same variable.
+
+```sh
+SQLITE_BIN="$(brew --prefix sqlite)/bin/sqlite3"  # Homebrew only
+```
+
+On native Windows, use PowerShell, including a Windows Terminal PowerShell tab.
+Replace `C:\Tools\sqlite` with your extraction directory. Find the executable,
+check command resolution, and assign `$SQLiteBin` to the reviewed file.
+
+```powershell
+Get-ChildItem -LiteralPath 'C:\Tools\sqlite' -Filter sqlite3.exe -Recurse
+Get-Command sqlite3.exe -All -ErrorAction SilentlyContinue
+$SQLiteBin = (Resolve-Path -LiteralPath 'C:\Tools\sqlite\sqlite3.exe').Path
+```
+
+Direct-path invocation avoids changing global PATH. Record OS/architecture,
+vendor provenance and executable digest. Obtain the shell build and linked
+engine through qualified inspection.
+
+Follow the canonical [runtime and startup gate](goals/CONVENTIONS.md#runtime-and-startup-gate)
+and [Before a new launch](#start-at-the-sqlite-prompt) before invoking the
+selected executable, including for version or help. Review matching vendor
+source or documentation for option support and startup handling without
+launching it. Help and version options can be processed after startup files.
+
+Use an existing bounded disposable environment and satisfy the gate's startup,
+path, access and closure checks. Each exact invocation needs independent
+qualification with its verified isolation flags.
+
+On **POSIX only**, use these candidates once qualified. Verify that the selected
+build accepts explicit `-init /dev/null` and that it suppresses default
+initialization inside the boundary.
+
+```sh
+# Run each only after its own startup qualification.
+"$SQLITE_BIN" -init /dev/null --version
+"$SQLITE_BIN" -init /dev/null --help
+```
+
+On **native PowerShell**, independently validate Windows startup, quoting,
+confinement and empty-init handling. Replace the example below with the full
+path of a verified existing empty regular file inside that confined environment.
+
+```powershell
+$SQLiteInit = 'C:\SQLiteQualification\empty-init.txt'
+# Run each only after its own native startup qualification.
+& $SQLiteBin -init $SQLiteInit --version
+& $SQLiteBin -init $SQLiteInit --help
+```
+
+Validate native Windows equivalents for POSIX redirection and confinement.
+If the boundary remains unresolved, read the recorded results or qualify WSL
+separately. Inspection evidence applies only to that subprocess. Qualify lesson
+sessions independently and keep persistent database filenames out of inspection
+checks. Use interactive `.version` or `.help` only in an already qualified
+non-destructive session that supports them.
+
+The compatibility target remains **SQLite 3.43.2**. Recorded native runs used
+**Linux/ARM64 SQLite 3.49.2**, distinct from historical Python binding
+observations. Qualify the lesson's capability, input, connection and storage
+gates separately. For FTS5 and R*Tree, use each lesson’s module check. A version
+number alone cannot establish safe-mode, extension or VFS behavior.
+
+## Find the course and qualify your route
+
+Start at the repository root and open these entry points.
+
+- [README.md](README.md) provides orientation and topic entry points.
+- [course/README.md](course/README.md) links the 16 connected teaching chapters,
+  with names such as `course/01-expressions-null-and-errors.md`.
+- The [operator rules below](#start-at-the-sqlite-prompt) give the detailed
+  execution contracts.
+- [lessons/001/README.md](lessons/001/README.md) gives the first lesson procedure.
+  Lesson directories use three-digit numbers such as `lessons/001/`. Each
+  runnable lesson supplies complete numbered SQL files and, where needed,
+  `setup.sql`. Documentary lessons can be read directly.
+
+Read the lesson procedure and all required inputs before replay. Run complete
+numbered files. Preserve fixture order and fresh versus continuing connections.
+Qualify each safe-mode typed-input session, confined non-safe `.read` route,
+batch route, owned file-backed open and multi-process WAL schedule separately.
+
+Continue below for the exact startup, input, ownership, timeout, evidence and
+cleanup contracts. If a boundary cannot be qualified, keep reading the recorded
+results instead. Replay requires the lesson's specific gates. VACUUM execution
+remains parked.
 
 ## Start at the SQLite prompt
 

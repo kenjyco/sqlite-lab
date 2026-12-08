@@ -8,7 +8,7 @@ No database-server, ORM or separate SQL curriculum is required.
 
 ## Read or replay the first example
 
-Start with the native prompt in [Expressions, NULL and errors](01-expressions-null-and-errors.md). Predict the result of changing a number, compare a NULL cell with zero rows, and recover from a typo. The actual Linux/ARM64 SQLite 3.49.2 displays are on the page. For the launch conditions and dot commands, see [Start at the SQLite prompt](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+Read the native prompt session in [Expressions, NULL and errors](01-expressions-null-and-errors.md). Predict the result of changing a number, compare a NULL cell with zero rows, and follow recovery from a typo. The actual Linux/ARM64 SQLite 3.49.2 displays are on the page; reading requires no installation. For live replay, begin with the [SQLite setup and operators guide](../OPERATORS-GUIDE.md), then follow its [launch conditions and dot commands](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
 
 Inspect [Lesson 001 SQL](../lessons/001/01-select-literals.sql), then follow
 [native practice 001](../lessons/001/README.md) →
