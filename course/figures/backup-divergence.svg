@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1160" viewBox="0 0 360 870" role="img" aria-labelledby="bd-title bd-desc">
+  <title id="bd-title">Follow the two files</title>
+  <desc id="bd-desc">Historical Lesson 042 on Linux ARM64 SQLite 3.49.2. Setup returned delete and put oak in source.db. The CLI backup created copy.db and the producing source process closed with exit 0. The first fresh read-only copy process read 1|oak and integrity_check ok and exited 0. The closed baseline hashes for source.db and copy.db were then recorded. An independent reviewer opened the copy in a second fresh read-only process, read 1|oak and integrity_check ok, and confirmed exit 0. After that process closed and before elm was added, the reviewer verified each file’s closed hash against its own recorded baseline. Reopening only the source read-write added elm without result rows and closed at exit 0. Separate read-only reopens then read 1|oak and 2|elm from the source and just 1|oak from the copy, each closing at exit 0. Compared to its own baseline, the closed source hash changed and the closed copy hash stayed the same. A separate read-write source reopen attempted backup to .scratch/g042/missing/copy.db. The missing parent prevented destination open. The process closed without retry and the wait confirmed exit 1. Only then did the separate final read-only reopens, source then copy, again read the same respective rows and exit 0. The source kept identity 66:6 and the copy kept identity 66:9. Each closed hash matched its own pre-attempt value after the failure and the final checks. This shows clean-reopen independence and does not test crash recovery, concurrent writers or interruption during backup stepping.</desc>
+  <defs>
+    <marker id="bd-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .sql { font-family: ui-monospace, monospace; }
+    .heading { font-size: 23px; font-weight: 700; }
+    .strong { font-weight: 650; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; stroke-linejoin: round; }
+    .arrow { marker-end: url(#bd-arrow); }
+    .close { fill: #132e46; }
+    .stop { fill: none; stroke: #963619; stroke-width: 2; }
+  </style>
+  <rect width="360" height="870" rx="12" fill="#f7fafc"/>
+  <text x="20" y="25" class="small">042 · Historical clean reopens</text>
+  <text x="20" y="52" class="heading">Follow the two files</text>
+
+  <g text-anchor="middle">
+    <text x="98" y="79" class="sql strong">source.db</text>
+    <text x="262" y="79" class="sql strong">copy.db</text>
+    <rect x="28" y="90" width="140" height="69" rx="8" fill="#fff" stroke="#425b70"/>
+    <rect x="192" y="90" width="140" height="69" rx="8" fill="#e2efff" stroke="#175797"/>
+    <text x="98" y="110" class="small">Setup · <tspan class="sql">delete</tspan></text>
+    <text x="98" y="130" class="sql">.backup</text>
+    <text x="98" y="150" class="small">Close · exit 0</text>
+    <text x="262" y="112" class="small">New destination</text>
+    <text x="262" y="132" class="sql">1|oak</text>
+    <path class="line arrow" d="M168 125H192"/>
+    <path class="line" d="M98 159V169H262"/>
+    <path class="line arrow" d="M262 159V181"/>
+
+    <rect x="188" y="181" width="148" height="65" rx="8" fill="#fff" stroke="#175797"/>
+    <text x="262" y="201">First RO check</text>
+    <text x="262" y="221" class="small"><tspan class="sql">1|oak</tspan> · integrity <tspan class="sql">ok</tspan></text>
+    <text x="262" y="238" class="small">Close · exit 0</text>
+    <path class="line arrow" d="M262 246V257"/>
+    <rect x="188" y="257" width="148" height="65" rx="8" fill="#fff" stroke="#175797"/>
+    <text x="262" y="277">Independent RO</text>
+    <text x="262" y="297" class="small"><tspan class="sql">1|oak</tspan> · integrity <tspan class="sql">ok</tspan></text>
+    <text x="262" y="314" class="small">Close · exit 0</text>
+    <path class="line" d="M98 169V326 M262 322V326"/>
+    <circle cx="98" cy="326" r="3" class="close"/>
+    <circle cx="262" cy="326" r="3" class="close"/>
+    <text x="98" y="345" class="small">Baseline hash verified</text>
+    <text x="262" y="345" class="small">Baseline hash verified</text>
+
+    <path class="line" d="M28 357H332" stroke-dasharray="4 4"/>
+    <text x="180" y="375" class="small">After both copy checks</text>
+    <rect x="24" y="387" width="148" height="67" rx="8" fill="#d8f3ed" stroke="#00685e"/>
+    <text x="98" y="408">RW reopen</text>
+    <text x="98" y="428">Insert <tspan class="sql">(2,'elm')</tspan></text>
+    <text x="98" y="446" class="small">Close · exit 0</text>
+    <path class="line arrow" d="M98 454V474"/>
+    <path class="line arrow" d="M262 382V474"/>
+
+    <rect x="24" y="474" width="148" height="67" rx="8" fill="#fff" stroke="#00685e"/>
+    <rect x="188" y="474" width="148" height="67" rx="8" fill="#fff" stroke="#175797"/>
+    <text x="98" y="495">RO reopen</text>
+    <text x="262" y="495">RO reopen</text>
+    <text x="98" y="515" class="sql">1|oak 2|elm</text>
+    <text x="262" y="515" class="sql">1|oak</text>
+    <text x="98" y="533" class="small">Close · exit 0</text>
+    <text x="262" y="533" class="small">Close · exit 0</text>
+    <text x="98" y="560" class="small">Closed hash changed</text>
+    <text x="262" y="560" class="small">Closed hash unchanged</text>
+    <text x="180" y="578" class="small">Each vs. its own baseline</text>
+
+    <path class="line arrow" d="M98 585V591H130V599"/>
+    <path class="line arrow" d="M98 591H17V720H98V735"/>
+    <path class="line arrow" d="M262 585V591H343V720H262V735"/>
+    <rect x="34" y="599" width="292" height="68" rx="8" fill="#ffebdf" stroke="#963619"/>
+    <text x="180" y="620" class="small">RW reopen · <tspan class="sql">.backup</tspan> · missing parent</text>
+    <text x="180" y="640" class="small sql">.scratch/g042/missing/copy.db</text>
+    <path class="stop" d="M61 651L69 659 M69 651L61 659"/>
+    <text x="180" y="659" class="small">Cannot open · close · exit 1</text>
+
+    <text x="180" y="690">After the failed process closed</text>
+    <text x="180" y="710">and the wait confirmed exit 1</text>
+
+    <rect x="24" y="735" width="148" height="67" rx="8" fill="#fff" stroke="#00685e"/>
+    <rect x="188" y="735" width="148" height="67" rx="8" fill="#fff" stroke="#175797"/>
+    <text x="98" y="756">Final RO reopen</text>
+    <text x="262" y="756">Final RO reopen</text>
+    <text x="98" y="776" class="sql">1|oak 2|elm</text>
+    <text x="262" y="776" class="sql">1|oak</text>
+    <text x="98" y="794" class="small">Close · exit 0</text>
+    <text x="262" y="794" class="small">Close · exit 0</text>
+    <text x="98" y="820" class="small">Same identity <tspan class="sql">66:6</tspan></text>
+    <text x="262" y="820" class="small">Same identity <tspan class="sql">66:9</tspan></text>
+    <text x="98" y="838" class="small">Same closed hash</text>
+    <text x="262" y="838" class="small">Same closed hash</text>
+    <text x="180" y="857" class="small">Each compared with its own pre-attempt record</text>
+  </g>
+</svg>

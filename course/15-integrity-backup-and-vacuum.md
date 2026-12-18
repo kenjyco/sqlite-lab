@@ -121,7 +121,7 @@ bounded database open.
 A backup asks whether a separately opened destination contains the intended
 snapshot. It does not ask whether the original will shrink. Before any database
 open, directory creation or shell command, read the full
-[Lesson 042 procedure](../lessons/042/README.md#owned-file-gate-before-mkdir-or-sql).
+[Lesson 042 procedure](../lessons/042/README.md#qualify-the-shell-and-backup-route).
 It requires explicit authorization, qualified startup and `.backup`, lexical and
 physical ancestor/ACL/ownership checks, exclusive absent scratch paths, at least
 10 MiB free, files below 1 MiB, identity inventories, zero timeout, 15-second
@@ -258,6 +258,36 @@ The failing operation did not replace those preservation checks. Historical
 3.43.2 binding evidence classified its destination-open failure as
 `SQLITE_CANTOPEN` (14), before acquiring a backup handle. It does not establish
 backup-step interruption behavior.
+
+**Trace the two files.** Start at the producing handle and find both times a
+fresh copy reader closes before the source changes. Then follow each file down
+its own lane. Where would elm have appeared if the copy had followed the source
+write? Which earlier hash belongs to each final comparison?
+
+![Separate source and copy timelines through closed reopens, a source-only write and a failed destination](figures/backup-divergence.svg)
+
+*The copy lane keeps oak through the source-only write and the later attempt at a different destination.*
+
+Read the two copy checks above the dashed line in order. After the producing
+handle closed, the first read-only copy reader got `1|oak` and `ok` and closed
+with exit 0. Both closed-file baseline hashes were then recorded. The fresh
+independent read-only copy reader got the same results and confirmed both
+hashes after its own exit 0, before `elm` was added. The lanes follow each file
+over time. The sessions did not overlap. Below the dashed line, file 03 adds
+`2|elm` only to the source. The closed source hash changed from its own baseline,
+and the closed copy hash matched its own baseline.
+
+After the failed destination process closed and exit 1 was confirmed, each
+closed file's identity and hash were checked against its own pre-attempt record.
+The final read-only checks ran in separate sessions, source first and then copy,
+with exit 0 confirmed for each. The results still differed in the same way.
+After both readers closed, each file's identity and hash were checked again
+and still matched its own record. The figure's `66:6` and `66:9` are the device
+and inode pairs recorded for the source and copy in this run. A new run uses
+its own recorded pairs. How do those later readbacks show that the copy was
+usable without following changes to the source? What would they leave unanswered
+about concurrent writers, interruption during a backup step or power loss?
+The figure follows only the historical clean-close sequence.
 
 Only two ordinary 8192-byte main files remained at closed transitions in this
 recorded DELETE-mode experiment. After confirmed closure/process completion

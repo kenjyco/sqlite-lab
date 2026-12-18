@@ -1,10 +1,16 @@
 # Integrity checks and PRAGMA scope
 
+Prerequisites: [Activate foreign keys and locate the enforcement boundary](../020/README.md) · [Relate clean reopens, page metadata and the pager](../029/README.md).
+
 Can a structurally sound database contain a child whose parent is missing?
 
-From the clone root, choose qualified typed input or the separately qualified confined non-safe `.read` route. For typed input, enter the complete reviewed numbered file in order, after the same-handle enforcement gate below; safe mode is eligible for these SQL-only cases when independently qualified. For `.read`, open a qualified non-safe prompt and use only the literal operands below. Each numbered file needs a fresh connection with literal database argument `:memory:` and no fixture. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Use `.show` to check the display settings and database name. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+Start with the supplied course folder and use the operators guide to [identify your SQLite executable](../../OPERATORS-GUIDE.md#identify-and-inspect-your-sqlite-build) and follow the [runtime and startup gate](../../OPERATORS-GUIDE.md#runtime-and-startup-gate). Before opening a prompt, choose an input route and qualify the selected executable and exact launch. Typed SQL is eligible for separately qualified safe mode in these SQL-only cases. Using `.read` for the exact reviewed literal inputs below requires separately qualified confined non-safe startup. Keep your chosen route throughout the session. [Startup and file input](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+
+Use the qualified launch for each numbered file on its own fresh connection, with the literal database argument `:memory:` and without `-bail`. No fixture is needed. At the prompt, set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` directly, each on its own line. On the recorded build, use `.show` to check the display settings and `filename: :memory:`. Before either input method, complete the foreign-key gate below outside a transaction on that same fresh handle.
 
 Before loading a file, qualify switching on its fresh, empty autocommit connection. Enter `PRAGMA foreign_keys=ON;` and `PRAGMA foreign_keys;` and require 1. Set OFF and query again for 0. For file 01 restore ON and require 1. For files 02 and 03 the recorded gate set OFF again and read back 0. Stop before file loading on any absent or incorrect readback. Each file also sets and reads its own enforcement state.
+
+Once the gate passes, type the complete reviewed numbered SQL in order without `.read`, or use the literal `.read` command under the numbered heading if you chose that route.
 
 ## [01-check-valid-relationship.sql](01-check-valid-relationship.sql)
 
@@ -83,7 +89,5 @@ combined prepare/initial-step phase and exit statuses belong to that historical
 route. The outcomes above are also the predictions to compare at a native prompt.
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 0 for this file. Closing the connection discards its memory database.
-
-Prerequisites: [Activate foreign keys and locate the enforcement boundary](../020/README.md) · [Relate clean reopens, page metadata and the pager](../029/README.md).
 
 [Course chapter](../../course/15-integrity-backup-and-vacuum.md) · [Lesson 042](../042/README.md)

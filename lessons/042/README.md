@@ -9,10 +9,12 @@ copying the main file of a live WAL database can miss committed changes.
 
 ## Qualify the shell and backup route
 
-Use the standalone clone root, an existing direct reviewed `sqlite3`
-executable and the [startup checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
-Set `SQLITE_BIN` to the reviewed absolute executable path and record the
-actual build, version and source ID. The compatibility target is SQLite
+Work from the supplied course folder with an existing `sqlite3` executable.
+Follow [Identify and inspect your SQLite build](../../OPERATORS-GUIDE.md#identify-and-inspect-your-sqlite-build)
+to set `SQLITE_BIN` to the reviewed absolute executable path. Follow the
+[Runtime and startup gate](../../OPERATORS-GUIDE.md#runtime-and-startup-gate)
+before any invocation, including version checks. Record the actual build,
+version and source ID. The compatibility target is SQLite
 3.43.2. Use a qualified non-safe shell with explicit empty init, synthetic
 startup/history paths and filesystem confinement. It must have read-only
 access to the literal lesson sources and writable access to the owned
@@ -26,25 +28,28 @@ lock contention, with zero busy timeout and no retry. Bound each foreground
 phase with a finite deadline for prompt return and exit. If the command or its
 behavior cannot be qualified, the backup remains a prediction. The
 [backup API contract](#backup-handle-lifetime) still applies as a reading exercise.
+Do not install another shell to pass this gate or substitute a file copy.
 
 ## Owned-file gate before mkdir or SQL
 
 Use this exercise only with explicit authorization for the disposable backup
-run. Apply the [owned-file protocol](../../goals/CONVENTIONS.md#owned-file-protocol).
+run. Apply the [Owned file protocol](../../OPERATORS-GUIDE.md#owned-file-protocol).
 Use an exclusively held local filesystem with supported SQLite locks.
-Inspect the ancestors of both the lexical path into the clone and the physical
-path from `pwd -P`. Reject symlinks, including dangling links, and require
-ordinary directories owned by root or your user. The clone root, `.scratch`
-and `.scratch/g042` must belong to your user. Reject world-writable ancestors
-except root-owned sticky temporary directories. Check groups and ACLs for
-exclusive access and leave permissions alone if a gate fails.
+Inspect the ancestors of both the lexical path into the course folder and the
+physical path from `pwd -P`. Reject symlinks, including dangling links, and
+require ordinary directories owned by root or your user. The course root,
+`.scratch` and `.scratch/g042` must belong to your user. Reject world-writable ancestors
+except root-owned sticky temporary directories. Check group access and ACLs
+for exclusive use. If any requirement fails or cannot be confirmed, do not
+proceed. Leave permissions and existing files alone.
 
 Require at least 10 MiB free throughout. Check the Available column of
 `df -k` for at least 10240 blocks. If `.scratch` is absent, check space at
-the clone root, then create it with `mkdir -m 700 .scratch`. Inspect
-ownership, type, access and free space at `.scratch` before proceeding.
-Require `.scratch/g042` to be absent even as a dangling link or empty
-directory. Then create it and verify mode 0700, ownership, free space and
+the course root, then create it with `mkdir -m 700 .scratch`. Before creating
+`.scratch/g042`, verify that `.scratch` is an ordinary directory you own with
+owner-only mode `0700`, that group access and ACLs preserve exclusive use,
+and that it has enough free space. Require `.scratch/g042` to be absent even
+as a dangling link or empty directory. Then create it and verify mode 0700, ownership, free space and
 empty inventory. Use `umask 077` for the launch shell.
 
 ```sh
@@ -58,9 +63,14 @@ Allow only `source.db`, `copy.db` and their respective `-journal`, `-wal`
 and `-shm` companions. Every present entry must be an owned regular
 non-symlink file, single-linked and strictly smaller than 1 MiB. Inventory
 before and after every open and close, including first access if the shell
-opens the database lazily. Record device and inode for the ancestors,
-directories and each main file as soon as the file appears. Recheck them
-before every reopen and before cleanup. Completed boundaries after the
+opens the database lazily. At each inventory, confirm that permissions on
+every present main file and companion are effectively private, taking group
+access and ACLs into account. If you cannot confirm private access, stop and
+leave the files and permissions alone. Record device and inode for the
+ancestors and directories, and for each main file or permitted companion
+when it appears.
+Recheck the recorded identities of present entries before every reopen and
+before cleanup. Completed boundaries after the
 backup must contain only the two distinct main files. Stop on an unexpected
 entry, changed identity, unexplained sidecar or lost ownership or confinement.
 
@@ -89,7 +99,9 @@ transaction or active statement may span the backup.
 
 ## Baseline · Back up the one-row source
 
-From the clone root, start the sole source-creating connection with its database in the verified empty `.scratch/g042` directory.
+From the course root, start the sole source-creating connection in the verified
+empty `.scratch/g042` directory. Both `source.db` and `copy.db` must be absent
+before this launch.
 
 ```sh
 "$SQLITE_BIN" -init /dev/null .scratch/g042/source.db
@@ -116,8 +128,11 @@ reopen.
 Enter `.read lessons/042/01-read-tokens.sql` and then `.read lessons/042/02-check-copy-integrity.sql`. Expect
 `id|label` with only `1|oak`, then `integrity_check` with `ok`. Close
 and hash the two clean files. Before varying the source, have an independent
-reviewer open the actual copy again in a separate read-only process and
-repeat `.read lessons/042/01-read-tokens.sql` and `.read lessons/042/02-check-copy-integrity.sql` and confirm both results, closure and unchanged hashes.
+reviewer open the actual copy again in a fresh, separately qualified read-only
+process. The reviewer repeats `.read lessons/042/01-read-tokens.sql` and
+`.read lessons/042/02-check-copy-integrity.sql`, confirms `1|oak` and `ok`,
+then verifies process exit with status 0 and unchanged closed-file hashes.
+Do not change the source until this independent check is complete.
 
 ## Variation · Add one row only to the original
 
@@ -138,30 +153,45 @@ source in a new read-only process.
 
 Enter `.read lessons/042/01-read-tokens.sql`. Expect `id|label`, then `1|oak` and `2|elm`, in that
 order. Close, then open a separate read-only copy process and enter
-`.read lessons/042/01-read-tokens.sql` again. Expect only `1|oak` under `id|label`. Close and
-verify the copy hash is unchanged from baseline. Verify the variation before
-trying the negative destination. The copy is an independent snapshot from the
-backup step.
+`.read lessons/042/01-read-tokens.sql` again. Expect only `1|oak` under `id|label`.
+After both readers have closed, verify that the source hash has changed from
+its own closed baseline and that the copy hash matches its own closed baseline.
+Verify the variation before trying the negative destination. The copy is an
+independent snapshot from the backup step.
 
 ## Boundary · Destination directory is absent
 
-Hash both closed main files. Prove `.scratch/g042/missing` is absent, including
-as a symlink, and keep it absent. Reopen the existing source with the same
-read/write launch and terminal settings. Enter only this backup command.
+Before the attempt, record the device and inode pair and the hash of each
+closed main file, using this run’s values for `source.db` and `copy.db`.
+Prove `.scratch/g042/missing` is absent, including as a symlink, and keep it
+absent. Reopen the existing source with the same read/write launch and
+terminal settings. Enter only this backup command.
 
 ```text
 .backup .scratch/g042/missing/copy.db
 ```
 
 Expect a destination-open diagnostic, a returned prompt and nonzero status
-after quit. If it succeeds, stop the trial. Do not retry. After the intended
-failure and full process exit, require the same two file identities and
-hashes and no new entry. In distinct fresh read-only processes, run `.read lessons/042/01-read-tokens.sql`
+after quit. If it succeeds, stop the trial. Do not retry. As soon as you have
+waited for the failed backup process to exit, verify that no new entry appeared
+and that each closed file’s device and inode pair and hash match its own
+pre-attempt record. In distinct fresh read-only processes, run `.read lessons/042/01-read-tokens.sql`
 on source and then copy again. Expect `1|oak`, `2|elm` from source and only
-`1|oak` from copy, under `id|label` each time. Close each and verify the
-hashes again.
+`1|oak` from copy, under `id|label` each time. Wait for the source reader to
+exit before opening the copy reader. After both readers have exited, verify
+again that each file’s device and inode pair and hash match its own pre-attempt
+record.
 
-The earlier batch comparison captured separate streams, EOF and waited statuses. The current procedure uses the qualified interactive backup command.
+The earlier batch comparison of the numbered SQL files captured separate output
+and diagnostic streams, EOF and waited statuses. A later historical review
+used nine foreground interactive sessions on Linux/ARM64 with SQLite
+3.49.2. Before the source changed, an independent reviewer reopened the
+actual copy read-only and confirmed `1|oak` and integrity `ok`, matching the
+first copy check. Adding `elm` changed the closed source’s hash and left the
+copy’s hash unchanged. Separate reopens showed `oak` and `elm` in the source
+and only `oak` in the copy. After the missing-parent backup failed with status
+1, final separate reopens confirmed the same rows and both files kept their
+pre-attempt hashes. Ordinary macOS shell replay remains unverified.
 
 ## Backup handle lifetime
 
@@ -188,16 +218,47 @@ with concurrent writers. [Backup API](https://www.sqlite.org/backup.html) ·
 ## Reset safely
 
 Require the independent copy reopen and the final preservation checks before
-cleanup. Finish or roll back transactions, finalize outstanding statements
-and confirm all owned processes and read-only reopens have exited. Check
-exact file holders, identities, permissions and inventory again. Uncertain
-closure, replacement, an unexpected entry or unexplained companion blocks
-removal. Use only the corresponding literal commands from the
-[exact cleanup inventory](../../goals/042.md#exact-cleanup-command-inventory)
-for individually verified owned files. Skip absent companions and never
-remove a live sidecar. Remove only the empty scratch directory with
-`rmdir .scratch/g042`, retain `.scratch` and record the closing inventory.
-A repeat needs a new, empty scratch directory through the same checks.
+cleanup. Finish or roll back transactions, finalize outstanding statements,
+close all handles and wait for every owned process, including each read-only
+reopen, to exit. Check exact paths for holders with a reviewed native inspector
+and account for its visibility limits. Record the inventory before removal.
+Uncertain closure or ownership, replacement, an unexpected entry or an
+unexplained companion blocks cleanup. A clean trial leaves only the two main
+files at the closed boundary.
+
+### Exact cleanup command inventory
+
+This is an inventory of literal commands to consider individually. Before each
+applicable file removal, confirm again that permissions on every present main
+file and companion are effectively private, taking group access and ACLs into
+account. If you cannot confirm private access, stop and leave the files and
+permissions alone. Verify that the exact path belongs to this run and is a
+current-user-owned regular file with no symlink, one link and size below
+1 MiB. Recheck its recorded device and inode and the identities
+of the checked directories. Skip absent companions. Never remove a live
+journal, WAL or SHM. Use only the literal `source.db` and `copy.db` stems and
+the listed companions. Do not substitute another stem, use globs or recursive
+removal, or run the inventory as a script.
+
+```sh
+rm -- .scratch/g042/source.db-journal
+rm -- .scratch/g042/source.db-wal
+rm -- .scratch/g042/source.db-shm
+rm -- .scratch/g042/source.db
+rm -- .scratch/g042/copy.db-journal
+rm -- .scratch/g042/copy.db-wal
+rm -- .scratch/g042/copy.db-shm
+rm -- .scratch/g042/copy.db
+```
+
+Verify that the same owned `.scratch/g042` is empty before removing it.
+
+```sh
+rmdir .scratch/g042
+```
+
+Retain `.scratch` and record the closing inventory. A repeat needs a new,
+empty lesson directory through the same checks.
 
 Continue to [Lesson 043 — VACUUM as a bounded rewrite](../043/README.md).
 [Course chapter](../../course/15-integrity-backup-and-vacuum.md)
