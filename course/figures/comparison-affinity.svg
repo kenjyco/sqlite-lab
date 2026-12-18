@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="496" viewBox="0 0 360 372" role="img" aria-labelledby="ca-title ca-desc">
+  <title id="ca-title">Three paths to equality</title>
+  <desc id="ca-desc">Lesson 007 file 01. Stored integer 3 in measures.n supplies n and +n. Only n carries INTEGER affinity, so only there does the right operand, text '3', become integer 3. The literal 3 supplies its own integer without affinity. The observed results are 1, 0, 0. The stored integer is unchanged.</desc>
+  <defs>
+    <marker id="ca-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #132e46; font-size: 16px; }
+    .small { font-size: 14px; fill: #425b70; }
+    .sql { font-family: ui-monospace, monospace; }
+    .heading { font-size: 23px; font-weight: 700; }
+    .result { font-size: 18px; font-weight: 700; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; stroke-linejoin: round; }
+    .arrow { marker-end: url(#ca-arrow); }
+  </style>
+  <rect width="360" height="372" rx="12" fill="#f7fafc"/>
+  <text x="20" y="27" class="small">007 / 01</text>
+  <text x="20" y="55" class="heading">Three paths to equality</text>
+
+  <rect x="18" y="73" width="214" height="51" rx="8" fill="#fff" stroke="#425b70"/>
+  <rect x="238" y="73" width="104" height="51" rx="8" fill="#fff" stroke="#425b70"/>
+  <g text-anchor="middle">
+    <text x="125" y="94" class="small">Stored in <tspan class="sql">measures.n</tspan></text>
+    <text x="125" y="114" class="sql">3 <tspan class="small" font-family="system-ui, sans-serif">integer</tspan></text>
+    <text x="290" y="94" class="small">SQL literal</text>
+    <text x="290" y="114" class="sql">3 <tspan class="small" font-family="system-ui, sans-serif">integer</tspan></text>
+  </g>
+  <path class="line" d="M125 124V135H70 M125 135H180"/>
+  <path class="line arrow" d="M70 135V147"/>
+  <path class="line arrow" d="M180 135V147"/>
+  <path class="line arrow" d="M290 124V147"/>
+
+  <rect x="18" y="147" width="104" height="64" rx="8" fill="#e2efff" stroke="#175797"/>
+  <rect x="128" y="147" width="104" height="64" rx="8" fill="#fff" stroke="#425b70"/>
+  <rect x="238" y="147" width="104" height="64" rx="8" fill="#fff" stroke="#425b70"/>
+  <g text-anchor="middle">
+    <text x="70" y="169" class="sql">n</text>
+    <text x="70" y="189" class="small sql">INTEGER</text>
+    <text x="70" y="204" class="small">affinity</text>
+    <text x="180" y="169" class="sql">+n</text>
+    <text x="180" y="195" class="small">No affinity</text>
+    <text x="290" y="169" class="sql">3</text>
+    <text x="290" y="195" class="small">No affinity</text>
+  </g>
+
+  <path class="line arrow" d="M70 211V218H28V293"/>
+  <path class="line arrow" d="M180 211V218H138V293"/>
+  <path class="line arrow" d="M290 211V218H248V293"/>
+  <g text-anchor="middle">
+    <text x="81" y="238"><tspan class="sql">'3'</tspan> text</text>
+    <text x="191" y="238"><tspan class="sql">'3'</tspan> text</text>
+    <text x="301" y="238"><tspan class="sql">'3'</tspan> text</text>
+    <text x="81" y="279" class="small"><tspan class="sql">3</tspan> integer</text>
+  </g>
+  <path class="line arrow" d="M81 244V263"/>
+  <path class="line arrow" d="M81 282V293"/>
+  <path class="line arrow" d="M191 244V293"/>
+  <path class="line arrow" d="M301 244V293"/>
+
+  <rect x="18" y="293" width="104" height="51" rx="8" fill="#d8f3ed" stroke="#00685e"/>
+  <rect x="128" y="293" width="104" height="51" rx="8" fill="#ffebdf" stroke="#963619"/>
+  <rect x="238" y="293" width="104" height="51" rx="8" fill="#ffebdf" stroke="#963619"/>
+  <g text-anchor="middle" class="sql">
+    <text x="70" y="314">3 = 3</text>
+    <text x="180" y="314">3 = '3'</text>
+    <text x="290" y="314">3 = '3'</text>
+    <text x="70" y="335" class="result">1</text>
+    <text x="180" y="335" class="result">0</text>
+    <text x="290" y="335" class="result">0</text>
+  </g>
+  <text x="180" y="363" class="small" text-anchor="middle">Recorded results</text>
+</svg>

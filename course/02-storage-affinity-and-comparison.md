@@ -132,7 +132,15 @@ SELECT n='3', +n='3', 3='3' FROM measures;
 └───────┴────────┴───────┘
 ```
 
-In the first cell, `n` supplies INTEGER affinity. SQLite can compare the stored 3 with the numeric value of `'3'`. In the second, `+n` still supplies the integer 3, but neither operand calls for conversion. An integer and text compare unequal here. The literal pair in the third cell does the same. All three expressions read from the same row, and none changes the stored value. [Conversions before comparison](https://www.sqlite.org/datatype3.html#type_conversions_prior_to_comparison)
+Start at the stored `measures.n` in the diagram and follow its two branches. Then start again at the SQL literal. In each path, check what reaches the equality test on the right and account for its result in the box.
+
+![Two paths from stored n and one from literal 3, with only the first converting the right operand](figures/comparison-affinity.svg)
+
+*The branch at the top shares a stored value. The change lower down happens to a comparison operand.*
+
+The two branches from `measures.n` both deliver integer 3. The bare `n` carries INTEGER affinity, so SQLite converts the right operand `'3'` from text to integer for this comparison. The two integers compare equal, producing the first `1`. Unary `+` leaves the value alone and removes expression affinity, so the right operand stays text and the result is `0`. The unquoted `3` starts from its own literal, independent of the row's `n`. It also has no expression affinity, so the last pair compares integer to text and yields the other `0`. The arrows explain the comparison rules behind the three recorded results. [Conversions before comparison](https://www.sqlite.org/datatype3.html#type_conversions_prior_to_comparison)
+
+What value and storage class remain in `measures.n` after this SELECT? Think back to [the jars from Lesson 006](#store-a-spelling-in-jars). The INSERT there turned `'003'` into integer 3 as it entered `jars.n`. Here the SELECT leaves the stored integer 3 in place.
 
 ## Choose a rule for text equality
 
@@ -184,7 +192,7 @@ Parse error near line 6: no such collation sequence: absent_collation
 └───────┴────────┴───────┘
 ```
 
-Line 6 failed during preparation. The next statement found the original row and returned the same three truth values. Both statements ran during one whole-file load. The historical Python 3.12.7 binding linked to SQLite 3.43.2 reported extended code 257 (`SQLITE_ERROR_MISSING_COLLSEQ`, primary code 1). The native shell printed the diagnostic above. [Historical binding result](../goals/007.md#capabilities-and-evidence) · [Missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq)
+Line 6 failed during preparation. The next statement found the original row and returned the same three truth values. Both statements ran during one whole-file load. The historical Python 3.12.7 binding linked to SQLite 3.43.2 reported extended code 257 (`SQLITE_ERROR_MISSING_COLLSEQ`, primary code 1). The native shell printed the diagnostic above. [Historical binding evidence](../OPERATORS-GUIDE.md#historical-binding-evidence) · [Missing-collation result code](https://www.sqlite.org/rescode.html#error_missing_collseq)
 
 ## Replay and sources
 

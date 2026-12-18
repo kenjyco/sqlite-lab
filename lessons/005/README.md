@@ -6,23 +6,23 @@ Prerequisites: [Lesson 004](../004/README.md).
 
 This exercise requires the built-in text and date functions. Confirm the valid leap-day results on the selected build.
 
-From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-```text
-.mode box
-.headers on
-.nullvalue NULL
-.bail off
-.show
-```
+Start a fresh `:memory:` connection without `-bail`.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
 
-Check the settings and `filename: :memory:` at `.show`. No setup fixture is needed. Load the complete numbered file, or type all its statements in order without `.read`. The deliberate error and recovery are inside that file.
+No fixture is needed. The numbered file includes the deliberate error and recovery. After the error, check the one-cell NULL result and the returned prompt.
 
 The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/01-expressions-null-and-errors.md)
 
 ## [01-scalar-functions-and-errors.sql](01-scalar-functions-and-errors.sql)
 
-Run the whole file on the empty connection.
+Run the whole file on the empty connection. Type all statements in order,
+or use this command only on the file-loading route.
 
 ```text
 .read lessons/005/01-scalar-functions-and-errors.sql
@@ -34,7 +34,7 @@ Check the first result from the file: `3, lan, abc`. [Function explanation](../.
 
 ## Walk across leap day
 
-Check the next two results: `2020-02-29, text`, then `2020-03-01, 2020`. If either valid call reports a missing function, the complete file is unqualified on that build. Read the recorded results instead; do not install an extension for this exercise. [Date context](../../course/01-expressions-null-and-errors.md#functions-transform-values-availability-is-a-separate-question)
+Check that the next two rows are `2020-02-29, text` and `2020-03-01, 2020`, in that order. In the first row, the date advances by one day and `typeof(date('2020-02-28'))` reports `text` for the unshifted date result. In the second row, the date advances by two days and `strftime('%Y','2020-02-28')` formats the original date’s year as text. If either valid call reports a missing function, the complete file is unqualified on that build. Read the recorded results instead; do not install an extension for this exercise. [Date context](../../course/01-expressions-null-and-errors.md#functions-transform-values-availability-is-a-separate-question)
 
 ## Compare invalid input with a missing function
 

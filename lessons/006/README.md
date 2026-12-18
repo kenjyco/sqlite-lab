@@ -4,23 +4,26 @@ How can inserting `'003'` into two columns produce integer `3` in one and text `
 
 Prerequisites: [Lesson 004](../004/README.md).
 
-From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:` for each numbered file. Never switch protection modes mid-session. At each new prompt enter:
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-```text
-.mode box
-.headers on
-.nullvalue NULL
-.bail off
-.show
-```
+Start a fresh `:memory:` connection without `-bail` for each numbered file.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
 
-Check the settings and `filename: :memory:` at `.show`. Use three fresh connections, one for each complete numbered file in order. Only file 02 needs setup, once on its own connection. For typing, enter the same complete fixture and file SQL in the branch order below; omit `.read`.
+Use three connections in order. Only file 02 needs [setup](setup.sql).
+On that connection, enter the complete fixture once and wait for the
+prompt. Stop on any error or unexpected output. Then run the whole file
+on that same connection.
 
 The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/02-storage-affinity-and-comparison.md)
 
 ## [01-literal-storage-classes.sql](01-literal-storage-classes.sql)
 
-Run the whole file on the empty connection.
+Run the whole file on the empty connection. Type all statements in order,
+or use this command only on the file-loading route.
 
 ```text
 .read lessons/006/01-literal-storage-classes.sql
@@ -32,10 +35,15 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 ## [02-stored-affinities.sql](02-stored-affinities.sql)
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/006/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/006/02-stored-affinities.sql
 ```
 
@@ -45,7 +53,8 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 ## [03-type-name-affinity.sql](03-type-name-affinity.sql)
 
-Run the whole file on the empty connection.
+Run the whole file on the empty connection. Type all statements in order,
+or use this command only on the file-loading route.
 
 ```text
 .read lessons/006/03-type-name-affinity.sql
