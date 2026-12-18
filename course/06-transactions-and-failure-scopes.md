@@ -4,7 +4,7 @@
 
 In Chapter 05, an ordered SELECT showed which rows survived an update. Suppose one change succeeds and the next runs into a constraint. Which changes survive the failure? The answer depends on where each change happened and how far SQLite rolled back.
 
-A **transaction** is a unit of work. SQLite starts an implicit transaction for a statement that accesses the database when there is no transaction already running. In these examples, `BEGIN` opens an explicit transaction across statements. A successful `COMMIT` keeps its changes, and a plain `ROLLBACK` discards its pending changes. A read on the same connection can see those changes while the transaction is open. [SQLite transactions](https://www.sqlite.org/lang_transaction.html)
+A **transaction** is a unit of work. SQLite starts an implicit transaction for a statement that accesses the database when there is no transaction already running. A successful implicit transaction commits automatically when its last active statement finishes. In these examples, `BEGIN` opens an explicit transaction across statements. A successful `COMMIT` keeps its changes, and a plain `ROLLBACK` discards its pending changes. A read on the same connection can see those changes while the transaction is open. [SQLite transactions](https://www.sqlite.org/lang_transaction.html)
 
 ## Compare the two ways to end a transaction
 
@@ -182,6 +182,16 @@ Runtime error near line 4: no such savepoint: inner_work
 
 `ROLLBACK TO inner_work` fails because the name was removed. The outer transaction remains open and the plain `ROLLBACK` succeeds. The 4 in this read is the unchanged fixture value. The previous branch, which assigned 6, is the one that shows an outer rollback undoing released work.
 
+Start each trace at `n = 4` for stock id 1. Find the value when `inner_work` is set, then follow the arrows to each read. Which read happens before the outer transaction ends?
+
+![Three savepoint paths with marker lifetimes, transaction outlines and value reads](figures/savepoint-scope.svg)
+
+*Each path starts on its own connection. The outlines trace transaction scope and the read boxes mark recorded results.*
+
+In 01, the dashed rail starts after the write to 5. `ROLLBACK TO` takes the value from 6 back to 5 without ending the rail. The first read of 5 is inside the outer outline while the name still exists. `RELEASE` removes the name, and the second read finds 5 outside the outline after `COMMIT`. In 02, the rail starts at 4 and the value goes straight to 6. The rail ends at `RELEASE`, but the outline continues to plain `ROLLBACK`, which restores 4 before the read. In 03, the value never changes. The error falls beyond the end of the rail, and the outline still reaches plain `ROLLBACK`. The read of 4 comes after that recovery.
+
+Which [savepoint boundary](https://www.sqlite.org/lang_savepoint.html) survives `ROLLBACK TO`, `RELEASE` and plain `ROLLBACK` in these files? For each action, check separately whether `inner_work` can still be named and whether the outer transaction is still open.
+
 ## Locate each row before comparing conflict actions
 
 In [Lesson 019](../lessons/019/README.md), each branch loads its own [stamps fixture](../lessons/019/setup.sql) on a fresh connection. The fixture creates `stamps` with a unique `code` and stores id 1 with code `a` before any `BEGIN`. The first three files then place changes at three different points.
@@ -190,7 +200,15 @@ In [Lesson 019](../lessons/019/README.md), each branch loads its own [stamps fix
 - Id 3 with code `c` is the first proposal in the two-row insert.
 - Id 4 proposes the existing code `a` in that same insert.
 
-Follow those scopes at the `SELECT` in each branch. [SQLite conflict actions](https://www.sqlite.org/lang_conflict.html)
+**Predict.** When id 4 repeats code `a`, how far back does SQLite undo work under ABORT (the default), FAIL or ROLLBACK? Name the ids you expect at the next `SELECT` in each fresh branch.
+
+If the trace controls are available, choose a **Conflict action**. Your first prediction for that action shows where the earlier insert puts id 2. Use **Next** to find the collision. Follow the arrow from id 4 back to id 1. Find id 3 inside the insert and id 2 in the transaction but outside that insert.
+
+Use **Next** again to check which rows and outlines remain at the read. Revise your prediction alongside the result or use **Back** to revisit the moment before the conflict. Changing the action returns to the fixture for a fresh prediction.
+
+Without the controls, make your predictions, read the three cases and follow the outlines in the figure after the three reads. [SQLite conflict actions](https://www.sqlite.org/lang_conflict.html)
+
+<!-- interactive:sqlite.conflict-scope.primary -->
 
 ### Try ABORT
 
@@ -271,6 +289,14 @@ Runtime error near line 3: UNIQUE constraint failed: stamps.code (19)
 
 Only id 1 survives. The conflict action already rolled back the transaction, including the earlier statement that inserted id 2. The survivor read follows that automatic rollback. The source ends there.
 
+![Id 4 collides with fixture id 1 on code a. At SELECT, ABORT leaves ids 1 and 2, FAIL leaves ids 1, 2 and 3, and ROLLBACK leaves id 1.](figures/conflict-scope.svg)
+
+*Drawn outlines show which rows belong to the insert or the transaction. At each recorded read, rows inside a remaining transaction outline are still pending.*
+
+Compare id 3 across the three reads. It disappears with the insert under ABORT, stays inside the open transaction under FAIL and disappears with the whole transaction under ROLLBACK. Id 4 never appears in a read. Follow the two later plain `ROLLBACK` statements in the files. They discard the pending rows, leaving the fixture row on each connection. That later state follows from the transaction rules. Neither file reads it back.
+
+How can the FAIL statement report an error and still leave id 3 visible? If work stopped after that read, what in the figure would tell you that id 3 was still subject to rollback?
+
 ### Skip or replace the conflicting row
 
 On a fresh connection, load the same fixture before running the [IGNORE and REPLACE file](../lessons/019/04-ignore-and-replace.sql). Its statements run without an explicit `BEGIN`. The two writes share that connection with the reads that follow them.
@@ -299,7 +325,7 @@ SELECT id,code FROM stamps ORDER BY id;
 └────┴──────┘
 ```
 
-IGNORE skips the proposal, leaving id 1. For this UNIQUE conflict, REPLACE deletes the conflicting row and inserts the proposed row, so the second read finds id 2. Both statements succeed here. The next chapter uses an explicit update of a matching row and introduces foreign-key checks, which follow their own enforcement rules. [Conflict policy conditions](https://www.sqlite.org/lang_conflict.html)
+IGNORE skips the proposal, leaving id 1. For this UNIQUE conflict, REPLACE deletes the conflicting row and inserts the proposed row, so the second read finds id 2. Both writes succeed here. The shell finishes each statement before starting the next in this file, so each write’s implicit transaction commits without an explicit `COMMIT`. The reads on that same connection show which row owns `a` and do not test durability. The next chapter uses an explicit update of a matching row and introduces foreign-key checks, which follow their own enforcement rules. [Conflict policy conditions](https://www.sqlite.org/lang_conflict.html)
 
 ## Replay and sources
 

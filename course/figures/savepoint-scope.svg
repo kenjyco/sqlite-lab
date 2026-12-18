@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="688" viewBox="0 0 360 516" role="img" aria-labelledby="ss-title ss-desc">
+  <title id="ss-title">When does the marker go?</title>
+  <desc id="ss-desc">Three separate Lesson 018 connections begin with stock id 1 at 4. The outer outlines show open transactions and dashed rails show when inner_work exists. In 01, an update to 5 precedes the savepoint and an update to 6 follows it. ROLLBACK TO inner_work restores 5 and keeps the marker. SELECT reads 5 before RELEASE and again after COMMIT. In 02, the marker is set at 4, then the update sets 6. RELEASE removes the marker, but the outer ROLLBACK still undoes the update. SELECT reads 4. In 03 there is no update. After RELEASE, ROLLBACK TO inner_work reports no such savepoint. The outer transaction stays open until plain ROLLBACK, and SELECT reads the unchanged 4.</desc>
+  <defs>
+    <marker id="ss-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .sql { font-family: ui-monospace, monospace; }
+    .verb text { font-size: 14px; }
+    .heading { font-size: 22px; font-weight: 700; }
+    .scope { fill: #fff; stroke: #175797; }
+    .read { fill: #d8f3ed; stroke: #00685e; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; marker-end: url(#ss-arrow); }
+    .rail { fill: none; stroke: #00685e; stroke-width: 1.6; stroke-dasharray: 4 3; }
+    .error { fill: #963619; }
+  </style>
+  <rect width="360" height="516" rx="12" fill="#f7fafc"/>
+  <text x="20" y="27" class="small">018 / 01–03 · Separate connections</text>
+  <text x="20" y="55" class="heading">When does the marker go?</text>
+  <text x="20" y="77" class="small"><tspan class="sql">stock</tspan> · <tspan class="sql">id = 1</tspan></text>
+
+  <rect x="18" y="133" width="104" height="318" rx="8" class="scope"/>
+  <rect x="128" y="133" width="104" height="177" rx="8" class="scope"/>
+  <rect x="238" y="133" width="104" height="238" rx="8" class="scope"/>
+  <path class="rail" d="M28 216H24V401H28 M138 177H134V254H138 M248 177H244V216H248"/>
+  <rect x="246" y="294" width="88" height="39" rx="5" fill="#ffebdf" stroke="#963619"/>
+
+  <g text-anchor="middle">
+    <g class="small">
+      <text x="70" y="99">01</text><text x="180" y="99">02</text><text x="290" y="99">03</text>
+    </g>
+    <g class="sql">
+      <text x="70" y="119">n = 4</text><text x="180" y="119">n = 4</text><text x="290" y="119">n = 4</text>
+      <text x="70" y="153">BEGIN</text><text x="180" y="153">BEGIN</text><text x="290" y="153">BEGIN</text>
+      <text x="70" y="183">n = 5</text><text x="180" y="221">n = 6</text><text x="70" y="259">n = 6</text>
+      <text x="70" y="444">COMMIT</text>
+    </g>
+    <g class="verb">
+      <text x="70" y="222">SAVEPOINT</text><text x="180" y="183">SAVEPOINT</text><text x="290" y="183">SAVEPOINT</text>
+      <text x="70" y="407">RELEASE</text><text x="180" y="260">RELEASE</text><text x="290" y="222">RELEASE</text>
+      <text x="70" y="293">Rollback to</text><text x="290" y="260">Rollback to</text>
+      <text x="70" y="311" class="sql">inner_work</text><text x="290" y="278" class="sql">inner_work</text>
+      <text x="180" y="300">ROLLBACK</text><text x="290" y="362">ROLLBACK</text>
+    </g>
+    <text x="70" y="337" class="small">Restores 5</text>
+    <text x="290" y="309" class="small error">No such</text>
+    <text x="290" y="326" class="small error">savepoint</text>
+  </g>
+  <path class="line" d="M70 123V133"/>
+  <path class="line" d="M70 157V167"/>
+  <path class="line" d="M70 187V205"/>
+  <path class="line" d="M70 226V242"/>
+  <path class="line" d="M70 263V277"/>
+  <path class="line" d="M70 341V352"/>
+  <path class="line" d="M70 378V391"/>
+  <path class="line" d="M70 411V427"/>
+  <path class="line" d="M70 449V463"/>
+
+  <path class="line" d="M180 123V133"/>
+  <path class="line" d="M180 157V167"/>
+  <path class="line" d="M180 187V204"/>
+  <path class="line" d="M180 225V244"/>
+  <path class="line" d="M180 264V284"/>
+  <path class="line" d="M180 305V324"/>
+
+  <path class="line" d="M290 123V133"/>
+  <path class="line" d="M290 157V167"/>
+  <path class="line" d="M290 187V206"/>
+  <path class="line" d="M290 226V244"/>
+  <path class="line" d="M290 283V294"/>
+  <path class="line" d="M290 333V346"/>
+  <path class="line" d="M290 367V386"/>
+  <g class="read">
+    <rect x="32" y="352" width="76" height="26" rx="6"/>
+    <rect x="22" y="463" width="96" height="26" rx="6"/>
+    <rect x="132" y="324" width="96" height="26" rx="6"/>
+    <rect x="242" y="386" width="96" height="26" rx="6"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="70" y="370">Read 5</text><text x="70" y="481">Read 5</text>
+    <text x="180" y="342">Read 4</text><text x="290" y="404">Read 4</text>
+  </g>
+  <path class="rail" d="M132 420H153"/>
+  <text x="161" y="425" class="small"><tspan class="sql">inner_work</tspan> exists</text>
+  <rect x="132" y="438" width="21" height="13" rx="3" class="scope"/>
+  <text x="161" y="450" class="small">Outer transaction open</text>
+</svg>

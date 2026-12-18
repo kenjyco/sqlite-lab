@@ -4,18 +4,33 @@ The stock fixture gives id 1 quantity 4. Inspect the UPDATE in the numbered SQL 
 
 Prerequisites: [Lesson 015](../015/README.md).
 
-From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-Use a fresh literal `:memory:` connection for each numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
+Start a fresh `:memory:` connection without `-bail` for each numbered file.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
+
+For safe typing, enter the complete [fixture](setup.sql) once. Wait for the
+prompt and stop on any error or unexpected output. Then type the whole
+numbered file on that connection.
+After a deliberate error, check the recovery result and the returned prompt.
 
 ## [01-rollback.sql](01-rollback.sql)
 
 ROLLBACK restores the first quantity to 4. The second stays at 7.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/017/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/017/01-rollback.sql
 ```
 
@@ -25,10 +40,15 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 COMMIT retains the change to 8. The second quantity stays at 7.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/017/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/017/02-commit.sql
 ```
 
@@ -38,10 +58,15 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 The duplicate insert fails after the update. The open transaction sees `(1,8), (2,7)`. ROLLBACK restores `(1,4), (2,7)`.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/017/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/017/03-error-and-recovery.sql
 ```
 

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="688" viewBox="0 0 360 516" role="img" aria-labelledby="cs-title cs-desc">
+  <title id="cs-title">How far does the undo go?</title>
+  <desc id="cs-desc">Lesson 019 files 01 to 03, each on a fresh connection. Fixture id 1 has code a and is outside the transaction. Earlier id 2 with code b is inside the transaction, and one nested insert proposes id 3 with code c and id 4 with code a. The arrow from id 4 points to the duplicate code a on id 1. At the recorded SELECT, ABORT has undone the insert and shows ids 1 and 2, with id 2 pending. FAIL shows ids 1, 2 and 3, with ids 2 and 3 pending. ROLLBACK has ended the transaction and shows only id 1. The ABORT and FAIL files then explicitly roll back. Neither reads again.</desc>
+  <defs>
+    <marker id="cs-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .heading { font-size: 22px; font-weight: 700; }
+    .label { font-weight: 700; }
+    .row { font: 16px ui-monospace, monospace; text-anchor: middle; }
+    .fixture { fill: #fff; stroke: #425b70; }
+    .transaction { fill: #e2efff; stroke: #175797; stroke-width: 1.5; }
+    .insert { fill: #fff; stroke: #425b70; stroke-dasharray: 5 3; }
+    .pending { fill: #d8f3ed; stroke: #00685e; }
+    .collision { fill: #ffebdf; stroke: #963619; }
+    .path { fill: none; stroke: #132e46; stroke-width: 1.5; stroke-linejoin: round; }
+    .arrow { marker-end: url(#cs-arrow); }
+  </style>
+  <rect width="360" height="516" rx="12" fill="#f7fafc"/>
+  <text x="20" y="26" class="small">019 / 01–03</text>
+  <text x="20" y="54" class="heading">How far does the undo go?</text>
+
+  <text x="28" y="92">Fixture before BEGIN</text>
+  <rect x="237" y="70" width="76" height="28" rx="5" class="fixture"/>
+  <text x="275" y="89" class="row">1 · a</text>
+  <text x="241" y="112" class="small">Same code a</text>
+  <rect x="19" y="116" width="323" height="95" rx="8" class="transaction"/>
+  <text x="30" y="139" class="label">Transaction</text>
+  <text x="33" y="161" class="small">Earlier insert</text>
+  <rect x="33" y="167" width="70" height="28" rx="5" class="pending"/>
+  <text x="68" y="186" class="row">2 · b</text>
+  <rect x="127" y="143" width="195" height="59" rx="6" class="insert"/>
+  <text x="139" y="161" class="small">One insert proposes</text>
+  <rect x="141" y="167" width="72" height="28" rx="5" class="fixture"/>
+  <text x="177" y="186" class="row">3 · c</text>
+  <rect x="235" y="167" width="72" height="28" rx="5" class="collision"/>
+  <text x="271" y="186" class="row">4 · a</text>
+  <path class="path arrow" d="M307 181H331V84H316"/>
+
+  <text x="40" y="236" class="label">Recorded at SELECT</text>
+  <path class="path" d="M20 220V450"/>
+  <path class="path arrow" d="M20 256H35"/>
+  <path class="path arrow" d="M20 353H35"/>
+  <path class="path arrow" d="M20 450H35"/>
+
+  <text x="44" y="262" class="label">ABORT</text>
+  <text x="134" y="262">Insert undone</text>
+  <rect x="44" y="277" width="64" height="29" rx="5" class="fixture"/>
+  <text x="76" y="297" class="row">1 · a</text>
+  <rect x="120" y="271" width="222" height="41" rx="7" class="transaction"/>
+  <rect x="129" y="277" width="55" height="29" rx="5" class="pending"/>
+  <text x="156.5" y="297" class="row">2 · b</text>
+  <text x="197" y="297" class="small">Open · pending</text>
+  <text x="44" y="332" class="small">Later ROLLBACK ends the transaction</text>
+
+  <text x="44" y="359" class="label">FAIL</text>
+  <text x="134" y="359">Keeps id 3</text>
+  <rect x="44" y="374" width="64" height="29" rx="5" class="fixture"/>
+  <text x="76" y="394" class="row">1 · a</text>
+  <rect x="120" y="368" width="222" height="41" rx="7" class="transaction"/>
+  <rect x="129" y="374" width="55" height="29" rx="5" class="pending"/>
+  <text x="156.5" y="394" class="row">2 · b</text>
+  <rect x="191" y="374" width="55" height="29" rx="5" class="pending"/>
+  <text x="218.5" y="394" class="row">3 · c</text>
+  <text x="258" y="394" class="small">Pending</text>
+  <text x="44" y="429" class="small">Later ROLLBACK ends the transaction</text>
+
+  <text x="44" y="456" class="label">ROLLBACK</text>
+  <text x="152" y="456">Transaction ended</text>
+  <rect x="44" y="471" width="64" height="29" rx="5" class="fixture"/>
+  <text x="76" y="491" class="row">1 · a</text>
+  <text x="120" y="491" class="small">Outside the transaction</text>
+</svg>

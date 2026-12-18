@@ -1,21 +1,36 @@
 # Conflict actions and rollback scope
 
-Inspect [setup.sql](setup.sql). Stamp 1 exists before BEGIN. In the first three branches, stamp 2 is inserted after BEGIN and stamp 3 is proposed before stamp 4 repeats the unique code `a`. Which of these three levels of work survives each conflict policy?
+Inspect [setup.sql](setup.sql). The fixture stores stamp 1 with code `a` before `BEGIN`. In each of the first three branches, a separate `INSERT` inside the transaction adds stamp 2 with code `b`. One two-row `INSERT` then proposes stamp 3 with code `c` and stamp 4 with the duplicate code `a`. Which ids do you expect to see at the next `SELECT` under each of the three conflict policies (`ABORT`, `FAIL` and `ROLLBACK`)?
 
 Prerequisites: [Lesson 017](../017/README.md) and [Lesson 018](../018/README.md).
 
-From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-Use a fresh literal `:memory:` connection for each numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
+Start a fresh `:memory:` connection without `-bail` for each numbered file.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
+
+For safe typing, enter the complete [fixture](setup.sql) once. Wait for the
+prompt and stop on any error or unexpected output. Then type the whole
+numbered file on that connection.
+After a deliberate error, check the recovery result and the returned prompt.
 
 ## [01-abort-conflict.sql](01-abort-conflict.sql)
 
 OR ABORT undoes the failing two-row statement. IDs 1 and 2 survive up to the explicit rollback.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/019/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/019/01-abort-conflict.sql
 ```
 
@@ -25,10 +40,15 @@ Enter `.quit` and wait for status 1 before opening the next connection.
 
 OR FAIL preserves the earlier row of the failing statement. IDs 1, 2 and 3 are visible before rollback.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/019/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/019/02-fail-conflict.sql
 ```
 
@@ -38,10 +58,15 @@ Enter `.quit` and wait for status 1 before opening the next connection.
 
 OR ROLLBACK undoes the transaction, including the earlier separate insert. Only ID 1 survives.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/019/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/019/03-rollback-conflict.sql
 ```
 
@@ -51,10 +76,17 @@ Enter `.quit` and wait for status 1 before opening the next connection.
 
 IGNORE skips the conflicting proposal and leaves ID 1. REPLACE deletes the conflicting row and inserts ID 2. These policies apply here to uniqueness conflicts. Foreign-key violations have separate enforcement rules.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+There is no `BEGIN` in this file. SQLite commits each write’s implicit transaction when the statement finishes, so the file needs no explicit `COMMIT`. Each `SELECT` shows which row owns `a` on the same memory connection. These reads do not test durability. See [Skip or replace the conflicting row](../../course/06-transactions-and-failure-scopes.md#skip-or-replace-the-conflicting-row).
+
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/019/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/019/04-ignore-and-replace.sql
 ```
 
