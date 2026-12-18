@@ -1,25 +1,64 @@
 # JSON text and SQL values
 
-Two expressions can display the same `2`. Use `typeof` to predict which expression produces JSON text and which produces an SQL integer.
+Prerequisites: [Predict scalar and correlated subquery results](../011/README.md) · [Predict unknown in a predicate](../003/README.md) · [Derive column affinity and identify stored types](../006/README.md).
 
-Use a build qualified for json_valid, json_extract, both arrow operators and json_each on valid input. SQLite 3.38.0 introduced the arrows and made JSON default-on. A build may omit these features. Keep the whole route as a prediction if any is unavailable.
+Two expressions can display the same `2`. Predict which one produces JSON
+text and which produces an SQL integer. How could `typeof` settle it?
 
-From the clone root, qualify the input route with the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, use a confined non-safe shell without `-bail` and the literal `.read` commands below. For safe typed input, use the separately qualified safe shell and type the complete fixture, when required, followed by the complete numbered file in order; do not type `.read`. Typed diagnostic line numbers may differ.
+From the course folder, [qualify the executable and your input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+SQLite 3.38.0 introduced the arrows and made JSON available by default.
+Builds can omit support. If you cannot qualify startup or the check below fails,
+[follow the recorded example](../../course/13-json-fts5-and-rtree.md#json-representation-and-sql-value-are-not-interchangeable)
+by reading.
 
-Use a fresh literal `:memory:` connection for the numbered file. Set `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to verify the display settings and literal memory filename. Set `.bail off` directly; `.show` does not report it. The recovery rows and returned prompt separately verify continuation after an error. This lesson has no fixture. Continue after an intentional error to the next in-file statement.
+For **each** session here, start a fresh literal `:memory:` connection
+without `-bail`. There is no fixture.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off`
+directly. Use `.show` to check the display and `filename: :memory:`.
+
+## Check JSON support with safe typing
+
+In a fresh, qualified safe shell, type just lines 1–4 of the
+[numbered file](01-json-values-and-malformed-input.sql), shown here in order.
+
+```sql
+SELECT json_valid('{"n":1}');
+SELECT json_extract('{"n":1}','$.n'),typeof(json_extract('{"n":1}','$.n'));
+SELECT '{"n":2}' -> '$.n', typeof('{"n":2}' -> '$.n'), '{"n":2}' ->> '$.n', typeof('{"n":2}' ->> '$.n');
+SELECT key,value FROM json_each('[4,7]') ORDER BY CAST(key AS INTEGER);
+```
+
+1. `json_valid` returns `1`.
+2. `json_extract` returns `1` with type `integer`.
+3. `->` returns `2` with type `text`. `->>` returns `2` with type `integer`.
+4. `json_each` supplies array indices as keys. Expect `(0,4)` then `(1,7)`
+   under `key,value` because the query orders by the numeric key.
+
+Enter `.quit` and wait for status 0. Proceed with safe typing only if all
+four results match and there were no diagnostics.
+
+**File loading is separate.** Use it only with a separately confined
+non-safe launch and prior local evidence of the same four results for
+that build and input route. A safe typing check qualifies only that route.
 
 ## [01-json-values-and-malformed-input.sql](01-json-values-and-malformed-input.sql)
 
-JSON validation gives 1 and extraction gives an integer. The arrows give text 2 and integer 2. Array expansion preserves the ordered 4, 7. JSON null and a missing path each extract as SQL NULL. Malformed extraction fails, then json_valid('bad') returns 0.
-
-Run the whole file on the empty connection.
+Start another fresh session as above. In safe mode, type **all seven
+lines** of the linked file once, starting at line 1. Continue after the
+deliberate error on line 6. Only on the qualified file-loading route,
+use this command instead.
 
 ```text
 .read lessons/035/01-json-values-and-malformed-input.sql
 ```
 
-At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
+Check the first four results again. Line 5 returns `NULL, NULL, 0`.
+Both a JSON null and a missing path give SQL NULL here. The last column
+flags invalid text. Line 6 tries to extract from that text and reports
+`malformed JSON`. Line 7 calls `json_valid('bad')` again and returns `0`,
+showing that this session continued. Diagnostic line numbers can vary.
 
-Prerequisites: [Predict scalar and correlated subquery results](../011/README.md) · [Predict unknown in a predicate](../003/README.md) · [Derive column affinity and identify stored types](../006/README.md).
+At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Closing the connection discards its memory database.
 
 [Course chapter](../../course/13-json-fts5-and-rtree.md) · [Lesson 036](../036/README.md)

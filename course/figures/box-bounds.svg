@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="760" viewBox="0 0 360 570" role="img" aria-labelledby="bb-title bb-desc">
+  <title id="bb-title">Trace the point and check the bounds</title>
+  <desc id="bb-desc">Lesson 037. All four tests must pass for a stored box to contain the point. The left edge tests minx ≤ x, the right edge tests maxx ≥ x, the bottom edge tests miny ≤ y, and the top edge tests maxy ≥ y. Original (1,1) is inside box 1 at 0..2 on both axes and outside box 2 at 5..6, so the SELECT returns id 1. In a separate run box 1 moves to 3..4 on both axes and the SELECT succeeds with no rows. Hypothetically (2,1) lies on the highlighted original right edge of box 1. There maxx = x = 2 passes the inclusive right-edge test, so id 1 would still match. In a separate empty table the proposed minx=2 is to the right of maxx=1, with miny=0 and maxy=1. No rectangle is stored. The INSERT gives rtree constraint failed: boxes.(minx&lt;=maxx) (19), then the successful SELECT count(*) returns 0.</desc>
+  <defs>
+    <marker id="bb-arrow" viewBox="0 0 7 8" refX="7" refY="4" markerWidth="7" markerHeight="8" orient="auto">
+      <path d="M0 0L7 4L0 8Z" fill="#963619"/>
+    </marker>
+    <g id="bb-plane">
+      <path d="M28 30V124H138" class="line"/>
+      <path d="M25 34H28M25 64H28M25 94H28M58 124V128M88 124V128M118 124V128" class="line"/>
+      <g class="small">
+        <text x="12" y="39">6</text><text x="12" y="69">4</text><text x="12" y="99">2</text>
+        <text x="20" y="142">0</text><text x="54" y="142">2</text><text x="84" y="142">4</text><text x="114" y="142">6</text>
+        <text x="37" y="42">y</text><text x="140" y="129">x</text>
+      </g>
+      <rect x="103" y="34" width="15" height="15" class="comparison"/>
+      <path d="M119 42H125" class="line"/><text x="129" y="48">2</text>
+    </g>
+    <g id="bb-original">
+      <rect x="28" y="94" width="30" height="30" class="kept"/>
+      <path d="M43 86V94" class="line"/><text x="39" y="82">1</text>
+    </g>
+    <path id="bb-point" d="M0 -5L5 0L0 5L-5 0Z" fill="#132e46"/>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .heading { font-size: 23px; font-weight: 700; }
+    .case { font-size: 17px; font-weight: 700; }
+    .outcome { font-weight: 700; }
+    .literal { font-family: ui-monospace, monospace; }
+    .panel { fill: #fff; stroke: #425b70; }
+    .line { fill: none; stroke: #425b70; stroke-width: 1.4; }
+    .comparison { fill: #e2efff; stroke: #175797; stroke-width: 1.5; stroke-dasharray: 4 2; }
+    .kept { fill: #d8f3ed; stroke: #00685e; stroke-width: 1.5; }
+    .edge { fill: none; stroke: #00685e; stroke-width: 3.5; }
+    .equality { fill: #00685e; font-weight: 700; }
+    .failure { fill: #963619; }
+  </style>
+  <rect width="360" height="570" rx="12" fill="#f7fafc"/>
+  <text x="16" y="27" class="small">037 / 01–03</text>
+  <text x="16" y="55" class="heading">Trace the point</text>
+
+  <g>
+    <rect x="16" y="68" width="328" height="81" rx="8" class="panel"/>
+    <text x="28" y="91" class="outcome">All four must pass for a stored box</text>
+    <text x="28" y="114">Left<tspan x="92" class="literal">minx ≤ x</tspan></text>
+    <text x="198" y="114">Right<tspan x="252" class="literal">maxx ≥ x</tspan></text>
+    <text x="28" y="136">Bottom<tspan x="92" class="literal">miny ≤ y</tspan></text>
+    <text x="198" y="136">Top<tspan x="252" class="literal">maxy ≥ y</tspan></text>
+  </g>
+
+  <g transform="translate(16 161)">
+    <rect width="158" height="193" rx="8" class="panel"/>
+    <text x="79" y="23" text-anchor="middle" class="case">Original</text>
+    <use href="#bb-plane"/><use href="#bb-original"/><use href="#bb-point" x="43" y="109"/>
+    <use href="#bb-point" x="48" y="156"/><text x="60" y="161" class="small literal">(1,1)</text>
+    <text x="79" y="182" text-anchor="middle" class="outcome">SELECT → id 1</text>
+  </g>
+  <g transform="translate(186 161)">
+    <rect width="158" height="193" rx="8" class="panel"/>
+    <text x="79" y="23" text-anchor="middle" class="case">Moved box 1</text>
+    <use href="#bb-plane"/>
+    <rect x="73" y="64" width="15" height="15" class="comparison"/>
+    <path d="M89 72H96" class="line"/><text x="100" y="78">1</text>
+    <use href="#bb-point" x="43" y="109"/>
+    <use href="#bb-point" x="48" y="156"/><text x="60" y="161" class="small literal">(1,1)</text>
+    <text x="79" y="182" text-anchor="middle" class="outcome">SELECT → no rows</text>
+  </g>
+  <g transform="translate(16 363)">
+    <rect width="158" height="193" rx="8" class="panel"/>
+    <text x="79" y="23" text-anchor="middle" class="case">Hypothetical edge</text>
+    <use href="#bb-plane"/><use href="#bb-original"/>
+    <path d="M58 94V124" class="edge"/>
+    <use href="#bb-point" x="58" y="109"/><text x="68" y="114" class="small literal">(2,1)</text>
+    <text x="79" y="161" text-anchor="middle" class="literal equality">maxx = x = 2</text>
+    <text x="79" y="182" text-anchor="middle" class="outcome">Would match id 1</text>
+  </g>
+  <g transform="translate(186 363)">
+    <rect width="158" height="193" rx="8" class="panel"/>
+    <text x="79" y="23" text-anchor="middle" class="case">Reversed bounds</text>
+    <text x="79" y="46" text-anchor="middle" class="small">Proposed x endpoints</text>
+    <path d="M20 79H140 M43 74V84 M115 74V84" class="line"/>
+    <text x="43" y="68" text-anchor="middle" class="small literal">maxx=1</text>
+    <text x="115" y="68" text-anchor="middle" class="small literal">minx=2</text>
+    <path d="M115 92H43" fill="none" stroke="#963619" stroke-width="1.6" marker-end="url(#bb-arrow)"/>
+    <text x="79" y="116" text-anchor="middle" class="small literal">miny=0 maxy=1</text>
+    <text x="79" y="143" text-anchor="middle" class="outcome failure">INSERT error (19)</text>
+    <path d="M79 147V155" class="line"/>
+    <rect x="9" y="155" width="140" height="30" rx="5" class="line" stroke-dasharray="4 3"/>
+    <text x="79" y="175" text-anchor="middle" class="literal">count(*) = 0</text>
+  </g>
+</svg>

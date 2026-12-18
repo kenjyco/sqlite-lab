@@ -1,21 +1,30 @@
 # FTS5 token matching
 
-Open [setup.sql](setup.sql) and the numbered SQL files. One note says `blue lake`. Predict what a search for the token `blue` will find and what whole-body equality with `blue` will find.
+Prerequisites: [Count inner and outer join rows](../010/README.md) · [Separate index eligibility from results and enforcement](../032/README.md).
 
-Require built-in FTS5 with the unicode61 tokenizer. On each fresh connection check that setup creates the virtual table without a diagnostic. Complete the first MATCH and check its rowid before opening the later branches. An unavailable tokenizer or module parks this elective. Leave FTS5’s module-owned shadow tables alone.
+From the supplied course folder, use the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt) to choose one input route and qualify the selected executable and exact launch before starting SQLite. Both typed SQL and file loading require qualified confined **non-safe** startup here. Qualify file loading separately for the exact reviewed literal `.read` inputs. Stay on the chosen route for the session. The recorded module runs did not use safe mode. Safe-mode execution remains unverified and would need separate local qualification. Typing the SQL alone does not establish it.
 
-From the clone root, qualify the input route with the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, use a confined non-safe shell without `-bail` and the literal `.read` commands below. For typed input, use the same qualified confined **non-safe** shell and type the complete fixture followed by the complete numbered file in order; do not type `.read`. Typed diagnostic line numbers may differ. The accepted module runs did not use safe mode. Safe-mode execution is unverified and needs separate local qualification; typing the SQL alone does not establish it.
+Read [setup.sql](setup.sql) and the numbered SQL files. One note says `blue lake`. Predict what a search for the token `blue` will find and what whole-body equality with `blue` will find. Require built-in FTS5 with the unicode61 tokenizer. An unavailable tokenizer or module parks this elective. Leave FTS5’s module-owned shadow tables alone.
 
-Use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to verify the display settings and literal memory filename. Set `.bail off` directly; `.show` does not report it. The recovery rows and returned prompt separately verify continuation after an error. Keep the fixture and its numbered file on the same connection. Continue after an intentional error to the next in-file statement.
+For each numbered file, open a fresh literal `:memory:` connection using the qualified launch without `-bail`. At the prompt, enter `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to check the display settings and `filename: :memory:` as on the recorded build. Set `.bail off` directly because `.show` does not report it.
+
+Once those checks are complete, either type the complete reviewed setup SQL without `.read`, or load it with the fixture’s literal `.read` command for that branch below. Use setup exactly once on each connection. Wait for the prompt to return and require successful creation of the virtual table without a diagnostic. Setup prints no rows, so stop on any error or unexpected output. Only then type or load the complete numbered SQL on the same connection, following the same route. The literal `.read` commands below are for file loading only.
+
+Complete the first MATCH and require rowid 1 before opening the later branches. Continue after an intentional error to the next in-file statement. The recovery rows and returned prompt verify continuation. Typed diagnostic line numbers may differ.
 
 ## [01-match-green.sql](01-match-green.sql)
 
 MATCH finds token green in rowid 1. Require this baseline hit before continuing to the other files.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/036/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/036/01-match-green.sql
 ```
 
@@ -25,10 +34,15 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 MATCH finds blue in rowid 2. Equality against the whole body finds zero rows.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/036/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/036/02-match-versus-equality.sql
 ```
 
@@ -40,15 +54,18 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 The malformed MATCH string fails. The valid green query still returns rowid 1.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/036/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/036/03-malformed-match.sql
 ```
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
-
-Prerequisites: [Count inner and outer join rows](../010/README.md) · [Separate index eligibility from results and enforcement](../032/README.md).
 
 [Course chapter](../../course/13-json-fts5-and-rtree.md) · [Lesson 037](../037/README.md)

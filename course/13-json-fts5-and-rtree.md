@@ -33,9 +33,10 @@ after running the file. Quit and wait before a new branch.
 
 ## JSON representation and SQL value are not interchangeable
 
-[Lesson 035](../lessons/035/README.md) has one file and no fixture. Qualify
-`json_valid`, `json_extract`, both arrows and `json_each` on valid input before
-this complete route. JSON became default-on and arrows were introduced in
+[Lesson 035](../lessons/035/README.md) has one file and no fixture. For safe
+typing, [check the four valid statements](../lessons/035/README.md#check-json-support-with-safe-typing)
+first. Close that session before trying the whole file on a fresh connection.
+File loading requires its own qualification. JSON became default-on and arrows were introduced in
 3.38.0, but builds may omit support. An unsupported route remains a prediction.
 
 The first two lines of [01-json-values-and-malformed-input.sql](../lessons/035/01-json-values-and-malformed-input.sql) are exactly:
@@ -180,10 +181,19 @@ SELECT id FROM boxes WHERE minx<=1 AND maxx>=1 AND miny<=1 AND maxy>=1 ORDER BY 
 ```
 
 **Predict.** Sketch both boxes and the point `(1,1)`. Which of the four closed
-inequalities tests each edge? Does contact with an edge count?
+inequalities tests each edge? Does contact with an edge count? Pick the IDs
+you expect the SELECT to return before checking the result.
 
-**Recorded observation.** Creation succeeded and the ordinary SELECT returned
-**1** under `id`. Box 1 spans 0..2 in both directions; box 2 spans 5..6. The
+Mark `(1,1)` on your paper sketch with a diamond, as in the drawing. Trace
+its x and y positions against both ends of each box's span. A box needs all
+four tests to pass. Once you've checked your prediction, compare what changes
+when you move box 1 and when you keep the original boxes and put the point
+exactly on the edge.
+
+<!-- interactive:sqlite.box-bounds.primary -->
+
+**Recorded observation.** In 037/01, creation succeeded and the SELECT with
+the original boxes returned **1** under `id`. Box 1 spans 0..2 in both directions; box 2 spans 5..6. The
 inclusive inequalities describe containment of this point. They do not trace
 a tree traversal or measure its benefit. Require this hit before later branches.
 
@@ -218,8 +228,27 @@ returned **0**. Both waited statuses were **1**. This is a constraint error,
 followed by a successful survivor check; it is neither a NULL row nor an empty
 SELECT substituted for the failure.
 
-R*Tree's documented representation uses 64-bit integer IDs and 32-bit floating
-coordinates. When rounding is necessary, lower bounds round down and upper
+![Original (1,1) returns id 1, moved box returns no rows, hypothetical edge (2,1) still matches box 1, and reversed x bounds give an INSERT error followed by count 0](figures/box-bounds.svg)
+
+*Follow the diamond across the three containment drawings, then read the proposed endpoints separately from the stored count.*
+
+For each stored box, compare the point's x with `minx <= x` and `maxx >= x`,
+then compare its y with `miny <= y` and `maxy >= y`. At `(1,1)` all four pass
+for original box 1. The lower bounds of box 2 are both 5, so that box misses.
+After the move, even box 1's lower bounds are above the point. In the
+hypothetical drawing, only the point changes. At `(2,1)`, box 1 still matches
+because `maxx >= 2` accepts equality. That edge result is derived, not recorded.
+The reversed endpoints belong to a separate proposal for an empty table.
+There is no rectangle to test in that case. The INSERT fails before the
+successful count query reads zero stored boxes on the same connection.
+
+**Transfer.** If a reader reports only “nothing matched,” which output would
+let you tell whether a containment SELECT succeeded or an INSERT was rejected?
+
+Ordinary [SQLite REAL values](https://www.sqlite.org/floatingpoint.html)
+use 64-bit floating point. R*Tree uses 64-bit integer IDs and 32-bit
+floating-point coordinates. Both floating-point formats can approximate
+a value. When a coordinate needs rounding, lower bounds round down and upper
 bounds round up. That can add overlap candidates; contained-within searches
 may need expanded query bounds to avoid excluding candidates through roundoff.
 Our small integer coordinates are exactly representable, so this is a
