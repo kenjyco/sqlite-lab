@@ -108,6 +108,10 @@ SELECT id,sum(v) OVER(ORDER BY k RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT R
 
 **Predict.** Which rows tie on k? Sum their v values together. Then calculate rank with its ties and row_number with its own tie-breaker.
 
+Start with current id 1 and write down two sets of contributing ids, one for `ROWS` ordered by `id` and one for `RANGE` ordered by `k`. If the controls are available, select the current row and predict both sets before choosing Reveal. Follow the value paths inside each frame to its sum. Then try id 2 and see which frame endpoint had to move. You can trace the same paths in the figure below the recorded rows.
+
+<!-- interactive:sqlite.window-frames.primary -->
+
 **Recorded rows**, transcribed from the second native result; headings shortened here without changing cells:
 
 | id | RANGE sum | rank | row number |
@@ -116,9 +120,15 @@ SELECT id,sum(v) OVER(ORDER BY k RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT R
 | 2 | 3 | 1 | 2 |
 | 3 | 6 | 3 | 3 |
 
-Both k=1 peers see v=1 and v=2 in their frames, so both sums are 3. The k=2 row's frame contains all three values and sums to 6. Peer inclusion does not collapse the two output rows.
+![ROWS ordered by id and RANGE ordered by k reach different endpoints at current id 1 and give sums 1 and 3. Both reach id 2 at current id 2 and id 3 at current id 3, giving sums 3 and 6.](figures/window-frames.svg)
+
+*Follow each frame outline to its endpoint and then along the connector to its sum. The paths explain which values contribute to the recorded sums.*
+
+In the RANGE window, both k=1 peers see v=1 and v=2 in their frames, so both sums are 3. The k=2 row's frame contains all three values and sums to 6. Peer inclusion does not collapse the two output rows.
 
 Rank orders by k alone: the two peers share rank 1, and the next rank is 3 because two rows precede it. Row number uses its own ORDER BY k,id, whose distinct fixture ids break that window's ties. That extra id does not alter sum's or rank's ordering. The final ORDER BY id controls display and does not determine peer membership.
+
+Why does the `RANGE` sum for id 1 already count id 2? Trace that early contribution using `k`, then ask whether changing just the final display order could remove it.
 
 This comparison changes **both ordering and frame type**: ROWS/id versus RANGE/k. It is not an isolated measurement of ROWS against RANGE. As prediction-only reasoning from the documented peer rule, adding id to the RANGE ordering would split these fixture peers and change the frame membership. That query is not part of the executed source.
 
@@ -131,7 +141,7 @@ SELECT column1 FROM (VALUES(1),(2)) WHERE row_number() OVER(ORDER BY column1)=1;
 SELECT column1 FROM (VALUES(1),(2)) ORDER BY column1;
 ```
 
-**Predict.** Will the first SELECT return one chosen row or report an invalid placement? The next SELECT contains no window call: what should it read?
+**Predict.** Will the first SELECT return one chosen row or report an invalid placement? Where do the next SELECT's rows come from, and what would a successful read establish after the error?
 
 **Recorded diagnostic (stderr)**
 
@@ -152,7 +162,9 @@ Parse error near line 7: misuse of window function row_number()
 └─────────┘
 ```
 
-SQLite permits a window call in the result list or ORDER BY. Here WHERE rejects the call, then the independent ordered VALUES input returns 1 and 2. This last query is recovery evidence of continued SQL execution, not a readback of the steps table. A named inner query with an outer filter is the composition idea to consider when filtering a calculated result. That is design reasoning, not another executed replacement query.
+SQLite permits a window call in the result list or ORDER BY. The call in WHERE is rejected. The next SELECT builds a fresh `VALUES(1),(2)` row source and orders its two rows by `column1`. The result shows that the same connection could execute another statement after the diagnostic. The two rows come entirely from the literals, so this read tells us nothing about the contents of the three-row `steps` fixture after the error.
+
+To filter on a window result, consider calculating it in a named inner query and applying the filter in the outer query. That design is a reading exercise here. The file does not run a replacement query.
 
 ## Reasoning checkpoint
 
