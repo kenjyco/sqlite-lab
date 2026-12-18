@@ -62,6 +62,8 @@ SELECT rowid,id FROM cards ORDER BY rowid;
 `INT PRIMARY KEY` leaves the declared key separate from the hidden rowid. In this ordinary table, both declared keys can be NULL. SQLite assigned hidden rowids 1 and 2, which still distinguish the stored rows.
 
 The rest of the same file tests two more declarations. The first uses a text primary key. The second uses the name `rowid` for a declared column.
+Here `count(*)` counts rows, including rows whose key is NULL. You can
+check how many inserts succeeded without needing a non-NULL key to count.
 
 ```sql
 CREATE TABLE labels(code TEXT PRIMARY KEY);
@@ -89,9 +91,17 @@ SELECT rowid,_rowid_ FROM shadow;
 └───────┴───────┘
 ```
 
-The TEXT primary key also admitted two NULLs. This behavior applies to the nullable keys in the ordinary non-STRICT rowid tables shown here. An INTEGER PRIMARY KEY alias always resolves to the row's integer identity. A separate key can explicitly require NOT NULL. [Chapter 09](09-strict-and-generated-columns.md) covers STRICT and WITHOUT ROWID tables, which impose primary-key rules of their own.
+Trace `id` and `rowid` in the first `cards` table, then find both NULL keys in the second `cards` table. In `shadow`, follow `rowid` and `_rowid_` and match each endpoint to one of the two identically headed result columns.
 
-In `shadow`, the declared column takes over the spelling `rowid`. The unshadowed name `_rowid_` still reaches the hidden integer identity. The shell's headings happen to match. Here the SQL expressions and the two values tell you which is which. [SQLite rowid and column declarations](https://www.sqlite.org/lang_createtable.html)
+![Two names converge on rowid 7, two NULL keys sit beside rowids 1 and 2, and shadow has two distinct name paths](figures/rowid-names.svg)
+
+*Two names can reach one rowid. A declared key or a column named `rowid` can also have a value of its own.*
+
+The arrows in file 01 converge on one integer identity. The `id INTEGER PRIMARY KEY` alias explains the two 7s in the earlier box. File 02 starts on a fresh connection. Its `cards` outline encloses both rows with the declared `id` set to NULL, each beside its own hidden integer identity. The separate `labels` table also admitted two NULLs in its TEXT primary key, as its count of 2 shows. These nullable keys are in ordinary non-STRICT rowid tables. A separate key can explicitly require NOT NULL.
+
+The last outline is the separate `shadow` table from file 02. Its two arrows explain the `label` and `1` in the box. The declared TEXT column takes over the spelling `rowid`, while `_rowid_` still reaches the hidden integer identity. The shell's headings happen to match. The SQL expressions tell you which value each name reaches. [SQLite rowid and column declarations](https://www.sqlite.org/lang_createtable.html)
+
+Could the two `INT PRIMARY KEY` values still be stored as NULL under STRICT rules? Which arrows to a hidden identity would lose their target in a WITHOUT ROWID table? Carry those questions into [Chapter 09](09-strict-and-generated-columns.md#without-rowid-changes-identity-not-rigid-typing).
 
 ### Try a key twice
 
@@ -339,6 +349,12 @@ The first UPDATE finds id 1 and proposes a NULL for its quantity. SQLite rejects
 ## Ask SQLite to allocate the next identity
 
 [Lesson 016](../lessons/016/README.md) varies the declaration of a `ticket` table. The first two files insert ids 1 and 2, delete id 2, then INSERT without supplying an id. Each file creates its table on a fresh connection.
+
+SQLite groups writes into **transactions**. Here there is no explicit
+`BEGIN`. Each completed write commits on its own before the next one
+starts. So deleting ticket 2 is a later change to the table. It doesn’t
+undo the insertion. Keep that distinction in mind as you compare the
+two ways of choosing the next id. [Implicit transactions](https://www.sqlite.org/lang_transaction.html#implicit_versus_explicit_transactions)
 
 ### Allocate with an ordinary integer key
 

@@ -4,15 +4,23 @@ Open the numbered SQL files and compare the declarations `id INTEGER PRIMARY KEY
 
 Prerequisites: [Lesson 006](../006/README.md) and [Lesson 008](../008/README.md).
 
-From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-Use a fresh literal `:memory:` connection for each numbered file. Start empty. Each file creates its own tables. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
+Start a fresh `:memory:` connection without `-bail` for each numbered file.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
+
+Run each file in full on an empty connection. It creates its own tables.
+After a deliberate error, check the recovery result and the returned prompt.
 
 ## [01-integer-primary-key.sql](01-integer-primary-key.sql)
 
 The omitted label takes its default. Expect `(7,7,blank)` and the catalog row `(table,cards)`. INTEGER PRIMARY KEY gives the named column and hidden rowid the same identity.
 
-Run the whole file on the empty connection.
+Run the full file on the empty connection. For file loading, use this command.
 
 ```text
 .read lessons/013/01-integer-primary-key.sql
@@ -22,9 +30,9 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 ## [02-primary-key-affinity.sql](02-primary-key-affinity.sql)
 
-INT and TEXT primary keys on these ordinary tables admit repeated NULLs. Expect rowids 1 and 2, count 2, then `(label,1)` where a declared rowid hides that spelling of the implicit key.
+INT and TEXT primary keys on these ordinary tables admit repeated NULLs. Expect rowids 1 and 2. The `count(*)` query includes both rows even though their keys are NULL. Finally, expect `(label,1)` where a declared rowid hides that spelling of the implicit key.
 
-Run the whole file on the empty connection.
+Run the full file on the empty connection. For file loading, use this command.
 
 ```text
 .read lessons/013/02-primary-key-affinity.sql
@@ -38,7 +46,7 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 The second insert of 7 violates uniqueness. The ordered readback still contains exactly one 7.
 
-Run the whole file on the empty connection.
+Run the full file on the empty connection. For file loading, use this command.
 
 ```text
 .read lessons/013/03-duplicate-rowid.sql

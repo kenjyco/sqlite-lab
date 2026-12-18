@@ -67,6 +67,8 @@ Runtime error near line 6: cannot store TEXT value in INTEGER column tight.n (19
 
 The first stdout box precedes the error; the count follows it. STRICT INTEGER accepts text `'3'` as integer 3, while STRICT ANY preserves `'003'` as text. The later x cannot satisfy INTEGER, so the first row survives alone. This comparison changes both the table contract and the first n input; it demonstrates each named behavior rather than isolating every effect in one comparison.
 
+Look back at [Compare a stored value with text](02-storage-affinity-and-comparison.md#compare-a-stored-value-with-text). Where does text `'3'` become an integer in the comparison, and where does that conversion happen in the `tight` example?
+
 The shell's diagnostic exposes primary code 19. Historically, Python 3.12.7 linked to SQLite 3.43.2 reported extended code 3091 with symbolic name `unknown`; SQLite names 3091 `SQLITE_CONSTRAINT_DATATYPE`. That historical binding-name gap is not a native CLI extended-code observation. It belongs to this rejected INSERT, not the invalid declaration below. [STRICT contracts](https://www.sqlite.org/stricttables.html) · [Datatype result code](https://www.sqlite.org/rescode.html#constraint_datatype)
 
 ## WITHOUT ROWID changes identity, not rigid typing
@@ -110,7 +112,7 @@ Parse error near line 7: no such column: rowid
 
 The first stdout box comes before both diagnostics and the second afterward. NULL violates grid.x's key requirement. Selecting rowid then encounters a separate name-resolution error. The final ordered SELECT confirms that a,1 survives. A native primary constraint code 19 and a parse diagnostic are different observations.
 
-Compare the ordinary INT PRIMARY KEY NULL example in [Chapter 05](05-schema-identity-and-constraints.md): its hidden rowid supplies identity despite that ordinary table's nullable declared key. WITHOUT ROWID requires a primary key and changes its organization; it does not make the table STRICT. No size or speed measurement follows from these rows. [WITHOUT ROWID rules](https://www.sqlite.org/withoutrowid.html)
+Revisit [Compare two integer declarations](05-schema-identity-and-constraints.md#compare-two-integer-declarations). The ordinary `INT PRIMARY KEY` example has a nullable declared key and a hidden rowid that supplies identity. Which path to a hidden rowid has no counterpart in `grid`? Under [STRICT's primary-key rules](https://www.sqlite.org/stricttables.html), what would happen to those two NULLs in `id INT PRIMARY KEY`? WITHOUT ROWID requires a primary key and changes its organization; it does not make the table STRICT. No size or speed measurement follows from these rows. [WITHOUT ROWID rules](https://www.sqlite.org/withoutrowid.html)
 
 ### A STRICT declaration also restricts type names
 

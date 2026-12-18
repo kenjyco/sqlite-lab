@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="744" viewBox="0 0 360 558" role="img" aria-labelledby="rn-title rn-desc">
+  <title id="rn-title">Where row names lead</title>
+  <desc id="rn-desc">Lesson 013 files 01 and 02 use separate connections. In the first cards table, id INTEGER PRIMARY KEY is an alias: id and rowid point to the same identity 7. In the second file, one cards table with id INT PRIMARY KEY holds two NULL keys beside hidden rowids 1 and 2. In that file's separate shadow table, rowid names the declared TEXT column containing 'label', while _rowid_ points to hidden identity 1.</desc>
+  <defs>
+    <marker id="rn-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #132e46; font-size: 16px; }
+    .small { font-size: 14px; fill: #425b70; }
+    .sql { font-family: ui-monospace, monospace; }
+    .heading { font-size: 23px; font-weight: 700; }
+    .value { font-size: 18px; font-weight: 700; }
+    .arrow { fill: none; stroke: #132e46; stroke-width: 1.5; stroke-linejoin: round; marker-end: url(#rn-arrow); }
+  </style>
+  <rect width="360" height="558" rx="12" fill="#f7fafc"/>
+  <text x="20" y="27" class="small">013 / 01–02</text>
+  <text x="20" y="55" class="heading">Where row names lead</text>
+
+  <rect x="18" y="73" width="324" height="153" rx="12" fill="none" stroke="#425b70"/>
+  <text x="33" y="95" class="small">01 · Fresh connection</text>
+  <rect x="30" y="105" width="300" height="109" rx="8" fill="#fff" stroke="#425b70"/>
+  <text x="43" y="126" class="sql" font-weight="700">cards</text>
+  <text x="43" y="147" class="sql">id INTEGER PRIMARY KEY</text>
+  <g text-anchor="middle">
+    <text x="78" y="178" class="sql">id</text>
+    <text x="282" y="178" class="sql">rowid</text>
+    <path class="arrow" d="M78 184V192H120"/>
+    <path class="arrow" d="M282 184V192H240"/>
+    <rect x="120" y="175" width="120" height="32" rx="16" fill="#d8f3ed" stroke="#00685e"/>
+    <text x="180" y="197">Identity <tspan class="sql value">7</tspan></text>
+  </g>
+
+  <rect x="18" y="239" width="324" height="301" rx="12" fill="none" stroke="#425b70"/>
+  <text x="33" y="261" class="small">02 · Fresh connection</text>
+  <rect x="30" y="271" width="300" height="141" rx="8" fill="#fff" stroke="#425b70"/>
+  <text x="43" y="291" class="sql" font-weight="700">cards</text>
+  <text x="43" y="313" class="sql">id INT PRIMARY KEY</text>
+  <text x="43" y="334" class="small">Declared key</text>
+  <text x="195" y="334" class="small">Hidden <tspan class="sql">rowid</tspan></text>
+  <g class="sql value" text-anchor="middle">
+    <rect x="43" y="342" width="274" height="26" rx="5" fill="#fff" stroke="#425b70"/>
+    <rect x="43" y="375" width="274" height="26" rx="5" fill="#fff" stroke="#425b70"/>
+    <rect x="47" y="345" width="126" height="20" rx="3" fill="#e2efff"/>
+    <rect x="187" y="345" width="126" height="20" rx="3" fill="#d8f3ed"/>
+    <rect x="47" y="378" width="126" height="20" rx="3" fill="#e2efff"/>
+    <rect x="187" y="378" width="126" height="20" rx="3" fill="#d8f3ed"/>
+    <text x="110" y="361">NULL</text>
+    <text x="250" y="361">1</text>
+    <text x="110" y="394">NULL</text>
+    <text x="250" y="394">2</text>
+  </g>
+
+  <rect x="30" y="422" width="300" height="106" rx="8" fill="#fff" stroke="#425b70"/>
+  <text x="43" y="443" class="sql" font-weight="700">shadow</text>
+  <g text-anchor="middle">
+    <text x="111" y="466" class="sql">rowid</text>
+    <text x="249" y="466" class="sql">_rowid_</text>
+    <path class="arrow" d="M111 472V484"/>
+    <path class="arrow" d="M249 472V484"/>
+    <rect x="46" y="484" width="130" height="32" rx="8" fill="#e2efff" stroke="#175797"/>
+    <rect x="184" y="484" width="130" height="32" rx="8" fill="#d8f3ed" stroke="#00685e"/>
+    <text x="111" y="506"><tspan class="sql">'label'</tspan> text</text>
+    <text x="249" y="506">Identity <tspan class="sql value">1</tspan></text>
+  </g>
+</svg>
