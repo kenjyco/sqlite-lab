@@ -17,18 +17,19 @@ The linked version-matched `sqlite.h.in` is header input, not an installed
 header or evidence of the loaded runtime.
 
 Prepared-statement reasoning needs results, surviving DML state and
-transactions. Extension study is elective and additionally
-needs VDBE orientation. VFS study joins WAL, engine layers and native
-lifetimes; extension execution and Chapter 13 are not prerequisites.
+transactions. The elective extension study draws on statement lifetimes and
+VDBE orientation. You can go straight from statements to VFS once you know
+WAL and the engine layers. Reading those concepts is enough to start. You
+can skip Chapter 13 and the extension study entirely.
 
 The [statement](../lessons/038/README.md),
 [extension](../lessons/039/README.md) and [VFS](../lessons/040/README.md) studies
 contain the complete reviewed contract tables. Their source review dates from
 2026-11-17; it established documentary applicability, not runtime availability.
 There are no numbered SQL files or fixtures for these three lessons. Optional
-execution requires a separately bounded procedure; the
-[documentation contract](../goals/CONVENTIONS.md#documentation-contracts)
-keeps source reasoning separate from native execution.
+execution requires a separately bounded procedure. See
+[Documentation contracts](../OPERATORS-GUIDE.md#documentation-contracts) in
+the guide for what to record in a source study.
 
 ## Preparation creates a program; binding supplies values
 
@@ -49,6 +50,8 @@ sqlite3_reset(stmt);
 SQL syntax? At which call does a row become available? Which resources and
 values should still exist after the last call? Separate a connection, a program,
 input bytes and a borrowed result pointer before checking the contract.
+Before you read the table, predict where execution stands, what slot 1 holds,
+and whether you can access borrowed text just after each of calls 4, 5 and 6.
 
 **Verified documentary contract — not runtime output:**
 
@@ -90,9 +93,20 @@ the borrowed pointer boundary.
 ## Reset, clear and finalize change different state
 
 **Reason first.** If the reset statement is stepped without rebinding, which
-value should survive? Now follow the actual documented variation: rebind,
-finish, reset, clear, finish and release. Which operation changes the value,
-which changes execution state, and which destroys a resource?
+value should survive? In the documented variation, which operation changes the
+value, which changes execution state, and which destroys a resource?
+
+Review **calls 1–6** using the worked example above. Start with no handles.
+At calls 4, 5 and 6, check the execution position, slot 1 and the borrowed
+text against your earlier predictions.
+
+Now predict **calls 7–15** one at a time. On paper or in the trace,
+follow the connection, the statement and the current row separately.
+After each call, ask what you can still read and what you still own.
+Continue directly from call 6. The question about stepping without
+rebinding is a thought experiment outside this sequence.
+
+<!-- interactive:sqlite.statement-lifetime.primary -->
 
 The unchanged-binding replay predicts TEXT `O'Reilly` but is **not an inserted
 call** in the original sequence. The controlled variation instead continues
@@ -111,6 +125,27 @@ All rows below are documentary contracts, not observed native calls:
 | `sqlite3_step(stmt)` | DONE; result exhausted |
 | `sqlite3_finalize(stmt)` | OK after this successful run; statement destroyed exactly once |
 | `sqlite3_close(db)` | OK with all dependents released; connection destroyed; memory state discarded |
+
+![Lesson 038 calls 0–15 showing owned db and stmt, the borrowed text window, execution state and slot 1](figures/statement-lifetime.svg)
+
+*Read across a numbered call to compare what is live at its end with the state of execution and slot 1.*
+
+At call 3, `SQLITE_TRANSIENT` gives SQLite a copy of the caller's `O'Reilly`
+bytes. At call 4, the arrow traces the slot value into column 0. The borrowed
+text is usable while that ROW is current, unless a representation conversion
+invalidates it first. At call 5, `SQLITE_DONE` ends that access window while
+slot 1 keeps the TEXT value. Reset at call 6 rewinds the statement with that
+value still bound.
+
+At call 7 the INTEGER binding replaces the TEXT. A scalar 7 copied into caller
+storage at call 8 survives call 9 without keeping the row current. Call 10
+rewinds with 7 still bound. Call 11 clears the slot to SQL NULL without another
+rewind. Call 12 still gives a ROW, with SQL NULL in column 0 and no borrowed text
+pointer. Call 13 exhausts the result. Call 14 ends the statement and removes
+its slot. The connection remains live until call 15.
+
+**Transfer.** If you needed the text after finalize, what would you save during
+call 4's ROW window, and who would own it?
 
 Compare [reset](https://www.sqlite.org/c3ref/reset.html),
 [clear bindings](https://www.sqlite.org/c3ref/clear_bindings.html),
@@ -356,7 +391,7 @@ media persistence. Each is a promise made at a boundary, not a sandbox or fault
 test supplied by the caller.
 
 Read the full documentary tables and the
-[documentation conventions](../goals/CONVENTIONS.md#documentation-contracts).
+[guide’s documentation contracts](../OPERATORS-GUIDE.md#documentation-contracts).
 There are no replay commands or native build requirements here. Optional native
 traces need their own bounded procedure, matching headers and loaded-library
 identity. SQLite's existing prepare/bind/step and storage

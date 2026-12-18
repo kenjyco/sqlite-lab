@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="804" viewBox="0 0 360 603" role="img" aria-labelledby="sl-title sl-desc">
+  <title id="sl-title">Statement lifetime by call</title>
+  <desc id="sl-desc">Lesson 038 documentary sequence. At call 0 nothing is live. The caller owns db from open at 1 until close at 15 and stmt from prepare at 2 until finalize at 14. Slot 1 starts at SQL NULL. Call 3 binds a SQLITE_TRANSIENT copy of TEXT O'Reilly. ROW at 4 exposes borrowed SQLite text, usable while the row is current unless invalidated sooner by conversion. DONE at 5 ends access, while the text binding survives through reset at 6. Execution stays Rewound as bind replaces the text with INTEGER 7 at 7. ROW at 8 returns 7, DONE at 9 ends row access, and reset at 10 keeps the integer binding. A scalar 7 already copied into caller storage is still usable. Execution stays Rewound as clear bindings sets slot 1 to SQL NULL at 11. ROW at 12 has SQL NULL in column 0 and no borrowed text pointer. DONE at 13 exhausts the result. Finalize removes the statement and slot at 14, then close releases the connection at 15.</desc>
+  <defs>
+    <marker id="sl-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .heading { font-size: 23px; font-weight: 700; }
+    .literal { font-family: ui-monospace, monospace; }
+    .guide { stroke: #425b70; stroke-width: 1; stroke-dasharray: 2 3; }
+    .owned { fill: none; stroke: #00685e; stroke-width: 6; stroke-linecap: round; }
+    .borrowed { fill: none; stroke: #175797; stroke-width: 5; stroke-dasharray: 4 3; }
+    .end { fill: none; stroke: #963619; stroke-width: 2; }
+    .arrow { stroke: #132e46; stroke-width: 1.5; marker-end: url(#sl-arrow); }
+  </style>
+  <rect width="360" height="603" rx="12" fill="#f7fafc"/>
+  <text x="16" y="25" class="small">038 / Documentary sequence</text>
+  <text x="16" y="53" class="heading">Statement lifetime by call</text>
+  <text x="16" y="76" class="small">Six baseline calls, then nine more</text>
+
+  <g text-anchor="middle">
+    <text x="29" y="104" class="small">Call</text>
+    <text x="63" y="104" class="literal">db</text>
+    <text x="99" y="104" class="literal">stmt</text>
+    <text x="135" y="104" class="small">Text</text>
+  </g>
+  <text x="158" y="104">Execution</text>
+  <text x="275" y="104">Slot 1</text>
+  <path d="M16 112H344 M16 287H344 M16 511H344" fill="none" stroke="#425b70"/>
+  <path class="guide" d="M47 150H147 M47 174H147 M47 222H147 M47 246H147 M47 472H147 M47 496H147"/>
+
+  <path class="owned" d="M63 150V496 M99 174V472"/>
+  <g fill="#00685e">
+    <circle cx="63" cy="150" r="5"/>
+    <circle cx="99" cy="174" r="5"/>
+  </g>
+  <path class="borrowed" d="M135 222V246"/>
+  <circle cx="135" cy="222" r="5" fill="#e2efff" stroke="#175797" stroke-width="2"/>
+  <path class="end" d="M130 241L140 251 M140 241L130 251 M94 467L104 477 M104 467L94 477 M58 491L68 501 M68 491L58 501"/>
+
+  <g text-anchor="middle" class="literal small">
+    <text x="29" y="131">0</text><text x="29" y="155">1</text>
+    <text x="29" y="179">2</text><text x="29" y="203">3</text>
+    <text x="29" y="227">4</text><text x="29" y="251">5</text>
+    <text x="29" y="275">6</text><text x="29" y="309">7</text>
+    <text x="29" y="333">8</text><text x="29" y="357">9</text>
+    <text x="29" y="381">10</text><text x="29" y="405">11</text>
+    <text x="29" y="429">12</text><text x="29" y="453">13</text>
+    <text x="29" y="477">14</text><text x="29" y="501">15</text>
+  </g>
+
+  <g fill="#e2efff" stroke="#175797">
+    <rect x="150" y="211" width="199" height="22" rx="4"/>
+    <rect x="150" y="317" width="199" height="22" rx="4"/>
+    <rect x="150" y="413" width="199" height="22" rx="4"/>
+  </g>
+  <path class="arrow" d="M267 222H251"/>
+  <path class="arrow" d="M267 328H251"/>
+  <path class="arrow" d="M267 424H251"/>
+  <g>
+    <text x="158" y="131">No statement</text><text x="158" y="155">No statement</text>
+    <text x="158" y="179">Prepared</text><text x="158" y="203">Prepared</text>
+    <text x="158" y="227">ROW TEXT</text><text x="158" y="251">DONE</text>
+    <text x="158" y="275">Rewound</text><text x="158" y="309">Rewound</text>
+    <text x="158" y="333">ROW 7</text><text x="158" y="357">DONE</text>
+    <text x="158" y="381">Rewound</text><text x="158" y="405">Rewound</text>
+    <text x="158" y="429">ROW NULL</text><text x="158" y="453">DONE</text>
+    <text x="158" y="477">Finalized</text><text x="158" y="501">No statement</text>
+  </g>
+  <g class="literal">
+    <text x="275" y="131">—</text><text x="275" y="155">—</text>
+    <text x="275" y="179">NULL</text><text x="275" y="203">O'Reilly</text>
+    <text x="275" y="227">O'Reilly</text><text x="275" y="251">O'Reilly</text>
+    <text x="275" y="275">O'Reilly</text><text x="275" y="309">7</text>
+    <text x="275" y="333">7</text><text x="275" y="357">7</text>
+    <text x="275" y="381">7</text><text x="275" y="405">NULL</text>
+    <text x="275" y="429">NULL</text><text x="275" y="453">NULL</text>
+    <text x="275" y="477">—</text><text x="275" y="501">—</text>
+  </g>
+  <text x="16" y="531" class="small">● Acquired · ○ Borrowed text starts</text>
+  <text x="16" y="551" class="small">× Released or invalidated · — No slot</text>
+  <text x="16" y="571" class="small"><tspan class="literal">O'Reilly</tspan> is TEXT · <tspan class="literal">7</tspan> is INTEGER</text>
+  <text x="16" y="591" class="small"><tspan class="literal">NULL</tspan> is SQL NULL</text>
+</svg>

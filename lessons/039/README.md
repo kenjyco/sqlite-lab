@@ -12,7 +12,9 @@ ownership tables to locate the next callback and who releases its state.
 Prerequisites:
 [VDBE programs and engine layers](../034/README.md) and
 [Prepared statement and native API lifetime](../038/README.md).
-Read the [evidence conventions](../../goals/CONVENTIONS.md#documentation-contracts).
+Use the guide’s [Documentation contracts](../../OPERATORS-GUIDE.md#documentation-contracts).
+Read the official references and note their access dates and version applicability
+as you work through the dispatch and ownership tables on paper.
 
 The SQL below is hypothetical input for reasoning about native dispatch.
 No callback implementation is supplied. No SQL, API call, registration, build,

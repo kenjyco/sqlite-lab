@@ -7,14 +7,22 @@ separate execution state, bound values, borrowed result pointers and the
 connection's transaction state. This study follows each resource through those
 boundaries.
 
-**Documentary · SQLite C API.** Trace the six baseline calls first. Predict
-which resources and bindings survive step, reset and finalize before checking
-the tables.
+**Documentary · SQLite C API.** Start with the
+[six baseline calls in Chapter 14](../../course/14-prepared-statements-extensions-and-vfs.md#preparation-creates-a-program-binding-supplies-values).
+Before looking at the chapter’s table or returning to the predictions below,
+trace the calls on paper. Compare where execution stands, what slot 1 holds
+and whether you can read the borrowed text just after each of calls 4–6.
+Predict which resources and bindings survive step, reset and finalize before
+checking the tables.
+
 Prerequisites:
 [One statement and one result](../001/README.md),
 [Data changes and surviving rows](../015/README.md), and
 [Explicit transactions and statement errors](../017/README.md).
-Read the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts).
+Use the guide’s [Documentation contracts](../../OPERATORS-GUIDE.md#documentation-contracts).
+Read the official references, note their access dates and version applicability,
+and fill in the call and state table on paper before comparing your trace with
+the reviewed contract.
 
 Source inspection supports the resource-ownership predictions below. Official
 references were accessed and independently reviewed on **2026-11-17**, with

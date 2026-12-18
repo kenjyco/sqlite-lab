@@ -8,7 +8,9 @@ why a successful commit or clean reopen cannot prove power-loss survival.
 
 **Documentary · SQLite storage interfaces.** Follow a rollback-journal commit
 through the responsibility matrix, then predict which work moves to the log
-and checkpoint in WAL. [Native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts)
+and checkpoint in WAL. Read the official references and note their access dates
+and version applicability as you fill in the matrix on paper. See the guide’s
+[Documentation contracts](../../OPERATORS-GUIDE.md#documentation-contracts).
 Prerequisites: [WAL snapshots and checkpoint boundaries](../031/README.md),
 [VDBE programs and engine layers](../034/README.md), and
 [Prepared statement and native API lifetime](../038/README.md).
