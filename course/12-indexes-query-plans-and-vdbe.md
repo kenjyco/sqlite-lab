@@ -3,8 +3,11 @@
 [Course index](README.md) · Previous: [Persistence, locking and WAL](11-persistence-locking-and-wal.md) · Next: [JSON, FTS5 and R*Tree](13-json-fts5-and-rtree.md)
 
 How can we distinguish the rows a query means from the access path SQLite
-chooses and the program it generates? An index offers an implementation choice.
-A UNIQUE index also enforces a data rule. Neither role establishes a speedup.
+chooses and the program it generates? An **index** keeps an ordered set of
+keys. For example, an index on color can group the red entries together.
+SQLite can search those keys and use their rowids to find the matching
+table rows. A UNIQUE index also enforces a data rule. Whether an index
+speeds up a particular query is a separate question.
 
 Bring [joins](03-rows-sets-and-joins.md), [constraints](05-schema-identity-and-constraints.md),
 [transactions](06-transactions-and-failure-scopes.md) and the
@@ -44,7 +47,7 @@ EXPLAIN QUERY PLAN SELECT color,n FROM chips WHERE color='red' ORDER BY n,id;
 ```
 
 **Predict.** Which two rows should the ordinary SELECT return, and in what order?
-Does the later EXPLAIN QUERY PLAN return chip rows too? Where might SQLite need
+Does the later `EXPLAIN QUERY PLAN` (EQP) return chip rows too? Where might SQLite need
 separate ordering work?
 
 **Recorded observation.** The complete native output was:
@@ -118,11 +121,39 @@ which fields identify declared keys, and which identify the auxiliary rowid?
 └───────┴─────┴───────┴──────┴────────┴─────┘
 ```
 
+**Trace the red rows.** Start with id 1 and id 3. On each route, find where
+`color='red'` narrows the answer and where `ORDER BY n,id` gets its order.
+Carry the ids until the last pair of arrows, then cross them out to match
+`SELECT color,n`.
+
+![Scan, color search and covering search lead to the same two ordered red rows](figures/covering-order.svg)
+
+*Both of the first two plans name a separate sort. In the covering plan, the index order already fits.*
+
 `seqno` gives index position; `cid` gives table-column identity. `cid=-1` with
 NULL name identifies rowid; `key=0` distinguishes this auxiliary field from
 the declared keys. `desc=0` means ascending and `coll` names the comparison rule.
 [These metadata fields](https://www.sqlite.org/pragma.html#pragma_index_xinfo)
 do not count page reads or prove use by a particular SELECT.
+
+Follow the two routes that merge before the temporary B-tree. The scan in file
+01 reads the values from `chips`. In file 02, `chips_color` narrows the search to
+red, and the corresponding table rows supply `n`. Both recorded plans show a
+separate sort.
+
+After file 02 drops `chips_color`, the covering search gets both selected
+columns from `chips_color_n`. With `color` fixed at red under BINARY collation,
+the index orders entries by `n` and then by auxiliary rowid, which `id` aliases
+in this table. That order fits `ORDER BY n,id` without a separate sort here.
+All three SELECTs put id 3 with `n=1`
+ahead of id 1 with `n=2`, then display only `(red,1)` and `(red,2)`. The arrows model
+those relationships. The EQP output does not trace row or page visits or
+measure elapsed time.
+
+**Carry the reasoning forward.** Which term of `ORDER BY n,id` decides the
+order of these two chips? Under the index contract, when would you need the
+auxiliary field to decide the order within red? The fixture has no equal-`n`
+red pair to test that case.
 
 A third fresh fixture tests enforcement, with complete [03-unique-index-conflict.sql](../lessons/032/03-unique-index-conflict.sql):
 
@@ -221,7 +252,9 @@ STAT4 requirement or disk-spill behavior.
 
 ## Enabled is not the same as constructed
 
-The remaining six lines of the same [02-statistics-and-automatic-indexes.sql](../lessons/033/02-statistics-and-automatic-indexes.sql) continue after its two EQPs:
+The two earlier EQPs are followed by `PRAGMA automatic_index=OFF`. The remaining
+six lines of [02-statistics-and-automatic-indexes.sql](../lessons/033/02-statistics-and-automatic-indexes.sql)
+continue on that same connection, starting with the readback of the setting.
 
 ```sql
 PRAGMA automatic_index;
@@ -232,9 +265,24 @@ SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;
 EXPLAIN QUERY PLAN SELECT a.id,b.id FROM points a JOIN points b ON a.y=b.x ORDER BY a.id,b.id;
 ```
 
-**Predict.** Enumerate the joined pairs from `a.y=b.x`. Should changing this
-planner permission change those pairs? Does an ON readback prove that SQLite
-actually built an automatic index? Which setting receives an EQP in this file?
+**Predict.** Should changing this planner permission change which pairs satisfy
+`a.y=b.x`? Does an ON readback prove that SQLite actually built an automatic
+index? Which setting receives a join EQP in this file?
+
+Start with `a.id=1` and predict its match count. If you have controls, choose
+that count and select **Reveal**. Follow the links to each matching `b.id`, or
+check why none match. Revise the count to check it immediately against the
+same links. Clearing the count hides the result for a fresh prediction.
+
+On paper, list the five `b.id` and `b.x` values from the
+fixture and the insert. Compare the chosen `a.y` with each `b.x`, then write a
+pair for each match and check your count.
+
+Make a fresh prediction for each of the other four rows and check them one at
+a time. Once you have checked all five, compare the pairs in `ORDER BY a.id,b.id`
+order with the recorded OFF and ON results, then read the ON plan.
+
+<!-- interactive:sqlite.join-loops.primary -->
 
 **Recorded observation.** The PRAGMA readbacks were **0**, then **1**. Both
 ordinary joins returned the same ordered positional pairs under the two `id`
@@ -250,11 +298,45 @@ The final native EQP rows were:
 └────┴────────┴─────────┴────────┘
 ```
 
-ON permits a transient query-time index; this plan chose none. There is no
-OFF EQP here, so this is not an observed comparison of two plans. The node order
-shows `a` as the outer scan and `b` as the inner scan in this listing. The final
-ORDER BY, rather than FROM order or loop nesting, establishes displayed pair
-order. See [EQP nested scans](https://www.sqlite.org/eqp.html#table_and_index_scans).
+ON permits a transient query-time index. The recorded ON plan chose none.
+Read its entries in order. `SCAN a` is the outer loop, so each current row
+of `a` supplies a value of `a.y`. `SCAN b` is the inner loop, which scans
+`b` and checks `b.x` against that value. A `SEARCH b` using `x=?` could
+instead narrow the inner lookup to matching keys, as the covering `SEARCH`
+in Lesson 032 narrowed its lookup to `color=?`. The recorded inner entry
+here is `SCAN b`. [How EQP shows nested loops](https://www.sqlite.org/eqp.html#table_and_index_scans)
+
+![For a.y=b.x, outer a.id 2 matches b.id 1, 4 and 5. Outer a.id 3 matches none. The ON plan reads SCAN a then SCAN b.](figures/join-loops.svg)
+
+*The links explain equality for each outer row. The six pairs below them show the recorded order shared by OFF and ON.*
+
+Follow the links from the outer rows on the left. These rows include ids 4
+and 5, added in one statement. Row 1 supplies `y=2`, so only `b.id=2` matches
+and yields `(1,2)`. Row 2 supplies `y=1`, which matches three rows with `x=1`
+and yields `(2,1)`, `(2,4)` and
+`(2,5)`. Row 3 supplies `y=5`. No row has `x=5`, so it contributes no pair.
+Rows 4 and 5 each supply `y=2` and match `b.id=2`, yielding `(4,2)` and
+`(5,2)`. The final `ORDER BY a.id,b.id` specifies how those six pairs are
+presented.
+
+SQLite can reorder ordinary inner joins. Outer joins constrain reordering
+because swapping their sides or regrouping them can change which unmatched
+rows survive. With `CROSS JOIN`, SQLite keeps the left operand in an outer
+loop relative to the right operand. That restriction is relative to those
+operands and does not fix the whole order in a larger join.
+[SQLite's join-order rules](https://www.sqlite.org/optoverview.html#joins)
+
+**Check your reasoning.** Which entry is the outer loop? Why do outer rows
+2 and 3 produce three matches and zero matches, respectively? Would swapping
+the FROM operands of this inner join guarantee reversed nesting? What orders
+the output pairs? SQLite's [reversed-FROM example](https://www.sqlite.org/eqp.html#table_and_index_scans)
+shows the same nesting after a swap. Read it as documentation. No swapped
+query was run here. If a different plan did put `b` on the outside, which
+column would supply the value to compare with every candidate on the inside?
+
+There is no OFF join EQP in this file. Equal results under OFF and ON do not
+establish equal plans. The ON listing supports the nested-loop explanation. This run did not
+measure loop counts, row visits, I/O, elapsed time or actual cost.
 
 On a fresh fixture, read the complete [third index file](../lessons/033/03-reject-nondeterministic-index.sql):
 

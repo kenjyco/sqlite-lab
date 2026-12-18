@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="552" viewBox="0 0 360 414" role="img" aria-labelledby="jl-title jl-desc">
+  <title id="jl-title">One outer row at a time</title>
+  <desc id="jl-desc">Lesson 033 file 02. The recorded automatic_index ON plan lists SCAN a then SCAN b. For a.y=b.x, the candidate b.x values in b.id order are 1, 2, 4, 1, 1. Outer a.id 1 has a.y 2 and matches b.id 2. Outer a.id 2 has a.y 1 and matches b.id 1, 4 and 5. Outer a.id 3 has a.y 5 and matches no b.id. Outer a.id 4 and 5 each have a.y 2 and match b.id 2. OFF and ON both returned (1,2), (2,1), (2,4), (2,5), (4,2), (5,2) in ORDER BY a.id,b.id order. No OFF join plan was recorded.</desc>
+  <defs>
+    <marker id="jl-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#00685e"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .title { font-size: 23px; font-weight: 700; }
+    .sql { font-family: ui-monospace, monospace; }
+    .outer { fill: #e2efff; stroke: #175797; }
+    .match { fill: #d8f3ed; stroke: #00685e; }
+    .link { fill: none; stroke: #00685e; stroke-width: 2; marker-end: url(#jl-arrow); }
+    .stop { fill: none; stroke: #963619; stroke-width: 2; }
+    .empty { fill: #ffebdf; stroke: #963619; stroke-dasharray: 4 3; }
+    .emphasis { font-weight: 700; }
+  </style>
+  <rect width="360" height="414" rx="12" fill="#f7fafc"/>
+  <text x="16" y="25" class="small">033 / 02</text>
+  <text x="344" y="25" class="small" text-anchor="end">ON plan <tspan class="sql">SCAN a → SCAN b</tspan></text>
+  <text x="16" y="53" class="title">One outer row at a time</text>
+  <text x="16" y="78"><tspan class="sql">b.x</tspan> in <tspan class="sql">b.id</tspan> order</text>
+  <text x="344" y="78" class="sql" text-anchor="end">1, 2, 4, 1, 1</text>
+  <text x="16" y="106">Outer <tspan class="sql">a</tspan></text>
+  <text x="180" y="106">Matching <tspan class="sql">b.id</tspan></text>
+
+  <rect x="16" y="116" width="120" height="32" rx="6" class="outer"/>
+  <rect x="180" y="116" width="164" height="32" rx="6" class="match"/>
+  <path class="link" d="M142 132H174"/>
+  <text x="26" y="138" class="sql">id 1  <tspan x="84">y=2</tspan></text>
+  <text x="191" y="138" class="sql">2</text>
+
+  <rect x="16" y="166" width="120" height="32" rx="6" class="outer"/>
+  <rect x="180" y="154" width="164" height="56" rx="6" class="match" stroke-width="2"/>
+  <path class="link" d="M142 182H174"/>
+  <text x="26" y="188" class="sql">id 2  <tspan x="84">y=1</tspan></text>
+  <text x="191" y="176" class="sql">1, 4, 5</text>
+  <text x="191" y="198" class="small emphasis">3 matches</text>
+
+  <rect x="16" y="216" width="120" height="32" rx="6" class="outer"/>
+  <rect x="180" y="216" width="164" height="32" rx="6" class="empty"/>
+  <path class="stop" stroke-dasharray="4 3" d="M142 232H161"/>
+  <path class="stop" d="M164 228L172 236 M164 236L172 228"/>
+  <text x="26" y="238" class="sql">id 3  <tspan x="84">y=5</tspan></text>
+  <text x="191" y="238">None</text>
+  <text x="333" y="238" class="small emphasis" text-anchor="end">0 matches</text>
+
+  <rect x="16" y="254" width="120" height="32" rx="6" class="outer"/>
+  <rect x="180" y="254" width="164" height="32" rx="6" class="match"/>
+  <path class="link" d="M142 270H174"/>
+  <text x="26" y="276" class="sql">id 4  <tspan x="84">y=2</tspan></text>
+  <text x="191" y="276" class="sql">2</text>
+
+  <rect x="16" y="292" width="120" height="32" rx="6" class="outer"/>
+  <rect x="180" y="292" width="164" height="32" rx="6" class="match"/>
+  <path class="link" d="M142 308H174"/>
+  <text x="26" y="314" class="sql">id 5  <tspan x="84">y=2</tspan></text>
+  <text x="191" y="314" class="sql">2</text>
+
+  <path d="M16 337H344" stroke="#425b70"/>
+  <text x="16" y="359">Same ordered pairs with OFF and ON</text>
+  <g class="sql" text-anchor="middle">
+    <text x="68" y="381">(1,2)</text><text x="180" y="381">(2,1)</text><text x="292" y="381">(2,4)</text>
+    <text x="68" y="402">(2,5)</text><text x="180" y="402">(4,2)</text><text x="292" y="402">(5,2)</text>
+  </g>
+</svg>

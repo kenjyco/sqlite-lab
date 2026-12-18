@@ -1,18 +1,27 @@
 # VDBE programs and engine layers
 
+Prerequisites: [Trace explicit commit, rollback and statement failure](../017/README.md) · [Relate clean reopens, page metadata and the pager](../029/README.md) · [Separate index eligibility from results and enforcement](../032/README.md).
+
 What rows describe the computation `1+2`, and what row contains its result? Before running the variation, predict what happens to a stored value when you ask SQLite to explain an UPDATE.
 
-From the clone root, qualify the input route with the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, use a confined non-safe shell without `-bail` and the literal `.read` commands below. For safe typed input, use the separately qualified safe shell and type the complete fixture, when required, followed by the complete numbered file in order; do not type `.read`. Typed diagnostic line numbers may differ.
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-Use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to verify the display settings and literal memory filename (and `.explain off` after setting it below). Set `.bail off` directly; `.show` does not report it. The recovery rows and returned prompt separately verify continuation after an error. This lesson has no separate fixture. Continue after an intentional error to the next in-file statement.
+Start a fresh `:memory:` connection without `-bail` for each numbered file.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Enter `.explain off` for raw plan or instruction columns, then use `.show` to check the display and `filename: :memory:`.
 
-At each fresh prompt, enter `.explain off` with headers on to see the raw plan or instruction columns. Record the actual plan on your build.
+Start empty. Run the complete SQL in order. No fixture is needed.
+
+Record the actual plan on your build. Continue after an intentional error to the next in-file statement. Check the recovery rows and the returned prompt.
 
 ## [01-explain-arithmetic.sql](01-explain-arithmetic.sql)
 
 EXPLAIN emits an instruction program. Executing the ordinary expression separately gives 3.
 
-Run the whole file on the empty connection.
+Run the full file on the empty connection. For file loading, use this command.
 
 ```text
 .read lessons/034/01-explain-arithmetic.sql
@@ -28,7 +37,7 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 The indexed lookup returns ID 2. EXPLAIN of an UPDATE emits a program and leaves the stored value at 7. Opcode choices depend on the build.
 
-Run the whole file on the empty connection.
+Run the full file on the empty connection. For file loading, use this command.
 
 ```text
 .read lessons/034/02-explain-lookup-and-update.sql
@@ -44,14 +53,12 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 EXPLAIN still has to resolve names. The missing name fails preparation. The ordinary expression that follows gives 3.
 
-Run the whole file on the empty connection.
+Run the full file on the empty connection. For file loading, use this command.
 
 ```text
 .read lessons/034/03-explain-unresolved-name.sql
 ```
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
-
-Prerequisites: [Trace explicit commit, rollback and statement failure](../017/README.md) · [Relate clean reopens, page metadata and the pager](../029/README.md) · [Separate index eligibility from results and enforcement](../032/README.md).
 
 [Course chapter](../../course/12-indexes-query-plans-and-vdbe.md) · [Lesson 035](../035/README.md)

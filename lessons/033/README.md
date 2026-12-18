@@ -1,23 +1,39 @@
 # Index eligibility and statistics
 
-Open [setup.sql](setup.sql) and the numbered SQL files. The fixture indexes `x+y` and indexes `x` only in active rows. Predict which conditions match those definitions, then compare the actual plans with the ordinary result rows.
+Prerequisites: [Separate index eligibility from results and enforcement](../032/README.md).
+
+Read [setup.sql](setup.sql) and the numbered SQL files. The fixture indexes `x+y` and indexes `x` only in active rows. Predict which conditions match those definitions, then compare the actual plans with the ordinary result rows.
 
 Partial indexes require 3.8.0+, expression indexes 3.9.0+, and this trial uses ANALYZE and automatic indexes. A missing STAT4 option alone does not prevent the exercise.
 
-From the clone root, qualify the input route with the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, use a confined non-safe shell without `-bail` and the literal `.read` commands below. For safe typed input, use the separately qualified safe shell and type the complete fixture, when required, followed by the complete numbered file in order; do not type `.read`. Typed diagnostic line numbers may differ.
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-Use a fresh literal `:memory:` connection for each numbered file. Set `.mode box`, `.headers on` and `.nullvalue NULL` on separate lines. Use `.show` to verify the display settings and literal memory filename (and `.explain off` after setting it below). Set `.bail off` directly; `.show` does not report it. The recovery rows and returned prompt separately verify continuation after an error. Keep the fixture and its numbered file on the same connection. Continue after an intentional error to the next in-file statement.
+Start a fresh `:memory:` connection without `-bail` for each numbered file.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Enter `.explain off` for raw plan or instruction columns, then use `.show` to check the display and `filename: :memory:`.
 
-At each fresh prompt, enter `.explain off` with headers on to see the raw plan or instruction columns. Record the actual plan on your build.
+For safe typing, enter the complete [fixture](setup.sql) once. Wait for the
+prompt and stop on any error or unexpected output. Then type the whole
+numbered file on that connection.
+
+Record the actual plan on your build. Continue after an intentional error to the next in-file statement. Check the recovery rows and the returned prompt.
 
 ## [01-index-eligibility.sql](01-index-eligibility.sql)
 
 The expression query returns IDs 1 and 2. Compare expression and partial-index eligibility with the observed plan and the two statistics entries after ANALYZE.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/033/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/033/01-index-eligibility.sql
 ```
 
@@ -27,18 +43,23 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 ## [02-statistics-and-automatic-indexes.sql](02-statistics-and-automatic-indexes.sql)
 
-After the distribution changes, the sum query returns 1, 2, 4, 5. Automatic indexing reads back 0 then 1. Both joins produce (1,2), (2,1), (2,4), (2,5), (4,2), (5,2). Compare the actual plans independently of row equality.
+After the distribution changes, the sum query returns 1, 2, 4, 5. Automatic indexing reads back 0 then 1. Compare the ordered results under OFF and ON. Both joins produce (1,2), (2,1), (2,4), (2,5), (4,2), (5,2). Then read the recorded ON join plan.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/033/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/033/02-statistics-and-automatic-indexes.sql
 ```
 
-Read the next two plans with the index definitions in view. SQLite matches indexed expressions as written, allowing minor syntactic differences such as whitespace. `y+x` rearranges the expression. The condition `x=1` alone allows inactive matches and cannot imply `active=1`. Even an eligible index can lose to a scan when the estimated cost favors one.
+The two earlier plans are for the `y+x=3` and `x=1` queries. Read them with the index definitions in view. SQLite matches indexed expressions as written, allowing minor syntactic differences such as whitespace. `y+x` rearranges the expression. The condition `x=1` alone allows inactive matches and cannot imply `active=1`. Even an eligible index can lose to a scan when the estimated cost favors one.
 
-The final plan is for the ON setting. ON allows SQLite to build a temporary query-time index if the planner estimates it will help. Look for an automatic-index entry in that plan and record what the build actually chose. The join rows establish the result under either setting.
+Only the final plan describes the join, with automatic indexing ON. ON allows SQLite to build a temporary query-time index if the planner estimates it will help. Look for an automatic-index entry in that plan and record what the build actually chose. The equal results tell you nothing about the OFF plan, which the file does not show. The results and the ON plan do not establish a performance difference or isolate an effect of ANALYZE.
 
 Enter `.quit` and wait for status 0 before opening the next connection.
 
@@ -46,15 +67,18 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 The nondeterministic index definition fails and the catalog count for impossible is 0.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/033/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/033/03-reject-nondeterministic-index.sql
 ```
 
 At the returned prompt, enter `.quit` and wait for exit. Expect status 1 for this file. Check the diagnostic and the subsequent readback. Closing the connection discards its memory database.
-
-Prerequisites: [Separate index eligibility from results and enforcement](../032/README.md).
 
 [Course chapter](../../course/12-indexes-query-plans-and-vdbe.md) · [Lesson 034](../034/README.md)
