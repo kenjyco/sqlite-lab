@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1144" viewBox="0 0 360 858" role="img" aria-labelledby="cv-title cv-desc">
+  <title id="cv-title">Two ways a reader affects a writer</title>
+  <desc id="cv-desc">Lessons 030 and 031 start on separate files at 0. In DELETE, A reserves the writer and B's BEGIN is blocked. A rolls back and B commits 1. A's SELECT has returned 1 and its read transaction stays open while B updates to 2. B's COMMIT is blocked with code 5 at step 6. At step 7 A releases its view, allowing the retry, while B still has pending 2. B's single COMMIT retry at step 8 commits 2 without another UPDATE. A later takes exclusive access and B's SELECT fails with code 5, then reads 2 after A rolls back. In WAL, A holds snapshot 0 while B commits and reads 1. A still reads 0. The retained view limits B's FULL at step 4, which returns busy|log|checkpointed = 1|1|0. The old snapshot also prevents A from writing after B's commit. A's promotion fails with code 5 at step 5, leaving that view open. At step 6 A rolls back, begins again, reads 1 and commits, leaving no active reader. B's FULL at step 7 returns busy|log|checkpointed = 0|1|1. A later reserves the writer and B's BEGIN fails with code 5. After A releases, B begins and rolls back. The links show transaction relationships derived from SQL and recorded results, not measured operating-system locks.</desc>
+  <defs>
+    <marker id="cv-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .title { font-size: 23px; font-weight: 700; }
+    .mode { font-size: 20px; font-weight: 700; }
+    .literal { font-family: ui-monospace, monospace; }
+    .plain { fill: #fff; stroke: #425b70; }
+    .scope { fill: #d8f3ed; stroke: #00685e; }
+    .row { fill: #e2efff; stroke: #175797; }
+    .stop { fill: #ffebdf; stroke: #963619; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; stroke-linejoin: round; }
+    .arrow { marker-end: url(#cv-arrow); }
+    .barrier { fill: none; stroke: #963619; stroke-width: 2; }
+  </style>
+  <rect width="360" height="858" rx="12" fill="#f7fafc"/>
+  <text x="16" y="27" class="small">030 / 031 · Recorded schedules</text>
+  <text x="16" y="55" class="title">When the reader stays open</text>
+
+  <text x="16" y="86" class="mode">DELETE</text>
+  <text x="344" y="86" class="small" text-anchor="end">Ready at 0</text>
+  <text x="16" y="111">A reserves → B’s BEGIN blocked</text>
+  <text x="16" y="133">A rolls back → B commits 1</text>
+
+  <rect class="scope" x="16" y="148" width="144" height="74" rx="7"/>
+  <rect class="stop" x="200" y="148" width="144" height="74" rx="7"/>
+  <path class="barrier" d="M200 185H176 M176 176V194"/>
+  <path class="line arrow" d="M88 222V242"/>
+  <path class="line arrow" d="M272 222V242"/>
+  <rect class="plain" x="16" y="242" width="144" height="38" rx="7" stroke-dasharray="4 3"/>
+  <rect class="scope" x="200" y="242" width="144" height="38" rx="7"/>
+  <path class="line arrow" d="M88 280V302"/>
+  <path class="line arrow" d="M272 280V302"/>
+  <rect class="row" x="16" y="302" width="328" height="52" rx="7"/>
+  <g text-anchor="middle">
+    <text x="88" y="170">6 · A holds view 1</text>
+    <text x="88" y="191" class="small">Read transaction</text>
+    <text x="88" y="210" class="small">open after SELECT</text>
+    <text x="272" y="179">B has pending 2</text>
+    <text x="272" y="201" class="small">COMMIT blocked</text>
+    <text x="88" y="266">7 · A releases</text>
+    <text x="272" y="266">B still pending 2</text>
+    <text x="180" y="323">8 · B’s only COMMIT retry</text>
+    <text x="180" y="344">Commits 2 with no new UPDATE</text>
+  </g>
+  <text x="16" y="377">A exclusive → B’s SELECT blocked</text>
+  <text x="16" y="399">A rolls back → B reads 2</text>
+
+  <path d="M16 414H344" stroke="#b9c9d6"/>
+  <text x="16" y="441" class="mode">WAL</text>
+  <text x="344" y="441" class="small" text-anchor="end">Separate file · Ready at 0</text>
+  <rect class="scope" x="16" y="454" width="328" height="66" rx="7"/>
+  <path class="line" d="M180 520V534"/>
+  <path class="line arrow" d="M180 534H88V549"/>
+  <path class="line arrow" d="M180 534H272V549"/>
+  <rect class="row" x="16" y="549" width="144" height="73" rx="7"/>
+  <rect class="stop" x="200" y="549" width="144" height="73" rx="7"/>
+  <path class="line arrow" d="M272 622V646"/>
+  <rect class="plain" x="16" y="646" width="328" height="54" rx="7" stroke-dasharray="4 3"/>
+  <path class="line arrow" d="M180 700V721"/>
+  <rect class="row" x="16" y="721" width="328" height="52" rx="7"/>
+  <g text-anchor="middle">
+    <text x="180" y="474">1–3 · A’s view stays at 0</text>
+    <text x="180" y="494">B commits and reads 1</text>
+    <text x="180" y="513" class="small">A reads 0 again in its original transaction</text>
+    <text x="88" y="570">4 · B’s FULL</text>
+    <text x="88" y="590" class="small">Limited progress</text>
+    <text x="88" y="610" class="literal">1|1|0</text>
+    <text x="272" y="570">5 · UPDATE fails</text>
+    <text x="272" y="590" class="small">Busy error (5)</text>
+    <text x="272" y="609" class="small">A keeps view 0</text>
+    <text x="180" y="668">6 · A rolls back its old transaction</text>
+    <text x="180" y="689">Begins again, reads 1 and commits</text>
+    <text x="180" y="742">7 · B’s FULL complete</text>
+    <text x="180" y="763" class="literal">0|1|1</text>
+  </g>
+  <text x="16" y="797" class="small">FULL fields <tspan class="literal">busy|log|checkpointed</tspan></text>
+  <text x="16" y="819">A reserves → B’s BEGIN blocked</text>
+  <text x="16" y="841">A releases → B begins and rolls back</text>
+</svg>

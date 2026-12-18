@@ -10,11 +10,11 @@ before preparing a file.
 
 ## 1. Qualify the SQLite shell
 
-Use the standalone clone root and a direct, reviewed `sqlite3` executable.
-Discover it with `command -v sqlite3` and set `SQLITE_BIN` to its absolute
-path after ruling out aliases, functions, shims and wrappers. The original
+Work from the supplied course folder. Use an existing executable and follow
+[Identify and inspect your SQLite build](../../OPERATORS-GUIDE.md#identify-and-inspect-your-sqlite-build)
+to find and assign its reviewed absolute path to `SQLITE_BIN`. The original
 compatibility target is SQLite 3.43.2. Follow the
-[operator's startup checks](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+[Runtime and startup gate](../../OPERATORS-GUIDE.md#runtime-and-startup-gate)
 before invoking the binary, even for version information.
 
 Use a bounded disposable environment. Qualify the non-safe terminal launch
@@ -30,23 +30,23 @@ the startup or file boundary, stop at the predictions.
 ## 2. Owned-file gate, BEFORE mkdir or SQL
 
 Use this procedure only with explicit authorization for the disposable file
-exercise. Review the [owned-file protocol](../../goals/CONVENTIONS.md#owned-file-protocol)
+exercise. Review the [Owned file protocol](../../OPERATORS-GUIDE.md#owned-file-protocol)
 before creating a directory. Confirm exclusive use on a local filesystem
 that supports SQLite locks. A network, synchronized or shared filesystem
 does not qualify.
 
-Inspect every ancestor of both the lexical path you used to enter the clone
-and the physical path from `pwd -P`, including the clone root and `.scratch`
-if present. Inspect without following symlinks, including dangling links.
-Ancestors must be ordinary directories owned by root or your user. Require
-current-user ownership of the clone root, `.scratch` and the scratch directory.
+Inspect every ancestor of both the lexical path you used to enter the course
+folder and the physical path from `pwd -P`, including the course root and
+`.scratch` if present. Inspect without following symlinks, including dangling
+links. Ancestors must be ordinary directories owned by root or your user.
+Require current-user ownership of the course root, `.scratch` and the lesson directory.
 Reject world-writable ancestors except root-owned sticky temporary
 ancestors. Check that group access and ACLs preserve exclusive use. Leave
 permissions alone if the gate fails.
 
 Require at least 10 MiB free throughout the exercise. Check the Available
 column of `df -k` for at least 10240 blocks. If `.scratch` is absent, check
-space at the clone root first, then create `.scratch` with
+space at the course root first, then create `.scratch` with
 `mkdir -m 700 .scratch`. If it exists, apply the ownership, directory type
 and exclusive-use checks above. Recheck the directory and space with
 `df -k .scratch`. Require
@@ -65,7 +65,11 @@ The only database paths in the scratch directory are `state.db`,
 `state.db-journal`, `state.db-wal` and `state.db-shm`. Inventory before and
 after every open and close, and during the run if a file appears. Each present
 file must be regular, current-user-owned, non-symlink, single-linked and
-strictly below 1 MiB. After clean closure expect only `state.db`. Record
+strictly below 1 MiB. Require effective private access on every present
+file, including companions. Check the mode, group access and ACLs as described
+in the [Owned file protocol](../../OPERATORS-GUIDE.md#owned-file-protocol).
+If private access cannot be confirmed, stop and leave the files and permissions
+alone. After clean closure expect only `state.db`. Record
 device and inode numbers for the checked ancestors, scratch directories
 and the main file as soon as it is created. Recheck these identities with
 native metadata tools before each reopen, the header read and cleanup. Stop
@@ -213,8 +217,10 @@ that every owned process and handle, including the final read-only process,
 has closed. Check present exact filenames for holders with a reviewed native
 open-handle inspector such as `lsof`, accounting for its visibility limits.
 If closure or identity is uncertain, preserve the directory. Check ownership,
-size, link count, type and identity again. After a successful run the only
-remaining file should be `state.db`.
+size, link count, type and identity again. Recheck private mode and effective
+access, including group access and ACLs, for every present file and companion.
+If private access cannot be confirmed, stop and leave the files and permissions
+alone. After a successful run the only remaining file should be `state.db`.
 
 The lines below are the exact cleanup inventory. Run each applicable removal
 individually, after proving ownership and closure. Skip absent companions.

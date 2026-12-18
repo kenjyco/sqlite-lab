@@ -1,6 +1,6 @@
 # WAL snapshots and checkpoint boundaries
 
-After the owned-file gate, initialize the reserved snap.db with [setup.sql](setup.sql) once and close. Open A and B on that inode and use [01-check-wal-settings.sql](01-check-wal-settings.sql) on both. Expect wal and 0 before opening the snapshot.
+After the owned-file and synchronization checks below, initialize the reserved snap.db with [setup.sql](setup.sql) once and close. Open A and B on that inode and use [01-check-wal-settings.sql](01-check-wal-settings.sql) on both. Expect wal and 0 before opening the snapshot.
 
 This lesson follows [rollback-journal locking](../030/README.md). The
 [persistence and locking chapter](../../course/11-persistence-locking-and-wal.md)
@@ -17,6 +17,16 @@ using the paths below. The terminal route requires qualified non-safe startup
 with read-only sources, synthetic startup and history paths, and database
 writes confined to this lesson's owned directory. The commands assume a
 qualified POSIX empty init.
+
+The [upstream WAL-reset advisory](https://www.sqlite.org/wal.html#the_wal_reset_bug)
+describes rare corruption when separate connections to the same WAL database
+in different threads or processes attempt writes or checkpoints at the same
+time. Upstream says the bug likely affects 3.7.0 through 3.51.2 and was fixed
+in 3.51.3, with backports in 3.44.6 and 3.50.7. The 3.43.2 minimum is for
+compatibility. Confirm the selected vendor build's patch status separately.
+The recorded Linux/ARM64 SQLite 3.49.2 run used the serial schedule below.
+It establishes neither patch status nor safety under simultaneous attempts.
+No defect experiment or new WAL run is reported here.
 
 Confirm explicit authorization and exclusive use. Review ACLs on both lexical and physical ancestors. Inspect every lexical and
 physical ancestor without following symlinks, including dangling links.
@@ -43,7 +53,11 @@ Check success and verify the only entry is the new zero-byte `snap.db`,
 an owned regular file of mode 0600 with one link. The only allowed companions
 are `snap.db-journal`, `snap.db-wal` and `snap.db-shm`. Every present file
 must be regular, current-user-owned, non-symlink, single-linked and under
-1 MiB. Record device and inode numbers of ancestors, scratch directories
+1 MiB. Require private mode and check effective group and ACL access on
+every present file, including companions, as described in the
+[Owned file protocol](../../OPERATORS-GUIDE.md#owned-file-protocol).
+If private access cannot be confirmed, stop and leave the files and permissions
+alone. Record device and inode numbers of ancestors, scratch directories
 and the main file. Recheck them before each open or reopen and cleanup.
 Inventory before and after each open and close and at the schedule
 boundaries. Stop on a replaced inode, unexpected entry, unexplained
@@ -57,9 +71,16 @@ applies immediately after reservation.
 
 ## Initialize WAL and start two terminals
 
-Record the actual CLI version and build. Keep SQLite synchronization enabled
-throughout. With `umask 077` and the reserved file checked, start the
-initializer from the clone root:
+Record the actual CLI version and build. For each planned launch (the
+initializer, A and B), establish separately that the selected build and
+launch will keep SQLite synchronization enabled on that connection,
+including in WAL mode. Complete all three checks before starting the
+initializer. Neither the journal-mode and autocheckpoint checks below nor
+the recorded checkpoint rows establish synchronization. If you cannot
+establish it for all three, stay with reading.
+
+With `umask 077` and the reserved file checked, start the initializer from
+the clone root:
 
 ```sh
 "$SQLITE_BIN" -init /dev/null 'file:.scratch/g031/snap.db?mode=rw'
@@ -104,7 +125,7 @@ connection and returns its new threshold. On each terminal, enter
 
 ## Follow the snapshot and checkpoint schedule
 
-Run the complete input on the named live terminal. Check each result or diagnostic and returned prompt. Then enter the listed acknowledgment and wait for its exact reply and prompt before advancing. Record each checkpoint row under `busy|log|checkpointed`.
+Run the complete input on the named live terminal. Check each result or diagnostic and returned prompt. Then enter the listed acknowledgment and wait for its exact reply and prompt before advancing. A and B keep separate connections open, and A holds its snapshot across several steps. The acknowledgments keep the attempts in sequence. Do not overlap write or checkpoint attempts. Record each checkpoint row under `busy|log|checkpointed`.
 
 | Step | Session | Whole file or manual input | Acknowledgment | Predicted observation |
 |---|---|---|---|---|
@@ -180,8 +201,10 @@ Finish or roll back transactions and confirm every statement, connection and
 owned process has closed, including the initializer and final reader.
 Check exact present paths for holders with a reviewed native inspector such
 as `lsof`, accounting for its visibility limits. Recheck the inventory
-and identities. Uncertain closure, a replaced inode, an unexpected entry
-or an unexplained sidecar blocks cleanup.
+and identities. Recheck private mode and effective access, including group
+access and ACLs, for every present file and companion. If private access cannot
+be confirmed, stop and leave the files and permissions alone. Uncertain closure,
+a replaced inode, an unexpected entry or an unexplained sidecar blocks cleanup.
 
 For each present file individually proven owned, regular, non-symlink,
 single-linked and under 1 MiB, run only its applicable literal line.

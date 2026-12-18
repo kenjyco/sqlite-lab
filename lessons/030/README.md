@@ -45,7 +45,11 @@ Check success and verify the only entry is the new zero-byte `locks.db`,
 an owned regular file of mode 0600 with one link. This reservation must
 precede any SQLite open. The only allowed companions are `locks.db-journal`,
 `locks.db-wal` and `locks.db-shm`. Every present file must be regular,
-current-user-owned, non-symlink, single-linked and under 1 MiB. Record device
+current-user-owned, non-symlink, single-linked and under 1 MiB. Require
+private mode and check effective group and ACL access on every present file,
+including companions, as described in the [Owned file protocol](../../OPERATORS-GUIDE.md#owned-file-protocol).
+If private access cannot be confirmed, stop and leave the files and permissions
+alone. Record device
 and inode numbers of ancestors, scratch directories and the main file.
 Recheck them before every open or reopen and cleanup. Inventory the exact
 files before and after each open and close, and at the schedule boundaries.
@@ -169,8 +173,11 @@ Finish or roll back transactions and confirm every statement, connection
 and owned process has closed, including the initializer and the final
 reader. Check holders of each present exact path with a reviewed native
 inspector such as `lsof`, accounting for visibility limits. Recheck file
-identity and inventory. An uncertain holder, replaced inode, unexpected
-entry or unexplained sidecar blocks cleanup.
+identity and inventory. Recheck private mode and effective access, including
+group access and ACLs, for every present file and companion. If private access
+cannot be confirmed, stop and leave the files and permissions alone. An
+uncertain holder, replaced inode, unexpected entry or unexplained sidecar
+blocks cleanup.
 
 For each present file individually proven owned, regular, non-symlink,
 single-linked and under 1 MiB, run only its applicable literal line. Skip
