@@ -4,16 +4,31 @@ One bin has two values and the other is empty. Predict what the empty bin contri
 
 Prerequisites: [Lesson 010](../010/README.md).
 
-From the clone root, qualify one interactive input route for the numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-Use a fresh literal `:memory:` connection for the numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
+Start a fresh `:memory:` connection without `-bail`.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
+
+For safe typing, enter the complete [fixture](setup.sql) once. Wait for the
+prompt and stop on any error or unexpected output. Then type the whole
+numbered file on that connection.
+After a deliberate error, check the recovery result and the returned prompt.
 
 ## [01-scalar-subquery-shapes.sql](01-scalar-subquery-shapes.sql)
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/011/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/011/01-scalar-subquery-shapes.sql
 ```
 

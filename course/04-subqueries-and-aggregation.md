@@ -139,7 +139,13 @@ SELECT g,count(*),count(x),sum(x),total(x) FROM readings GROUP BY g ORDER BY g;
 └───┴──────────┴──────────┴────────┴──────────┘
 ```
 
-Group a has three rows. `count(*)` includes the row with NULL, while `count(x)` counts the two non-NULL values, including both occurrences of 1. The sum is integer 2 and the total is real 2.0. Group b also contributes a result row. Its one input has NULL for `x`, so `count(x)` is 0. Both sum functions skip NULL inputs. With no non-NULL inputs, `sum(x)` returns NULL and `total(x)` returns real zero. [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+Find `first`, `middle`, `last` and `only` in the diagram. Start at each reading and follow its routes to the counts. Which routes stop, and which reach an aggregate?
+
+![Four readings in groups a and b, with paths from every row to its row count and only non-NULL readings to the value aggregates](figures/group-inputs.svg)
+
+*Each outline holds one group, and each reading has its own path to the row count.*
+
+In group a, all three paths reach `count(*)`. The two paths from `first` and `last` also reach the value aggregates, so both occurrences of 1 contribute. The path down from `middle` stops at its NULL. Those paths explain the recorded `count(x)` of 2, integer sum 2 and real total 2.0. In group b, the `only` reading still reaches `count(*)`, giving 1. Its NULL leaves `count(x)` with no values to count, so it returns 0. Both sum functions skip NULL inputs. With no non-NULL inputs, `sum(x)` returns NULL and `total(x)` returns real zero. The box records one result row for each group. [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
 
 ### Filter groups or filter their input
 
@@ -150,7 +156,7 @@ SELECT g,sum(x) FROM readings GROUP BY g HAVING count(x)>0 ORDER BY g;
 SELECT count(*),sum(x) FROM readings WHERE 0;
 ```
 
-**Predict.** Which group satisfies `count(x)>0`? When `WHERE 0` removes all readings, will the second query display a result row? What would it contain?
+**Predict.** Use the `count(x)` paths to decide which group satisfies `count(x)>0`. Now imagine removing all four readings before counting, as `WHERE 0` does. With no GROUP BY in that second query, will it display a result row? What would it contain?
 
 **Recorded observation**
 

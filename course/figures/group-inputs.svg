@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="752" viewBox="0 0 360 564" role="img" aria-labelledby="gi-title gi-desc">
+  <title id="gi-title">Which readings reach each count?</title>
+  <desc id="gi-desc">Lesson 012 file 01. Group a has three separate readings named ‘first’, ‘middle’ and ‘last’, with values 1, NULL and 1 in that order. All three reach count star. Both ones separately reach the value aggregates. The NULL path stops. The results are 3 rows, 2 values, sum 2 and total 2.0. Group b has one reading named ‘only’, with a NULL value. It reaches count star but not the value aggregates, which report count 0, sum NULL and total 0.0.</desc>
+  <defs>
+    <marker id="gi-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #132e46; font-size: 16px; }
+    .small { font-size: 14px; fill: #425b70; }
+    .sql { font-family: ui-monospace, monospace; }
+    .heading { font-size: 22px; font-weight: 700; }
+    .value { font-size: 18px; font-weight: 700; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; stroke-linejoin: round; }
+    .arrow { marker-end: url(#gi-arrow); }
+    .stop { fill: none; stroke: #963619; stroke-width: 1.5; }
+    .skipped { stroke-dasharray: 3 3; }
+  </style>
+  <rect width="360" height="564" rx="12" fill="#f7fafc"/>
+  <text x="20" y="27" class="small">012 / 01</text>
+  <text x="20" y="55" class="heading">Which readings count?</text>
+
+  <g text-anchor="middle">
+    <rect x="18" y="74" width="324" height="220" rx="12" fill="#fff" stroke="#425b70"/>
+    <text x="66" y="103" class="sql">g = 'a'</text>
+    <rect x="124" y="85" width="112" height="37" rx="8" fill="#e2efff" stroke="#175797"/>
+    <text x="180" y="109" class="sql">count(*) <tspan font-weight="700">3</tspan></text>
+    <path class="line" d="M78 151V136H282V151"/>
+    <path class="line arrow" d="M180 151V122"/>
+
+    <rect x="31" y="151" width="94" height="58" rx="7" fill="#d8f3ed" stroke="#00685e"/>
+    <rect x="133" y="151" width="94" height="58" rx="7" fill="#ffebdf" stroke="#963619"/>
+    <rect x="235" y="151" width="94" height="58" rx="7" fill="#d8f3ed" stroke="#00685e"/>
+    <g class="sql">
+      <text x="78" y="172" class="small">first</text>
+      <text x="180" y="172" class="small">middle</text>
+      <text x="282" y="172" class="small">last</text>
+      <text x="78" y="196">x = 1</text>
+      <text x="180" y="196">x = NULL</text>
+      <text x="282" y="196">x = 1</text>
+    </g>
+    <path class="stop skipped" d="M180 209V223"/>
+    <path class="stop" d="M174 223H186"/>
+    <path class="line" d="M78 209V233H282V209"/>
+    <path class="line arrow" d="M78 233V245"/>
+    <path class="line arrow" d="M180 233V245"/>
+    <path class="line arrow" d="M282 233V245"/>
+    <g class="sql">
+      <text x="78" y="260">count(x)</text>
+      <text x="180" y="260">sum(x)</text>
+      <text x="282" y="260">total(x)</text>
+      <text x="78" y="282" class="value">2</text>
+      <text x="180" y="282" class="value">2</text>
+      <text x="282" y="282" class="value">2.0</text>
+    </g>
+
+    <rect x="18" y="308" width="324" height="232" rx="12" fill="#fff" stroke="#425b70"/>
+    <text x="66" y="337" class="sql">g = 'b'</text>
+    <rect x="124" y="319" width="112" height="37" rx="8" fill="#e2efff" stroke="#175797"/>
+    <text x="180" y="343" class="sql">count(*) <tspan font-weight="700">1</tspan></text>
+    <path class="line arrow" d="M180 385V356"/>
+
+    <rect x="133" y="385" width="94" height="58" rx="7" fill="#ffebdf" stroke="#963619"/>
+    <text x="180" y="406" class="sql small">only</text>
+    <text x="180" y="430" class="sql">x = NULL</text>
+    <path class="stop skipped" d="M180 443V457"/>
+    <path class="stop" d="M174 457H186"/>
+    <text x="180" y="478" class="small">No values</text>
+    <path class="line" d="M78 488V484H282V488"/>
+    <path class="line arrow" d="M78 488V495"/>
+    <path class="line arrow" d="M180 484V495"/>
+    <path class="line arrow" d="M282 488V495"/>
+    <g class="sql">
+      <text x="78" y="509">count(x)</text>
+      <text x="180" y="509">sum(x)</text>
+      <text x="282" y="509">total(x)</text>
+      <text x="78" y="531" class="value">0</text>
+      <text x="180" y="531" class="value">NULL</text>
+      <text x="282" y="531" class="value">0.0</text>
+    </g>
+  </g>
+</svg>
