@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "components": [
+    {
+      "id": "sqlite.outer-join",
+      "entry": "course/interactive/outer-join.js",
+      "element": "sqlite-lab-outer-join",
+      "scriptType": "module",
+      "dependencies": [],
+      "accessibility": "Keyboard controls, text tracking matches and NULL extension, and feedback on the predicted result.",
+      "lifecycle": "State stays local to each instance. Disconnect removes listeners and content. Reset and reconnect start at the stored rows with In ON selected and no prediction."
+    },
+    {
+      "id": "sqlite.conflict-scope",
+      "entry": "course/interactive/conflict-scope.js",
+      "element": "sqlite-lab-conflict-scope",
+      "scriptType": "module",
+      "dependencies": [],
+      "accessibility": "Keyboard controls and text describing row and transaction state.",
+      "lifecycle": "State stays local to each instance. Disconnect removes listeners. Reset and reconnect start at the ABORT fixture."
+    },
+    {
+      "id": "sqlite.window-frames",
+      "entry": "course/interactive/window-frames.js",
+      "element": "sqlite-lab-window-frames",
+      "scriptType": "module",
+      "dependencies": [],
+      "accessibility": "Keyboard row selection, textual frame results and a ranking table.",
+      "lifecycle": "State stays local to each instance. Disconnect removes listeners. Reset and reconnect start at id 1 with results hidden."
+    },
+    {
+      "id": "sqlite.connection-views",
+      "entry": "course/interactive/connection-views.js",
+      "element": "sqlite-lab-connection-views",
+      "scriptType": "module",
+      "dependencies": [],
+      "accessibility": "Keyboard controls, textual connection state and announcements of revealed results.",
+      "lifecycle": "State stays local to each instance. Disconnect removes listeners. Reset and reconnect return to DELETE readiness."
+    },
+    {
+      "id": "sqlite.join-loops",
+      "entry": "course/interactive/join-loops.js",
+      "element": "sqlite-lab-join-loops",
+      "scriptType": "module",
+      "dependencies": [],
+      "accessibility": "Keyboard row selection and a textual account of candidates, matches and ordered pairs.",
+      "lifecycle": "State stays local to each instance. Disconnect removes listeners. Reset and reconnect select the first outer row and hide matches."
+    },
+    {
+      "id": "sqlite.box-bounds",
+      "entry": "course/interactive/box-bounds.js",
+      "element": "sqlite-lab-box-bounds",
+      "scriptType": "module",
+      "dependencies": [],
+      "accessibility": "Keyboard controls, text equivalents for edge tests and announcements of revealed outcomes.",
+      "lifecycle": "State stays local to each instance. Disconnect removes listeners. Reset and reconnect start with the original boxes and comparisons locked."
+    },
+    {
+      "id": "sqlite.statement-lifetime",
+      "entry": "course/interactive/statement-lifetime.js",
+      "element": "sqlite-lab-statement-lifetime",
+      "scriptType": "module",
+      "dependencies": [],
+      "accessibility": "Keyboard step controls, textual resource and binding state, and announced prediction feedback.",
+      "lifecycle": "State stays local to each instance. Disconnect removes listeners. Reset and reconnect start before the first call, with no handles."
+    }
+  ],
+  "placements": [
+    {
+      "id": "sqlite.outer-join.primary",
+      "componentId": "sqlite.outer-join",
+      "chapter": "course/03-rows-sets-and-joins.md",
+      "heading": "Decide what counts as a match and what passes a filter",
+      "marker": "<!-- interactive:sqlite.outer-join.primary -->",
+      "attributes": {},
+      "staticFallback": "course/figures/outer-join.svg",
+      "purpose": "Trace unmatched rows through ON, NULL extension and WHERE."
+    },
+    {
+      "id": "sqlite.conflict-scope.primary",
+      "componentId": "sqlite.conflict-scope",
+      "chapter": "course/06-transactions-and-failure-scopes.md",
+      "heading": "Locate each row before comparing conflict actions",
+      "marker": "<!-- interactive:sqlite.conflict-scope.primary -->",
+      "attributes": {},
+      "staticFallback": "course/figures/conflict-scope.svg",
+      "purpose": "Compare which rows survive the same UNIQUE conflict under ABORT, FAIL and ROLLBACK."
+    },
+    {
+      "id": "sqlite.window-frames.primary",
+      "componentId": "sqlite.window-frames",
+      "chapter": "course/10-ctes-and-window-frames.md",
+      "heading": "RANGE includes the current peer group",
+      "marker": "<!-- interactive:sqlite.window-frames.primary -->",
+      "attributes": {},
+      "staticFallback": "course/figures/window-frames.svg",
+      "purpose": "Trace which rows contribute to the cumulative sums for ROWS ordered by id and RANGE ordered by k."
+    },
+    {
+      "id": "sqlite.connection-views.primary",
+      "componentId": "sqlite.connection-views",
+      "chapter": "course/11-persistence-locking-and-wal.md",
+      "heading": "Who can proceed in rollback-journal mode?",
+      "marker": "<!-- interactive:sqlite.connection-views.primary -->",
+      "attributes": {},
+      "staticFallback": "course/figures/connection-views.svg",
+      "purpose": "Follow a blocked COMMIT and its retry in the fixed DELETE schedule, then trace snapshots and checkpoints in the separate WAL schedule."
+    },
+    {
+      "id": "sqlite.join-loops.primary",
+      "componentId": "sqlite.join-loops",
+      "chapter": "course/12-indexes-query-plans-and-vdbe.md",
+      "heading": "Enabled is not the same as constructed",
+      "marker": "<!-- interactive:sqlite.join-loops.primary -->",
+      "attributes": {},
+      "staticFallback": "course/figures/join-loops.svg",
+      "purpose": "Match each outer row to inner candidates by a.y = b.x and relate the ordered pairs to the recorded ON scan plan."
+    },
+    {
+      "id": "sqlite.box-bounds.primary",
+      "componentId": "sqlite.box-bounds",
+      "chapter": "course/13-json-fts5-and-rtree.md",
+      "heading": "Spatial predicates describe a region, not exact arbitrary real storage",
+      "marker": "<!-- interactive:sqlite.box-bounds.primary -->",
+      "attributes": {},
+      "staticFallback": "course/figures/box-bounds.svg",
+      "purpose": "Trace inclusive point containment, compare a moved box and a hypothetical edge point, and explain why reversed bounds are rejected."
+    },
+    {
+      "id": "sqlite.statement-lifetime.primary",
+      "componentId": "sqlite.statement-lifetime",
+      "chapter": "course/14-prepared-statements-extensions-and-vfs.md",
+      "heading": "Reset, clear and finalize change different state",
+      "marker": "<!-- interactive:sqlite.statement-lifetime.primary -->",
+      "attributes": {},
+      "staticFallback": "course/figures/statement-lifetime.svg",
+      "purpose": "Follow handles, bindings, execution position and borrowed text through the documented call sequence."
+    }
+  ]
+}
