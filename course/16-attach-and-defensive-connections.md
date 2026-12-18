@@ -15,9 +15,18 @@ native callbacks, configuration measurements or security test.
 
 The recorded native observations use **Linux/ARM64 SQLite 3.49.2**. The
 compatibility and documentary target is **3.43.2**; ordinary macOS replay is
-unverified. Start with joins, explicit transactions and
-[the API ownership lesson](../lessons/038/README.md). Attachment adds a database
-namespace to concepts you already know; policy then asks who may use that scope.
+unverified.
+
+[044 ATTACH changes the database boundary](../lessons/044/README.md)
+builds directly on [010 Join cardinality and outer-row filtering](../lessons/010/README.md),
+[017 Explicit transactions and statement errors](../lessons/017/README.md), and
+[031 WAL snapshots and checkpoint boundaries](../lessons/031/README.md).
+[045 Defensive connection policy and bounded execution](../lessons/045/README.md)
+builds directly on [038 Prepared statements and native API lifetime](../lessons/038/README.md),
+[041 Integrity checks and PRAGMA scope](../lessons/041/README.md), and
+[044 ATTACH changes the database boundary](../lessons/044/README.md).
+Reading the prerequisite lessons is enough for either study. You do not need
+to run their exercises.
 
 ## Schema qualification identifies the database as well as the table
 
@@ -157,9 +166,10 @@ what does the first step return? What does the next step report? Which part
 of the example determines whether reading the table is permitted?
 
 The contract predicts ROW (100) with TEXT `safe`, then DONE (101).
-Binding supplies an integer where the statement expects a value.
-The table name comes from the prepared SQL. Permission to read the table
-comes from the connection's policy.
+The fixed SQL sets the query shape, including which column to return, which
+table to read and the `WHERE` clause. Binding supplies the integer value for
+`?1`. The authorizer checks actions and column identities for this read.
+Those checks do not enforce `WHERE id=?1` or guarantee one returned row.
 
 Install policy **before** untrusted preparation. The reviewed design requests
 DEFENSIVE=1, TRUSTED_SCHEMA=0, leaves extension loading disabled, and requires
@@ -215,7 +225,12 @@ workload to execute here**:
 WITH RECURSIVE r(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM r WHERE x<10000) SELECT sum(x) FROM r;
 ```
 
-**Predict:** under the baseline no-function allowlist, would this demonstrate
+Read `r(x)` as a one-column row source. It starts with 1. Each row
+below 10000 supplies its successor, so 10000 is the last value it
+would generate. The outer query asks for their sum.
+[How recursive queries build rows](10-ctes-and-window-frames.md)
+
+**Predict.** Under the baseline no-function allowlist, would this demonstrate
 computation cancellation or fail authorization first? Could a callback budget
 promise an exact elapsed time?
 

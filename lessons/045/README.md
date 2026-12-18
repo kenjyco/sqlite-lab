@@ -10,7 +10,10 @@ contracts while keeping their limits and resource lifetimes explicit.
 and DELETE statements while keeping the fixture and policy fixed. For each row in the case table,
 predict which API returns first and who still owns the statement and
 connection. Native execution remains **NOT RUN**.
-Read the [native documentation contract](../../goals/CONVENTIONS.md#documentation-contracts) and prerequisites
+Use the guide’s [Documentation contracts](../../OPERATORS-GUIDE.md#documentation-contracts).
+Read the official references and note their access dates and version applicability
+as you fill in the case table on paper.
+Read the prerequisites
 [Prepared statement and native API lifetime](../038/README.md),
 [Integrity checks and PRAGMA scope](../041/README.md), and
 [ATTACH changes the database boundary](../044/README.md).
@@ -125,10 +128,12 @@ name `id` for this READ authorization. In the baseline prediction, preparing
 `SELECT body FROM notes WHERE id=?1;` leaves the tail at the terminating NUL.
 Bind with `sqlite3_bind_int(stmt, 1, 1)` before step.
 [3.43.2 authorizer implementation](https://raw.githubusercontent.com/sqlite/sqlite/version-3.43.2/src/auth.c)
-A bound value is data, not SQL syntax; it cannot stand for an identifier or
-an authorized operation. Check bind success rather than executing with an
+The fixed SQL sets the query shape, including the `WHERE` clause. Binding
+supplies the integer value for `?1` and cannot choose an identifier or authorize
+an operation. The action and column checks do not enforce `WHERE id=?1` or
+guarantee one returned row. Check bind success rather than executing with an
 unintended binding. During the first ROW, inspect/copy the TEXT result while
-its borrowed column pointer is valid; the next step predicts DONE.
+its borrowed column pointer is valid. The next step predicts DONE.
 
 Authorization normally occurs during preparation, not for each row.
 `sqlite3_prepare_v2` statements can automatically reprepare during step, so
