@@ -4,26 +4,33 @@ Where does blue disappear when a condition moves from ON to WHERE?
 
 Prerequisites: [Lesson 008](../008/README.md), [Lesson 003](../003/README.md).
 
-From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-```text
-.mode box
-.headers on
-.nullvalue NULL
-.bail off
-.show
-```
+Start a fresh `:memory:` connection without `-bail`.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
 
-Check the settings and `filename: :memory:` at `.show`. Load setup once, then the complete numbered file on this handle. For typing, enter the same fixture and file SQL in that order; omit `.read`. Continue with the marked manual exercise on the same handle.
+For safe typing, enter the complete [fixture](setup.sql) once. Wait for the
+prompt and stop on any error or unexpected output. Then type the whole
+numbered file on that connection.
+Keep it open for the manual ambiguity error and the corrected query.
 
 The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/03-rows-sets-and-joins.md)
 
 ## [01-join-predicates.sql](01-join-predicates.sql)
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/010/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/010/01-join-predicates.sql
 ```
 

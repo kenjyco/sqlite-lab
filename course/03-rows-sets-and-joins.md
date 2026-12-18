@@ -205,6 +205,16 @@ SELECT c.id,t.flag FROM colors AS c LEFT JOIN tags AS t ON t.id=c.id WHERE t.fla
 
 **Predict.** Follow blue through each query. Where does the query test the flag, and what value is available when it does? Count the rows in each result.
 
+Start by comparing blue’s `c.id = 2` with the only stored tag’s `t.id = 1`. Treat them as a candidate pair and apply each query’s `ON` condition.
+
+If the controls are available, start with **In ON** and answer **Will blue reach the result?** Your first prediction draws the candidate pairs. Follow both dashed links to the stored tag. Use **Next** to test for matches and trace the remaining stages. **Back** lets you revisit even the stored rows. You can revise your prediction at any step and check it at the ordered result.
+
+Switch **Flag condition** to **In WHERE** to start again with the same rows and a fresh prediction. **Reset** returns to **In ON**.
+
+Without the controls, sketch blue’s path in each query and check it against the figure below.
+
+<!-- interactive:sqlite.outer-join.primary -->
+
 **Recorded observation**
 
 ```text
@@ -221,9 +231,15 @@ SELECT c.id,t.flag FROM colors AS c LEFT JOIN tags AS t ON t.id=c.id WHERE t.fla
 └────┴──────┘
 ```
 
-In the first box, the condition on the flag helped decide which tags could match. Blue had no partner, so the join supplied its id with a NULL flag. You can tell where that NULL came from by checking the fixture. The only stored flag is 1.
+![Red and blue are candidates for the same stored tag. Both ON tests match red. Each left join then supplies tag NULLs for blue. The WHERE filter tests the generated flag and stops blue.](figures/outer-join.svg)
 
-In the second query the id match still leaves blue without a tag. This time the joined row must also pass `WHERE t.flag=1`. Its NULL flag makes the test unknown, so only red reaches the display. Both queries read the same tables. Moving one condition changed which result rows survived.
+*Find blue’s two dashed cells in each branch. Follow blue’s row to the ordered result in the first query. In the second, trace the dashed `t.flag` cell to the test marked unknown.*
+
+In the first box, the condition on the flag helped decide which tags could match. Blue had no partner, so the join supplied its id with a NULL flag. You can tell where that NULL came from by checking the fixture. The only stored flag is 1. The join supplies NULL for both `t.id` and `t.flag` on the blue row. The projection shows only `c.id` and `t.flag`, so the generated `t.id` is out of view.
+
+In the second query the id match still leaves blue without a tag. This time the joined row must also pass `WHERE t.flag=1`. Its NULL flag makes the test unknown, so only red reaches the display. Both queries read the same tables. Moving one condition changed which result rows survived. The arrows explain the logical result without showing how the engine physically runs either query.
+
+**Try the reasoning again.** If you also displayed `t.id` in the first query, what would appear beside blue’s `c.id` of 2? Which stage supplies that value?
 
 ### Name the column you want
 

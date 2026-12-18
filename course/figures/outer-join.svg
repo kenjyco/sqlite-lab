@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1208" viewBox="0 0 360 906" role="img" aria-labelledby="oj-title oj-desc">
+  <title id="oj-title">Where does blue go?</title>
+  <desc id="oj-desc">Lesson 010 file 01. Red and blue each form a candidate pair with the one stored tag (1, 1). In the first query ON tests id equality and the stored flag. In the second query ON tests id equality alone. Red matches under both conditions and blue fails the id test. Both left joins keep red with the stored tag and give blue generated NULLs for t.id and t.flag. The first query has no WHERE filter, so the ordered projection is (1, 1), (2, NULL). In the second query WHERE t.flag = 1 tests both joined rows. For blue, the generated flag makes NULL = 1 unknown, so blue stops. For red, the stored flag makes 1 = 1 true, so red passes. The ordered projection has only (1, 1). The arrows show logical relationships.</desc>
+  <defs>
+    <marker id="oj-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .heading { font-size: 23px; font-weight: 700; }
+    .strong { font-weight: 700; }
+    .sql { font-family: ui-monospace, monospace; }
+    .panel { fill: #fff; stroke: #425b70; }
+    .new { fill: #e2efff; stroke: #175797; stroke-dasharray: 5 3; }
+    .kept { fill: #d8f3ed; stroke: #00685e; }
+    .stop { fill: #ffebdf; stroke: #963619; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; }
+    .dashed { stroke: #175797; stroke-dasharray: 5 3; }
+    .arrow { marker-end: url(#oj-arrow); }
+  </style>
+  <rect width="360" height="906" rx="12" fill="#f7fafc"/>
+  <text x="18" y="26" class="small">010 / 01 · Logical row trace</text>
+  <text x="18" y="54" class="heading">Where does blue go?</text>
+
+  <g text-anchor="middle">
+    <rect x="18" y="70" width="324" height="151" rx="7" class="panel"/>
+    <text x="180" y="94" class="strong">Candidate pairs</text>
+    <text x="180" y="115" class="small">Before testing ON</text>
+    <rect x="30" y="128" width="110" height="32" rx="5" class="panel"/>
+    <rect x="30" y="175" width="110" height="32" rx="5" class="panel"/>
+    <text x="85" y="150">red · <tspan class="sql">c.id 1</tspan></text>
+    <text x="85" y="197">blue · <tspan class="sql">c.id 2</tspan></text>
+    <rect x="222" y="137" width="108" height="59" rx="5" class="panel"/>
+    <text x="276" y="160">Stored tag</text>
+    <text x="276" y="183" class="sql">(1, 1)</text>
+    <path d="M140 144L222 151" class="line dashed arrow"/>
+    <path d="M140 191L222 182" class="line dashed arrow"/>
+
+    <path d="M180 221V235 M96 235H264" class="line"/>
+    <path d="M96 235V252" class="line arrow"/>
+    <path d="M264 235V252" class="line arrow"/>
+    <rect x="18" y="252" width="156" height="123" rx="7" class="panel"/>
+    <rect x="186" y="252" width="156" height="123" rx="7" class="panel"/>
+    <text x="96" y="274" class="strong">First query</text>
+    <text x="264" y="274" class="strong">Second query</text>
+    <text x="96" y="298" class="sql">ON t.id = c.id</text>
+    <text x="96" y="318" class="sql">AND t.flag = 1</text>
+    <text x="264" y="298" class="sql">ON t.id = c.id</text>
+    <text x="96" y="343">Red · true</text>
+    <text x="264" y="343">Red · true</text>
+    <text x="96" y="363">Blue · false</text>
+    <text x="264" y="363">Blue · false</text>
+
+    <path d="M96 375V404" class="line arrow"/>
+    <path d="M264 375V404" class="line arrow"/>
+    <rect x="18" y="404" width="156" height="218" rx="7" class="panel"/>
+    <rect x="186" y="404" width="156" height="218" rx="7" class="panel"/>
+    <text x="96" y="427" class="strong">Joined rows</text>
+    <text x="264" y="427" class="strong">Joined rows</text>
+    <text x="96" y="451">Matched red</text>
+    <text x="264" y="451">Matched red</text>
+    <text x="61" y="473" class="sql">t.id</text>
+    <text x="131" y="473" class="sql">t.flag</text>
+    <text x="229" y="473" class="sql">t.id</text>
+    <text x="299" y="473" class="sql">t.flag</text>
+    <rect x="28" y="482" width="66" height="28" rx="5" class="kept"/>
+    <rect x="98" y="482" width="66" height="28" rx="5" class="kept"/>
+    <rect x="196" y="482" width="66" height="28" rx="5" class="kept"/>
+    <rect x="266" y="482" width="66" height="28" rx="5" class="kept"/>
+    <text x="61" y="502" class="sql">1</text>
+    <text x="131" y="502" class="sql">1</text>
+    <text x="229" y="502" class="sql">1</text>
+    <text x="299" y="502" class="sql">1</text>
+    <text x="96" y="535">Unmatched blue</text>
+    <text x="264" y="535">Unmatched blue</text>
+    <text x="96" y="555" class="small">Generated tag cells</text>
+    <text x="264" y="555" class="small">Generated tag cells</text>
+    <text x="61" y="575" class="sql">t.id</text>
+    <text x="131" y="575" class="sql">t.flag</text>
+    <text x="229" y="575" class="sql">t.id</text>
+    <text x="299" y="575" class="sql">t.flag</text>
+    <rect x="28" y="583" width="66" height="28" rx="5" class="new"/>
+    <rect x="98" y="583" width="66" height="28" rx="5" class="new"/>
+    <rect x="196" y="583" width="66" height="28" rx="5" class="new"/>
+    <rect x="266" y="583" width="66" height="28" rx="5" class="new"/>
+    <text x="61" y="603" class="sql">NULL</text>
+    <text x="131" y="603" class="sql">NULL</text>
+    <text x="229" y="603" class="sql">NULL</text>
+    <text x="299" y="603" class="sql">NULL</text>
+
+    <path d="M96 622V700" class="line arrow"/>
+    <rect x="18" y="700" width="156" height="59" rx="7" class="panel"/>
+    <text x="96" y="725" class="strong">No WHERE filter</text>
+    <text x="96" y="746" class="small">Both rows continue</text>
+
+    <path d="M299 611V638H264V656" class="line dashed arrow"/>
+    <rect x="186" y="656" width="156" height="99" rx="7" class="stop"/>
+    <text x="264" y="679" class="strong">WHERE</text>
+    <text x="264" y="700" class="sql">t.flag = 1</text>
+    <text x="264" y="723" class="sql">NULL = 1</text>
+    <text x="264" y="744" class="small">Unknown · blue stops</text>
+    <path d="M332 496H350V788H342" class="line arrow"/>
+    <rect x="186" y="768" width="156" height="46" rx="7" class="kept"/>
+    <text x="264" y="787" class="strong">WHERE</text>
+    <text x="264" y="806"><tspan class="sql">1 = 1</tspan> · red passes</text>
+
+    <path d="M96 759V828" class="line arrow"/>
+    <path d="M264 814V828" class="line arrow"/>
+    <rect x="18" y="828" width="156" height="64" rx="7" class="kept"/>
+    <rect x="186" y="828" width="156" height="64" rx="7" class="kept"/>
+    <text x="96" y="847" class="small">Ordered (id, flag)</text>
+    <text x="264" y="847" class="small">Ordered (id, flag)</text>
+    <text x="96" y="866" class="sql">(1, 1)</text>
+    <text x="264" y="866" class="sql">(1, 1)</text>
+    <text x="96" y="885" class="sql">(2, NULL)</text>
+  </g>
+</svg>

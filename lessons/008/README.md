@@ -4,23 +4,23 @@ The first two queries read the same three rows. Which keeps both copies of 2, an
 
 Prerequisites: [Lesson 002](../002/README.md), [Lesson 007](../007/README.md).
 
-From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-```text
-.mode box
-.headers on
-.nullvalue NULL
-.bail off
-.show
-```
+Start a fresh `:memory:` connection without `-bail`.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
 
-Check the settings and `filename: :memory:` at `.show`. No setup fixture is needed. Load the complete numbered file, or type all its statements in order without `.read`. The deliberate error and recovery are inside that file.
+No fixture is needed. The numbered file includes the deliberate error and recovery. With `.echo on` as shown below, check for the final `LIMIT 0` query after the diagnostic, then the returned prompt without a result box.
 
 The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/03-rows-sets-and-joins.md)
 
 ## [01-row-order-and-alias-scope.sql](01-row-order-and-alias-scope.sql)
 
-Enable statement echo for this run, including the typed-input alternative. After the diagnostic, look for the final LIMIT 0 input and the returned prompt.
+For safe typing, enter `.echo on` once and type the complete numbered SQL
+in order. For file loading, use the two lines below instead.
 
 ```text
 .echo on
