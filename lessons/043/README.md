@@ -10,7 +10,9 @@ explicit key, then decide which page counts would need to be measured.
 contract describe the predictions below. The phase outputs, counts, sizes,
 timing, diagnostics and process statuses remain unobserved.
 
-Read the [shared runtime and resource requirements](../../goals/CONVENTIONS.md) and prerequisites
+Use the guide’s [Documentation contracts](../../OPERATORS-GUIDE.md#documentation-contracts)
+to record source access dates and version applicability as you work through the
+case table on paper. Read the prerequisites
 [Persistence, pages and the pager boundary](../029/README.md),
 [Explicit transactions and statement errors](../017/README.md), and
 [Integrity checks and PRAGMA scope](../041/README.md).
@@ -83,36 +85,45 @@ fallbacks for this documentary lesson.
 
 ### Future gate — not permission to execute now
 
-A future run requires separate owner authorization naming the exact build and
-confinement procedure. Establish all of the following before any maintenance
-database open or SQL:
+A future run would require separate owner authorization naming the exact build
+and confinement procedure. The actual runtime’s temporary-file selection and
+containment would have to be established before any file or directory creation.
+All of the following conditions would have to be met before any maintenance
+database open or SQL.
 
 - The actual build and native Unix VFS, with documented temporary-file selection
   and sufficient evidence that its global-directory state and all applicable
   selection paths confine temporary work to the owned directory. Upstream source
   alone is not a vendor-build match. No arbitrary fallback directory is allowed.
-- Reviewed startup isolation for the selected interface. The original CLI
-  contract remains independently gated; no binding run substitutes for it.
-- Clone-root working directory; inspect every ancestor and `.scratch` if present
-  for symlinks and ownership under the shared owned-file protocol. Require
-  exclusive use, a local filesystem with supported locks, and current-user-owned
-  ordinary scratch directories. Do not change permissions to force a gate through.
+- Reviewed isolation under the [Runtime and startup gate](../../OPERATORS-GUIDE.md#runtime-and-startup-gate)
+  before invoking the selected interface, even for version or help. The original
+  CLI contract remains independently gated and a binding run cannot qualify it.
+- A working directory at the supplied course root. Both the lexical and physical
+  paths, their ancestors and `.scratch` if present would have to pass the
+  [Owned file protocol](../../OPERATORS-GUIDE.md#owned-file-protocol), including
+  ownership, symlink, permissions and ACL checks. The gate would require exclusive
+  use, a local filesystem with supported locks and current-user-owned ordinary
+  scratch directories. A permissions change would not be a way past the gate.
 - A **new**, previously absent `.scratch/g043`, then its new empty `tmp`
   subdirectory, each created with mode 0700. The temp directory must stay
   owned, writable and stable throughout the run.
 - At least **10 MiB** free throughout, with room for up to twice the original
   database size in extra work space. Each permitted database or companion must
-  be a regular, owned non-symlink file strictly smaller than **1 MiB**. Stop on
-  unexpected growth, ownership, paths, permission failures or resource limits.
-- Enumerated database files only: `.scratch/g043/compact.db`,
+  be a private, current-user-owned regular non-symlink file with a single link
+  and a size strictly smaller than **1 MiB**. Unexpected growth, ownership,
+  paths, permission failures or resource limits would stop the trial.
+- The only named database paths would be `.scratch/g043/compact.db`,
   `.scratch/g043/compact.db-journal`, `.scratch/g043/compact.db-wal`, and
-  `.scratch/g043/compact.db-shm`. Temporary work has the separately owned `tmp`
-  location; an unexpected residual there requires review, not deletion.
-- No other connection, active transaction or unfinalized cursor/statement before
-  the variation; all participating handles have an explicit close lifecycle.
+  `.scratch/g043/compact.db-shm`. Temporary work would be confined to the
+  separately owned `tmp` location. Any unexpected residual would block cleanup
+  pending review. The evidence would include inventories and recorded device and
+  inode for the checked directories and each permitted database file or companion
+  as it appeared, with identity rechecks before opens, reopens and cleanup.
+- One connection at a time, with no active transaction or unfinalized
+  cursor or statement before the variation. Each handle would have a defined
+  point of closure.
 
-The directory shorthand does not create missing ancestors:
-a future authorized procedure must create `.scratch` only if absent and safe,
+A future authorized procedure would create `.scratch` only if absent and safe,
 then `g043`, then `tmp`, as separate checked creations without `mkdir -p`.
 A failed gate parks execution rather than substituting an in-memory database,
 other path, larger fixture or different maintenance operation.
@@ -124,7 +135,7 @@ Baseline, variation and boundary are successive phases on the same newly owned
 fixture, not three independent databases. These fences document future inputs;
 they are **not instructions to run now**.
 
-### Baseline — create holes without asserting a layout
+### Baseline — predicted free pages without an exact layout
 
 ```sql
 PRAGMA journal_mode=DELETE;
@@ -136,13 +147,14 @@ PRAGMA page_count;
 PRAGMA freelist_count;
 ```
 
-Predict `delete` from the journal-mode assignment and exactly `1|8192` from the
-SELECT in the original CLI's pipe presentation. CREATE, INSERT and DELETE have
-no result set. The payloads are zero-filled toy bytes. Record actual page and
-freelist counts rather than predicting numeric allocations or byte sizes.
-Successful CLI completion predicts empty stderr and status 0, not an observation.
+The journal-mode assignment would return `delete` and the SELECT would return
+exactly `1|8192` in the original CLI's pipe presentation. CREATE, INSERT and
+DELETE would yield no result set. The payloads would be zero-filled toy bytes.
+Page and freelist counts and byte sizes would require measurement. A successful
+CLI completion would have empty stderr and status 0. None of these results was
+observed.
 
-### Controlled variation — rewrite, then check
+### Controlled variation — hypothetical rewrite and checks
 
 ```sql
 VACUUM;
@@ -152,11 +164,12 @@ PRAGMA page_count;
 PRAGMA freelist_count;
 ```
 
-Predict no result set for VACUUM, preserved `1|8192`, and `ok` for the integrity
-check. Record both physical counts after rewriting and compare with baseline;
-no specific counts, size reduction or runtime are predicted. Successful CLI
-completion predicts empty stderr and status 0. Logical preservation and
-structural checking are separate from physical-count evidence.
+VACUUM would yield no result set. The SELECT would still return `1|8192` and
+the integrity check would return `ok`. Comparing page and freelist counts with
+baseline would require measurements after the rewrite. There is no prediction
+for exact counts, size reduction or runtime. A successful CLI completion would
+have empty stderr and status 0. The predicted row and integrity result do not
+establish physical counts.
 
 ### Negative boundary — active transaction
 
@@ -167,29 +180,30 @@ ROLLBACK;
 SELECT id,length(data) FROM fragments ORDER BY id;
 ```
 
-Predict that the second statement is rejected because a transaction is active,
-not because of disk space or corruption. The anticipated primary engine code
-is `SQLITE_ERROR` (1), with a diagnostic such as `cannot VACUUM from within a
-transaction`; exact wording and any wrapper class remain unverified. Then
-explicit ROLLBACK succeeds and the SELECT still returns `1|8192`.
+The active transaction would cause the second statement to fail. This case
+predicts primary engine code `SQLITE_ERROR` (1), with a diagnostic such as
+`cannot VACUUM from within a transaction`. Exact wording and any wrapper class
+remain unverified. The explicit ROLLBACK would then succeed and the SELECT would
+still return `1|8192`.
 
-The original CLI uses `.bail off` before these four statements to continue
-after the expected error. **`.bail off` is a CLI command, not SQL.** It predicts
-a nonzero final CLI status despite the later successful statements; the actual
-CLI status and diagnostics are unverified. There is no host exception-handling
-adaptation or observed host status for this VACUUM study. Later success must not be
-mistaken for acceptance of the rejected VACUUM.
+The hypothetical CLI case assumes `.bail off` before the four SQL statements
+so input would continue after the expected error. The dot command belongs to
+the CLI and is outside the SQL statement count. The earlier error would still
+lead to a nonzero final CLI status even if the last two statements succeeded.
+Neither the actual diagnostic nor CLI status was observed. There is no host
+exception-handling adaptation or observed host status for this study. Later
+success would leave the VACUUM rejection unchanged.
 
 ## Per-case maintenance and evidence contract
 
-Every effect in this table is a **prediction/source contract**, not measured
-behavior. Evidence must be collected only after a future gate passes.
+This table describes only hypothetical behavior and the evidence a future
+qualifying run would need. The gate remains unresolved.
 
-| Case | Operation | Logical effect predicted | Physical effect predicted | Evidence required in future | Cleanup obligation |
+| Case | Hypothetical operation | Logical effect predicted | Physical effect predicted | Evidence required in future | Future closure obligation |
 | --- | --- | --- | --- | --- | --- |
-| Baseline | Select DELETE journaling; create/insert/delete; inspect row and page metadata | Only explicit id 1 remains, length 8192 | Database allocation can retain reusable free pages; no exact count/size asserted | Actual mode `delete`, row, page/freelist counts, complete output/diagnostics/status and owned-artifact inventory | Close/finalize baseline handles; retain only owned fixture for variation |
-| Variation | VACUUM outside a transaction; row, integrity and page checks | Preserve id 1 and its 8192-byte payload length; integrity predicts `ok` | Temporary database rewrite and journal work; counts/layout may change; shrinking is not required | Actual row, `ok`, before/after counts, file/resource inventories, diagnostics/status, and independently established confinement | Close/finalize all handles; inspect main and temp directories, do not sweep |
-| Boundary | BEGIN; rejected VACUUM; ROLLBACK; SELECT | Maintenance rejected; rollback leaves the same row | No successful rewrite from this rejected statement; no claim of zero filesystem activity | Actual failing statement/phase, error category/code/message, continuation, final row and CLI status separately | Complete rollback and close all handles; stop if lifecycle is uncertain |
+| Baseline | DELETE journaling, table creation, inserts, deletion, and row and page checks | Only explicit id 1 would remain, with length 8192 | The database could retain reusable free pages. Exact counts and sizes are unknown. | Actual mode `delete`, row, page and freelist counts, complete output, diagnostics, status and owned-artifact inventory | Baseline statements would be finalized and handles closed. Only the owned fixture would carry forward. |
+| Variation | VACUUM outside a transaction, followed by row, integrity and page checks | Id 1 and its 8192-byte payload length would survive. The integrity check would return `ok`. | A temporary database rewrite and journal work could change counts and layout. Shrinking is not required. | Actual row, `ok`, before and after counts, file and resource inventories, diagnostics, status and independently established confinement | All statements would be finalized and handles closed. The main and temp directories would be inspected without sweeping. |
+| Boundary | BEGIN, rejected VACUUM, ROLLBACK and SELECT | The rewrite would be rejected and the rollback would leave the same row. | No successful rewrite would occur. The rejection would not establish zero filesystem activity. | Actual failing statement and phase, error category, code, message, continuation, final row and CLI status recorded separately | The rollback would finish and all handles would close. An uncertain lifecycle would block cleanup. |
 
 ## Actual state and documentary review
 
@@ -210,22 +224,48 @@ coverage, not observed VACUUM behavior.
 
 ## Conditional cleanup for a future authorized run
 
-First finish/roll back transactions, finalize cursors/statements, close all
-connections and confirm every owned process has terminated. Check exact file
-holders. If handles are uncertain, stop without deleting anything. Inspect both `.scratch/g043` and
-its `tmp`; record inventories. An unexpected residual, even an apparently
-SQLite-generated temporary file, blocks cleanup pending ownership review.
-Do not infer confinement merely from an empty `tmp`.
+No cleanup is needed or authorized by this documentary-only work. In a future
+qualifying run, all transactions would have to finish or roll back, all cursors
+and statements would have to be finalized, and all connections closed before
+cleanup. Every owned process would have to exit. A reviewed native inspector
+would check exact paths for holders, accounting for visibility limits. The
+review would record inventories of both `.scratch/g043` and its `tmp` before
+any removal. Uncertain closure or ownership, a changed identity or an unexpected
+entry would block cleanup. An unexpected residual in `tmp`, even one that
+looks SQLite-generated, would require review. An empty `tmp` would not prove
+confinement.
 
-Only after each present enumerated database/companion is verified to belong to
-that run, current-user-owned, regular, non-symlink and safely closed may its
-individual exact path be removed. Skip absent companions; never remove a live
-journal/WAL/SHM. The [unexecuted conditional cleanup inventory](../../goals/043.md#exact-cleanup-command-inventory)
-lists the exact paths for a hypothetical qualifying run. No recursive removal, globbing or
-temp-directory sweep is permitted. Remove `tmp` and then `g043` only when each
-is confirmed empty, using individual `rmdir` operations; leave `.scratch`
-itself alone. Record final inventory separately from SQL evidence. **No such
-cleanup is needed or authorized by this documentary-only work.**
+### Exact cleanup command inventory
+
+The following lines document possible operations for that hypothetical run.
+They are not instructions to execute. Each applicable file removal would be
+considered individually, only for a present file proven to belong to that run.
+The checks would require current-user ownership, regular non-symlink type,
+private permissions, one link, size below 1 MiB and matching recorded device
+and inode for the file and checked directories. Absent companions would be
+skipped. A live or unexplained journal, WAL or SHM would block cleanup. Only
+the literal `compact.db` stem and its listed companions would be eligible.
+No substituted stem, recursive removal, globbing, temp-directory sweep or
+unconditional script would be permitted.
+
+```sh
+rm -- .scratch/g043/compact.db-journal
+rm -- .scratch/g043/compact.db-wal
+rm -- .scratch/g043/compact.db-shm
+rm -- .scratch/g043/compact.db
+```
+
+The first hypothetical `rmdir` would require the same owned `tmp` directory
+to be confirmed empty. The second would require a separate check that the same
+owned `.scratch/g043` was empty after removal of `tmp`.
+
+```sh
+rmdir .scratch/g043/tmp
+rmdir .scratch/g043
+```
+
+The scratch root `.scratch` would remain in place. The final inventory would
+be recorded separately from SQL evidence. None of these operations occurred.
 
 ## Sources and applicability
 
