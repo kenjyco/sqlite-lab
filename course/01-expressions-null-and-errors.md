@@ -432,7 +432,16 @@ SELECT 2 NOT IN (1,3);
 └────────────────┘
 ```
 
-Now both comparisons are known. Neither member equals 2, so the answer is true. [SQLite expressions](https://www.sqlite.org/lang_expr.html)
+Now both comparisons are known. Neither member equals 2, so the answer is true.
+
+**Try the predicate as a filter on paper.** Suppose the candidate values of
+`n` are 1 and 2. How many would pass `WHERE n NOT IN (1,NULL)`?
+
+For 1, the known match makes `NOT IN` false. For 2, the unknown list
+member leaves the result unknown, just as in the first box. `WHERE`
+keeps only true, so **neither row passes**. Replacing NULL with 3 lets
+2 through. This deduction uses the [membership rules](https://www.sqlite.org/lang_expr.html#the_in_and_not_in_operators)
+and the earlier [filter on NULL](#put-null-in-a-condition).
 
 ## Three more boundaries from the companions
 
@@ -639,15 +648,19 @@ Explain why changing `5/2` to `5/2.0` changes the value and its storage class. W
 
 ## Replay and deeper reading
 
-For the five memory-based lessons linked below, start each independent file-practice lesson on a fresh `:memory:` connection using the separately qualified, confined non-safe startup. The shell command `.read` loads a file in full. Follow each lesson’s sequence on its own connection.
+For the five memory lessons below, choose a [qualified input route](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt) before launching. Type the complete reviewed SQL at a safe prompt, or use `.read` to load each whole file in a separately qualified, confined non-safe shell. Start each lesson on a fresh `:memory:` connection. Keep its setup, numbered file and recovery on the same handle as directed. On the recorded build, `.show` reports the display settings and filename. Set `.bail off` directly and check for the recovery result and returned prompt.
 
 - [Lesson 001](../lessons/001/README.md) loads the literal pair, then asks you to type the typo and correction.
 - [Lesson 002](../lessons/002/README.md) loads the setup once, then the three queries. Try the manual insert and repeat the ordered read on that same connection.
 - [Lesson 003](../lessons/003/README.md) follows its manual missing-column error with the working filter. In the original typed teaching session, the next query was division.
 - [Lesson 004](../lessons/004/README.md) and [Lesson 005](../lessons/005/README.md) include the deliberate error and the query after it inside each numbered file.
 
-These observations came from the native shell. In the earlier Python 3.12.7 binding with SQLite 3.43.2, one host call handled both preparation and the start of evaluation. [Evidence conventions](../goals/CONVENTIONS.md#historical-binding-evidence)
+These observations came from the native shell. In the earlier Python 3.12.7 binding with SQLite 3.43.2, one host call handled both preparation and the start of evaluation. [Historical binding evidence](../OPERATORS-GUIDE.md#historical-binding-evidence)
 
-The recorded Linux batch runs used the complete successful inputs for Lessons 001 and 002. The Lesson 001 file selects the literal `2`. An earlier exercise calls for `1 + 1` in a separate invocation. Running each case in Lessons 001 and 002 in its own batch process remains unverified, as does ordinary macOS replay. [Native startup and input routes](../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+The two boxed whole-file batches on Linux/ARM64 SQLite 3.49.2 omitted
+the manual errors and exited 0. In [seven separate list-mode cases](../OPERATORS-GUIDE.md#seven-separate-batch-cases)
+on that build, `1 + 1` gave the same result as the literal `2`. The empty
+query printed no heading and exited 0. Each deliberate error printed a
+diagnostic and exited 1. Ordinary macOS replay remains unverified.
 
 Continue to [Chapter 02, Storage, affinity and comparison](02-storage-affinity-and-comparison.md), to see how the kind of a value interacts with a column declaration.

@@ -4,28 +4,35 @@ How can one table produce two rows, one row and zero rows?
 
 Prerequisites: [Lesson 001](../001/README.md).
 
-From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-```text
-.mode box
-.headers on
-.nullvalue NULL
-.bail off
-.show
-```
+Start a fresh `:memory:` connection without `-bail`.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
 
-Check the settings and `filename: :memory:` at `.show`. Load setup once, then the complete numbered file on this handle. For typing, enter the same fixture and file SQL in that order; omit `.read`. Continue with the marked manual exercise on the same handle.
+Load setup once and keep the same connection for all three queries,
+the manual insert and the recovery check.
 
 The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/01-expressions-null-and-errors.md)
 
 ## [01-order-and-filter.sql](01-order-and-filter.sql)
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the qualified `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/002/setup.sql
+```
+
+Wait for the prompt to return and check that there was no unexpected diagnostic or result. The setup creates the table and inserts the rows without displaying a result. If setup did not succeed, stop here. Only after successful setup, run the whole numbered file on the same connection.
+
+```text
 .read lessons/002/01-order-and-filter.sql
 ```
+
+On the safe typing route, type the complete fixture SQL without `.read` and make the same prompt and output check. Only after successful setup, type the complete numbered file's SQL on the same connection without `.read`.
 
 ## Put the labels in order
 
@@ -57,6 +64,10 @@ Expect **alpha, then beta** again. The filter selected zero rows from the table.
 
 At the returned prompt, enter `.quit` and wait for exit. The manual error exercise gives this session status 1. Closing the connection discards its memory database.
 
-The separate positive whole-file batch exits 0; its input omits the manual error exercise. Running each original case in its own batch process remains unverified.
+The separate whole-file batch exits 0 because it omits the manual error.
+[Separate batch cases on Linux/ARM64 SQLite 3.49.2](../../OPERATORS-GUIDE.md#seven-separate-batch-cases)
+used one process per case. The separate list-mode run of the zero-row query printed nothing,
+even with headers enabled, and exited 0. The rejected insert ran in its
+own process and exited 1.
 
 [Course chapter](../../course/01-expressions-null-and-errors.md) · [Lesson 003](../003/README.md)

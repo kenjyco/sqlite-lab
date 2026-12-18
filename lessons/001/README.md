@@ -2,7 +2,13 @@
 
 The two statements differ by one number. Which parts of the result will change?
 
-From the clone root, inspect the source and choose one input route **before launching**: type the complete SQL with safe mode retained, or load the reviewed files with `.read` in confined non-safe mode. Qualify the chosen route using the [startup and file-input requirements](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt), then open a fresh `sqlite3` connection to literal `:memory:`. Never switch protection modes mid-session. At each new prompt enter:
+From the course folder, inspect [the two statements](01-select-literals.sql)
+and [qualify the shell and route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before launching. Choose safe typing or a separately confined non-safe
+`.read` session. Keep that choice throughout.
+
+Open one fresh `:memory:` connection without `-bail`. At the first `sqlite>`
+prompt, enter these dot commands once, one line at a time.
 
 ```text
 .mode box
@@ -12,13 +18,18 @@ From the clone root, inspect the source and choose one input route **before laun
 .show
 ```
 
-Check the settings and `filename: :memory:` at `.show`. No setup fixture is needed. Load the complete numbered file, or type all its statements in order without `.read`. Continue with the marked manual exercise on the same handle.
+Check for box mode, headers on, NULL displayed as `NULL` and
+`filename: :memory:`. The recorded build does not show the bail setting.
+The corrected row and returned prompt after the typo will tell you
+whether the shell kept accepting input.
 
 The whole-file observations used Linux/ARM64 SQLite 3.49.2. Ordinary macOS replay remains unverified. [Recorded teaching and interpretation](../../course/01-expressions-null-and-errors.md)
 
 ## [01-select-literals.sql](01-select-literals.sql)
 
-Run the whole file on the empty connection.
+No fixture is needed. In safe mode, type both statements in order.
+Only on the file-loading route, enter the following command instead.
+Keep this connection open for the manual typo and correction.
 
 ```text
 .read lessons/001/01-select-literals.sql
@@ -50,6 +61,9 @@ The corrected statement produced one row containing `1` in the same session. [Re
 
 At the returned prompt, enter `.quit` and wait for exit. The manual error exercise gives this session status 1. Closing the connection discards its memory database.
 
-The separate positive whole-file batch exits 0; its input omits the manual error exercise. Running each original case in its own batch process remains unverified.
+The separate whole-file batch exits 0 because it omits the manual error.
+[Separate batch cases on Linux/ARM64 SQLite 3.49.2](../../OPERATORS-GUIDE.md#seven-separate-batch-cases)
+used one process per case. Selecting `1 + 1` in a separate list-mode process also gave `2` under
+`answer`. The typo ran in its own process and exited 1.
 
 [Course chapter](../../course/01-expressions-null-and-errors.md) · [Lesson 002](../002/README.md)

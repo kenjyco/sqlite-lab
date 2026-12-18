@@ -1,6 +1,6 @@
 # SQLite goal specifications
 
-The 45 canonical goals describe each objective, its prerequisites, the numbered experiments and the evidence needed to check them. Open the lesson for the fixture and connection schedule. The 40 runnable lessons contain 113 teaching files and 23 fixtures. Five lessons use documentary evidence. The original 001–002 per-invocation pilot criteria remain separate. Ordinary macOS replay remains pending.
+The 45 canonical goals describe each objective, its prerequisites, the numbered experiments and the evidence needed to check them. Open the lesson for the fixture and connection schedule. The 40 runnable lessons contain 113 teaching files and 23 fixtures. Five lessons use documentary evidence. The [seven separate cases for 001–002](../OPERATORS-GUIDE.md#seven-separate-batch-cases) were also verified on Linux/ARM64 SQLite 3.49.2. Native 3.43.2 and ordinary macOS replay remain pending.
 
 [Learner introduction](../README.md) · [Execution and evidence conventions](CONVENTIONS.md)
 

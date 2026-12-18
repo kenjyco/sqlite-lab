@@ -1,36 +1,46 @@
 # One Technology Deep — SQLite
 
-Learn SQLite through small, independent examples: predict a result, change one
-input, and explain what the difference reveals. Start with a single expression,
-then explore values and queries, schema and transactions, files and concurrency,
-query plans, and native API contracts.
+Imagine a notes app that needs to save, search and sort entries on your
+device. SQLite gives the app a relational database inside its own process.
+It can keep the data in a local file, and it needs no separate database
+server. Readers can share a database, but writers take turns. If many
+writers must change the same database at once and cannot wait, consider
+a client/server engine. [When SQLite fits](https://www.sqlite.org/whentouse.html)
 
-This repository is for readers who want to understand SQLite itself. SQLite
-runs inside its caller's process; no database server, web application, ORM,
-cloud account or shared sample database is required. The examples teach
-SQLite's SQL dialect. CLI dot commands, Python presentation and C API resource
-lifetimes are separate layers.
+Start in the supplied folder containing this `README.md`, `OPERATORS-GUIDE.md`,
+`course/` and `lessons/`. When a lesson says “clone root,” “repository root,”
+“course folder” or “course root,” it means this folder. The `course/`
+subfolder is one level too deep for lesson paths. You can start reading right
+here without installing anything, and using the supplied folder does not
+require Git.
 
 ## Start with one result
 
-For live practice, start with the [SQLite setup and operators guide](OPERATORS-GUIDE.md).
-It shows how to get the shell and course files, identify your build and qualify it for a lesson.
+For `SELECT 1 AS answer;`, predict the heading, the number of data rows and
+the value. Then [see the first recorded result](course/01-expressions-null-and-errors.md#try-a-literal).
+The SQLite engine evaluates the expression. The `sqlite3` command-line shell
+shows the result as a box on the recorded Linux/ARM64 SQLite 3.49.2 build.
+Its dot commands control things like display. The earlier Python binding had
+its own way of presenting rows and errors, and the native C studies explain
+what a caller must open and release.
 
-You can also read [Chapter 01, Expressions, NULL and errors](course/01-expressions-null-and-errors.md)
-without installing anything. Look at the boxed result of `SELECT 1 AS answer;` and
-predict what changes when you replace 1 with 2. The chapter records a Linux/ARM64
-SQLite 3.49.2 session. See the [shell launch conditions and settings](OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+For live practice, [choose and qualify a native shell](OPERATORS-GUIDE.md#start-at-the-sqlite-prompt).
+The [setup guide](OPERATORS-GUIDE.md#before-you-begin) also covers optional
+installation, a public clone and a ZIP. Those copies can differ from the
+supplied folder. You can follow every chapter using the recorded results.
 
 ### Inspect SQL, then practice
 
 Open the two statements in [Lesson 001 SQL](lessons/001/01-select-literals.sql) and follow
-[Lesson 001](lessons/001/README.md): predict one named row, change one literal,
+[Lesson 001](lessons/001/README.md). Predict one named row, change one literal,
 then try a separate typo and correction. Continue to
 [Lesson 002](lessons/002/README.md), its [setup](lessons/002/setup.sql) and
 [queries](lessons/002/01-order-and-filter.sql) to predict two, one and zero rows and inspect
 what survives a rejected insertion.
 
-Run each numbered file in full on the connection named by its lesson. Start the first file in a fresh native sqlite3 session with the literal database argument `:memory:` after qualifying its startup. Read the expected outcomes on the page if a qualified shell is unavailable. [Native startup and input routes](OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+For each of these lessons, start a fresh qualified `:memory:` connection.
+Load any setup once, run the complete numbered file, then keep that
+connection open for the manual error and recovery.
 
 For connected explanations of why the examples behave as they do, read
 [Understanding SQLite](course/README.md). It links exact lessons and sources,
@@ -39,7 +49,7 @@ unexecuted native contracts and parked maintenance.
 
 ## Find a topic
 
-Choose a topic below, follow the [course reading order](course/README.md), or find a specific number in the [complete lesson index](goals/README.md#goal-index). Each lesson starts with its own toy state.
+Choose a topic below, follow the [course reading order](course/README.md), or find a specific number in the [complete lesson index](course/README.md#lesson-index). Each lesson starts with its own toy state.
 
 | Study area | Entry points |
 |---|---|
@@ -53,7 +63,10 @@ Choose a topic below, follow the [course reading order](course/README.md), or fi
 
 ## What the evidence establishes
 
-- **40 runnable lessons, 113 numbered SQL files and 23 fixtures.** The whole files were exercised on Linux/ARM64 SQLite 3.49.2. The original 001–002 per-invocation batch contracts have separate evidence criteria. Ordinary macOS shell startup and replay remain unverified.
+- **40 runnable lessons, 113 numbered SQL files and 23 fixtures.**
+  Linux/ARM64 SQLite 3.49.2 observations cover the whole files and the
+  [seven separate list-mode cases](OPERATORS-GUIDE.md#seven-separate-batch-cases)
+  for 001 and 002. Ordinary macOS shell startup and replay remain unverified.
 - **Five documentary lessons.** 038–040 and 045 explain API lifetimes,
   extension dispatch, VFS and defensive policy from source. 043 covers
   maintenance with **VACUUM execution parked** at the temporary-file
@@ -62,9 +75,11 @@ Choose a topic below, follow the [course reading order](course/README.md), or fi
   Python 3.12.7 linked to SQLite 3.43.2. Chapters preserve that
   evidence where it explains a result, diagnostic or binding behavior.
   SQLite 3.43.2 remains the compatibility target. The native lessons
-  record the distinct shell results, capabilities and statuses.
+  record the distinct shell results, capabilities and statuses. The 3.43.2
+  target and binding observations do not establish native CLI replay on 3.43.2.
 
 Use each lesson's version and build gate. File lessons require complete
 owned-file, lock/wait and cleanup procedures. Clean reopen establishes
 which rows survived those closes. Planner output describes a selected
-strategy. [Execution and evidence conventions](goals/CONVENTIONS.md)
+strategy. See the [operator guide](OPERATORS-GUIDE.md#runtime-and-startup-gate)
+for execution and evidence limits.
