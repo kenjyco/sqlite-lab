@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="624" viewBox="0 0 360 468" role="img" aria-labelledby="te-title te-desc">
+  <title id="te-title">Which updates reach AFTER?</title>
+  <desc id="te-desc">Lesson 023 uses a fresh fixture for each file, with gauge id 1 at n 2 and an empty changes log. The proposals for NEW.n are 3, 4 and minus 1. The BEFORE condition NEW.n &lt; 0 is false for 3 and 4. The gauge changes to 3 or 4 and AFTER logs NEW.id, OLD.n and NEW.n as (1,2,3) or (1,2,4). The condition is true for minus 1, so BEFORE aborts with negative gauge before the gauge changes. The blocked path never reaches AFTER. The subsequent reads find gauge id 1 still at 2 and zero rows in changes.</desc>
+  <defs>
+    <marker id="te-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font-size: 14px; fill: #425b70; }
+    .sql { font-family: ui-monospace, monospace; }
+    .heading { font-size: 22px; font-weight: 700; }
+    .gauge { fill: #e2efff; stroke: #175797; }
+    .log { fill: #d8f3ed; stroke: #00685e; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; stroke-linejoin: round; marker-end: url(#te-arrow); }
+    .read { stroke-dasharray: 4 3; }
+    .stop { fill: #ffebdf; stroke: #963619; stroke-width: 1.5; }
+  </style>
+  <rect width="360" height="468" rx="12" fill="#f7fafc"/>
+  <text x="20" y="27" class="small">023 / 01–03 · Separate connections</text>
+  <text x="20" y="55" class="heading">Which updates reach AFTER?</text>
+
+  <g class="gauge">
+    <rect x="18" y="86" width="100" height="44" rx="7"/><rect x="128" y="86" width="100" height="44" rx="7"/><rect x="238" y="86" width="100" height="44" rx="7"/>
+    <rect x="18" y="278" width="100" height="44" rx="7"/><rect x="128" y="278" width="100" height="44" rx="7"/><rect x="238" y="278" width="88" height="44" rx="7"/>
+  </g>
+  <g fill="#fff" stroke="#425b70">
+    <rect x="18" y="180" width="100" height="68" rx="6"/><rect x="128" y="180" width="100" height="68" rx="6"/>
+    <rect x="18" y="340" width="100" height="29" rx="6"/><rect x="128" y="340" width="100" height="29" rx="6"/>
+  </g>
+  <rect x="238" y="180" width="100" height="68" rx="6" class="stop"/>
+  <path class="line" d="M68 130V143"/>
+  <path class="line" d="M178 130V143"/>
+  <path class="line" d="M288 130V143"/>
+  <path class="line" d="M68 164V180"/>
+  <path class="line" d="M178 164V180"/>
+  <path class="line" d="M288 164V180"/>
+  <path class="line" d="M68 248V278"/>
+  <path class="line" d="M178 248V278"/>
+  <path class="line" d="M68 322V340"/>
+  <path class="line" d="M178 322V340"/>
+  <path class="line" d="M68 369V388"/>
+  <path class="line" d="M178 369V388"/>
+  <path d="M288 248V260 M278 260H298" fill="none" stroke="#963619" stroke-width="2"/>
+  <path class="line read" d="M298 260H342V300H326"/>
+  <path class="line read" d="M342 300V410H326"/>
+  <g class="log">
+    <rect x="18" y="388" width="100" height="44" rx="7"/><rect x="128" y="388" width="100" height="44" rx="7"/><rect x="238" y="388" width="88" height="44" rx="7"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="68" y="77" class="small">01</text><text x="178" y="77" class="small">02</text><text x="288" y="77" class="small">03</text>
+    <g class="sql">
+      <text x="68" y="105">gauge</text><text x="178" y="105">gauge</text><text x="288" y="105">gauge</text>
+      <text x="68" y="123" class="small">id 1 · n 2</text><text x="178" y="123" class="small">id 1 · n 2</text><text x="288" y="123" class="small">id 1 · n 2</text>
+      <text x="68" y="160">NEW.n 3</text><text x="178" y="160">NEW.n 4</text><text x="288" y="160">NEW.n −1</text>
+      <text x="68" y="198">BEFORE</text><text x="178" y="198">BEFORE</text><text x="288" y="198">BEFORE</text>
+      <text x="68" y="218" class="small">NEW.n &lt; 0</text><text x="178" y="218" class="small">NEW.n &lt; 0</text><text x="288" y="218" class="small">NEW.n &lt; 0</text>
+      <text x="68" y="297">gauge</text><text x="178" y="297">gauge</text><text x="282" y="297">gauge</text>
+      <text x="68" y="315" class="small">id 1 · n 3</text><text x="178" y="315" class="small">id 1 · n 4</text><text x="282" y="315" class="small">id 1 · n 2</text>
+      <text x="68" y="360">AFTER</text><text x="178" y="360">AFTER</text>
+      <text x="68" y="407">changes</text><text x="178" y="407">changes</text><text x="282" y="407">changes</text>
+      <text x="68" y="425">(1,2,3)</text><text x="178" y="425">(1,2,4)</text>
+    </g>
+    <text x="68" y="238" class="small">False</text><text x="178" y="238" class="small">False</text>
+    <text x="288" y="238" class="small">True · <tspan class="sql">ABORT</tspan></text>
+    <text x="282" y="360" class="small">No AFTER</text>
+    <text x="282" y="425">0 rows</text>
+  </g>
+  <text x="20" y="454" class="small">Log fields · <tspan class="sql">id, old_n, new_n</tspan></text>
+</svg>

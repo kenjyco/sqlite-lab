@@ -192,9 +192,15 @@ Runtime error near line 13: negative gauge (19)
 └──────────┘
 ```
 
-The BEFORE guard rejects the statement; the row remains 2 and the log stays empty. These observations do not trace a log insertion followed by undo: the AFTER action does not run for this prevented update. The native shell exposes primary code 19, rather than the historical binding's extended trigger code.
+Start at gauge id 1 in each path and follow the proposed `NEW.n` through `BEFORE`. At the point where the paths differ, decide whether to follow a row change into `AFTER` or go straight to the survivor reads.
 
-For a simple value rule, a CHECK constraint can be clearer. The trigger example teaches row-aware side effects and statement scope; no replacement CHECK schema was executed. Always inspect every affected table after either outcome.
+![Two gauge updates reach the log while the negative proposal stops at BEFORE](figures/trigger-effects.svg)
+
+*Each path starts with gauge id 1 at 2 and an empty log. The dashed path leads from the rejection to the survivor reads.*
+
+The solid arrows in 01 and 02 pass through the stored gauge change before reaching `AFTER`. The log takes `NEW.id`, `OLD.n` and `NEW.n` from that update, giving the recorded `(1,2,3)` and `(1,2,4)` on their respective connections. In 03, the stop bar marks where `BEFORE` raises `ABORT` with `negative gauge`, before the row changes. There is no path into `AFTER`, so there is no log insertion to undo. The dashed arrows lead to what the reads found on that connection, gauge id 1 still at 2 and zero rows in `changes`. The native shell exposes primary code 19, rather than the historical binding's extended trigger code.
+
+For a simple value rule, a CHECK constraint can be clearer. The trigger example teaches row-aware side effects and statement scope. No replacement CHECK schema was executed. Which tables need checking after an accepted update or a rejection, and what does each read tell you that the other cannot?
 
 ## Schema changes have transactional state too
 
@@ -233,7 +239,7 @@ SELECT name FROM pragma_table_info('labels') ORDER BY cid;
 └──────┘
 ```
 
-The first result sees rank 0 in the changed schema. The second sees only id and name after explicit rollback, on the still-open connection. Closing an in-memory database would discard everything and would not establish this rollback. The default result does not measure physical row rewriting.
+The first query reads a data row with the default value 0 in the new `rank` column. After `ROLLBACK`, the second query reads metadata about the table’s ordinary columns from `pragma_table_info('labels')`. It selects their names and sorts them by `cid`, the column’s position in that result. That position is not a persistent column ID. The list contains only `id` and `name`, showing that rollback removed `rank` from the schema on the still-open connection. Closing an in-memory database would discard everything and would not establish this rollback. The default result does not measure physical row rewriting. [SQLite table metadata](https://www.sqlite.org/pragma.html#pragma_table_info)
 
 ### Commit a rename, then compare a drop
 
