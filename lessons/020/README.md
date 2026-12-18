@@ -4,11 +4,11 @@ Which branch can insert a child for parent 9 before that parent exists, and what
 
 Prerequisites: [Lesson 014](../014/README.md) and [Lesson 017](../017/README.md).
 
-From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+From the supplied course folder, use the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt) to choose one interactive route and qualify its executable and exact launch before starting. Qualify a safe shell for typed SQL or a separately confined non-safe shell for the exact reviewed literal `.read` inputs below. Stay with your chosen route for the session.
 
-Use a fresh literal `:memory:` connection for each numbered file. Run the enforcement check below on the handle that will execute the file. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
+For each numbered file, launch the qualified shell with the literal `:memory:` argument and without `-bail` to open a fresh connection. No fixture is needed. At the prompt, set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. On the recorded SQLite 3.49.2 build, check the display settings and `filename: :memory:` with `.show`. It does not report `.bail`. After a deliberate error, continue with the next statement and check the recovery results and returned prompt.
 
-Foreign keys require SQLite 3.6.19 or later and a build with foreign-key and trigger support. Before each numbered file, enter this manual qualification on that file's fresh, empty connection, outside any transaction or savepoint:
+Foreign keys require SQLite 3.6.19 or later and a build with foreign-key and trigger support. After checking the display, manually enter the following six statements on each numbered file's fresh, empty connection, outside any transaction or savepoint.
 
 ```sql
 PRAGMA foreign_keys=1;
@@ -19,7 +19,9 @@ PRAGMA foreign_keys=1;
 PRAGMA foreign_keys;
 ```
 
-Require the three readbacks to be 1, 0 and 1. Stop before loading the file if any is wrong or missing. Keep the same handle for the numbered file; it repeats its own setting and readback before DDL. These six qualification statements are manual inputs, not a separate source file. All deliberate errors and recovery statements below are inside their numbered files.
+Require the three readbacks to be 1, 0 and 1. Stop if any is wrong or missing. These six manual statements are separate from the numbered file's own setting and readback before DDL.
+
+Only after all three readbacks match, use the indicated numbered file on that same connection. For typed input, enter its complete SQL in order without `.read`. Typed diagnostics can have different line numbers. If you chose file loading, use only the matching literal `.read` command below instead. All deliberate errors and recovery statements below are inside their numbered files.
 
 ## [01-valid-parent.sql](01-valid-parent.sql)
 

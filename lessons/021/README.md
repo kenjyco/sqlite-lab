@@ -6,18 +6,33 @@ This branch requires UPSERT (3.24.0+) and RETURNING (3.35.0+). Each RETURNING st
 
 Prerequisites: [Lesson 019](../019/README.md).
 
-From the clone root, qualify one interactive input route for each numbered file using the [native startup guide](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt). For file loading, start a confined non-safe shell without `-bail` and use the literal `.read` commands below. For safe typed input, start the separately qualified safe shell and enter the complete SQL from each indicated file in order. Typed diagnostics can have different line numbers.
+From the course folder, [qualify one input route](../../OPERATORS-GUIDE.md#start-at-the-sqlite-prompt)
+before starting. Type reviewed SQL in safe mode, or use the literal `.read`
+commands below in a separately confined non-safe shell. Stay on that route.
 
-Use a fresh literal `:memory:` connection for each numbered file. Its fixture and numbered statements share that connection. Set `.mode box`, `.headers on`, `.nullvalue NULL` and `.bail off` on separate lines. Check the settings and memory database name with `.show`. After an intentional error, continue from the next statement.
+Start a fresh `:memory:` connection without `-bail` for each numbered file.
+[Set the display once](../../OPERATORS-GUIDE.md#set-the-display-once-per-connection)
+with `.mode box`, `.headers on` and `.nullvalue NULL`. Set `.bail off` directly.
+Use `.show` to check the display and `filename: :memory:`.
+
+For safe typing, enter the complete [fixture](setup.sql) once. Wait for the
+prompt and stop on any error or unexpected output. Then type the whole
+numbered file on that connection.
+After a deliberate error, check the recovery result and the returned prompt.
 
 ## [01-insert-returning.sql](01-insert-returning.sql)
 
 The insert returns `(red,1)`. An independent SELECT finds the same stored row.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/021/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/021/01-insert-returning.sql
 ```
 
@@ -27,10 +42,15 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 The conflicting insert adds the proposed 2 to the stored 1. RETURNING and the SELECT both give `(red,3)`.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/021/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/021/02-upsert-returning.sql
 ```
 
@@ -42,10 +62,15 @@ Enter `.quit` and wait for status 0 before opening the next connection.
 
 DO NOTHING handles the specified uniqueness conflict. The blue row violates NOT NULL and is rejected. Only `(red,1)` survives.
 
-Load the [fixture](setup.sql) once, then run the whole file on that connection.
+On the `.read` route, load the [fixture](setup.sql) once.
 
 ```text
 .read lessons/021/setup.sql
+```
+
+Wait for the prompt to return. Setup prints no rows. Stop on any error or unexpected output. Only then run the whole numbered file on the same connection.
+
+```text
 .read lessons/021/03-do-nothing-constraint.sql
 ```
 

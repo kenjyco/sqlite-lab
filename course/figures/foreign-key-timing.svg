@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="800" viewBox="0 0 360 600" role="img" aria-labelledby="fk-title fk-desc">
+  <title id="fk-title">When is parent 9 needed?</title>
+  <desc id="fk-desc">Lesson 020 files 02, 03 and 04 use separate fresh memory connections. Before loading each file, the interactive procedure requires setting and reading back foreign_keys as 1, then 0, then 1 on the same connection outside any transaction or savepoint. Each lane starts after that prerequisite, with the numbered file's own readback of 1 before the writes. File 02 has parent 1, not 9. The immediate INSERT of child id 1 with pid 9 fails, leaving a child count of 0. In file 03 the deferred child with pid 9 is pending when COMMIT fails. The count of 1 is inside the still-open transaction. ROLLBACK ends it, and the count is 0. In file 04 the foreign_keys read inside BEGIN still returns 1 after the attempt to turn enforcement off. The deferred child starts without a parent. Inserting parent 9 supplies the match before COMMIT. After a successful commit, the child read returns pid 9.</desc>
+  <defs>
+    <marker id="fk-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#132e46"/>
+    </marker>
+    <marker id="fk-match" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#00685e"/>
+    </marker>
+  </defs>
+  <style>
+    text { font: 16px system-ui, sans-serif; fill: #132e46; }
+    .small { font: 14px system-ui, sans-serif; fill: #425b70; }
+    .sql { font-family: ui-monospace, monospace; }
+    .heading { font-size: 22px; font-weight: 700; }
+    .scope { fill: #fff; stroke: #175797; }
+    .read { fill: #d8f3ed; stroke: #00685e; }
+    .fail { fill: #ffebdf; stroke: #963619; }
+    .line { fill: none; stroke: #132e46; stroke-width: 1.5; marker-end: url(#fk-arrow); }
+    .gap { fill: none; stroke: #963619; stroke-width: 1.5; stroke-dasharray: 3 3; }
+    .match { fill: none; stroke: #00685e; stroke-width: 1.5; stroke-linejoin: round; marker-end: url(#fk-match); }
+  </style>
+  <rect width="360" height="600" rx="12" fill="#f7fafc"/>
+  <text x="20" y="27" class="small">020 / 02–04 · Separate connections</text>
+  <text x="20" y="55" class="heading">When is parent 9 needed?</text>
+
+  <rect x="18" y="68" width="324" height="70" rx="8" fill="#fff" stroke="#425b70"/>
+  <g text-anchor="middle">
+    <text x="180" y="89">Before each file, check <tspan class="sql">1 → 0 → 1</tspan></text>
+    <text x="180" y="108">interactively on that same connection.</text>
+    <text x="180" y="128" class="small">Each lane starts with the file’s own readback.</text>
+  </g>
+
+  <g transform="translate(0 72)">
+  <rect x="128" y="183" width="104" height="293" rx="8" class="scope"/>
+  <rect x="238" y="183" width="104" height="293" rx="8" class="scope"/>
+  <g fill="#e2efff" stroke="#175797">
+    <rect x="18" y="113" width="104" height="44" rx="6"/>
+    <rect x="128" y="113" width="104" height="44" rx="6"/>
+    <rect x="238" y="113" width="104" height="44" rx="6"/>
+    <rect x="244" y="224" width="92" height="42" rx="6"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="70" y="82" class="small">02</text><text x="180" y="82" class="small">03</text><text x="290" y="82" class="small">04</text>
+    <text x="70" y="103">Immediate</text><text x="180" y="103">Deferred</text><text x="290" y="103">Deferred</text>
+    <g class="sql">
+      <text x="70" y="131" class="small">foreign_keys</text><text x="70" y="150">1</text>
+      <text x="180" y="131" class="small">foreign_keys</text><text x="180" y="150">1</text>
+      <text x="290" y="131" class="small">foreign_keys</text><text x="290" y="150">1</text>
+      <text x="180" y="202">BEGIN</text><text x="290" y="202">BEGIN</text>
+      <text x="290" y="242" class="small">foreign_keys</text><text x="290" y="260">1</text>
+    </g>
+    <text x="70" y="174" class="small">Parent 1 only</text>
+    <text x="180" y="174" class="small">No parents</text><text x="290" y="174" class="small">No parents</text>
+    <text x="290" y="219" class="small"><tspan class="sql">OFF</tspan> attempt</text>
+  </g>
+
+  <path class="line" d="M70 179V283"/>
+  <path class="line" d="M180 205V283"/>
+  <path class="line" d="M290 266V283"/>
+  <g stroke="#425b70">
+    <rect x="28" y="283" width="84" height="44" rx="6" fill="#fff" stroke-dasharray="4 3"/>
+    <rect x="138" y="283" width="84" height="44" rx="6" fill="#e2efff"/>
+    <rect x="248" y="283" width="74" height="44" rx="6" fill="#e2efff"/>
+  </g>
+  <path class="gap" d="M70 327V340 M180 327V340 M290 327V340"/>
+  <path d="M64 340H76 M174 340H186 M284 340H296" stroke="#963619" stroke-width="1.5"/>
+  <path class="match" d="M322 305H334V392H326"/>
+  <g text-anchor="middle">
+    <text x="70" y="301" class="small">Proposed</text><text x="180" y="301" class="small">Child</text><text x="285" y="301" class="small">Child</text>
+    <text x="70" y="320" class="sql">pid 9</text><text x="180" y="320" class="sql">pid 9</text><text x="285" y="320" class="sql">pid 9</text>
+    <text x="70" y="356" class="small">No parent 9</text><text x="180" y="356" class="small">No parent 9</text><text x="285" y="356" class="small">No parent 9</text>
+  </g>
+  <path class="line" d="M70 360V370"/>
+  <path class="line" d="M180 360V370"/>
+  <path class="line" d="M285 360V370"/>
+  <path class="line" d="M70 403V414"/>
+  <path class="line" d="M180 403V414"/>
+  <path class="line" d="M180 441V452"/>
+  <path class="line" d="M285 413V432"/>
+  <path class="line" d="M180 473V485"/>
+  <path class="line" d="M290 476V485"/>
+  <rect x="19" y="370" width="102" height="33" rx="6" class="fail"/>
+  <rect x="129" y="370" width="102" height="33" rx="6" class="fail"/>
+  <rect x="244" y="370" width="82" height="43" rx="6" class="read"/>
+  <rect x="21" y="414" width="98" height="27" rx="6" class="read"/>
+  <rect x="131" y="414" width="98" height="27" rx="6" class="read"/>
+  <rect x="131" y="485" width="98" height="27" rx="6" class="read"/>
+  <rect x="241" y="485" width="98" height="27" rx="6" class="read"/>
+  <g text-anchor="middle">
+    <text x="70" y="392" class="small">INSERT fails</text><text x="180" y="392" class="small">COMMIT fails</text>
+    <text x="285" y="387" class="small">Add parent</text><text x="285" y="405" class="sql">id 9</text>
+    <text x="70" y="433">Count 0</text><text x="180" y="433">Count 1</text>
+    <text x="180" y="468" class="sql">ROLLBACK</text><text x="285" y="451" class="sql">COMMIT</text>
+    <text x="180" y="504">Count 0</text><text x="290" y="504" class="sql">pid 9</text>
+  </g>
+  </g>
+</svg>

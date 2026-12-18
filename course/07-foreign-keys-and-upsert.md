@@ -139,7 +139,17 @@ SELECT pid FROM child;
 └─────┘
 ```
 
-Both setting reads return 1. The in-transaction assignment has no effect. The child can precede the parent because the check is deferred. Inserting parent 9 makes the relationship valid before COMMIT, and the last read finds `pid` 9 after the successful commit.
+Follow `pid` 9 down each path. Find the statement that needs parent 9 to exist, then locate the first read after that statement. In the repair path, check where each setting read falls relative to `BEGIN`.
+
+![Immediate rejection, deferred rollback and a parent supplied before commit](figures/foreign-key-timing.svg)
+
+*Each path uses its own connection. The broken links mark the missing parent and the solid link shows the match made before the repair commit.*
+
+In 02, parent 1 cannot satisfy `pid` 9. The immediate `INSERT` fails and the child count is 0. In 03, the failed `COMMIT` leaves the transaction open. The count of 1 sits inside the outline because that child is still pending on the same connection. After plain `ROLLBACK`, the count outside the outline is 0.
+
+In the separate repair file, both setting reads return 1, including the one inside `BEGIN` after the attempt to switch enforcement off. The assignment there has no effect. The child can precede its parent because the check is deferred. Follow the solid link to parent 9, inserted before `COMMIT`. The last read finds `pid` 9 after the successful commit. That 9 is the parent key carried by the child, not a row count.
+
+When does the relationship have to hold in each path? Put your finger on the end of the statement or transaction that checks it, and name the read that tells you what the connection kept.
 
 ### Read other relationship rules in a schema
 
